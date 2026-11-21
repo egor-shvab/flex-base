@@ -33,4 +33,5 @@ export const DATE_APP_FIELD_TYPE: IAppFieldType<'DATE'> = {
   icon: 'material-symbols:calendar-today-outline-rounded',
   align: 'start',
   configSummary: null,
+  configEditor: null,
 }

@@ -82,6 +82,16 @@ refuses to configure. `MULTI_FILTERS` and `MULTI_SUMMARIES` leave SELECT `null` 
 filter is list-shaped already. `FIELD_CONFIG_SUMMARIES` has no override and its `null` means
 "described by its own word" (TEXT); callers index it directly.
 
+**Options** — a type's `Field.options` keys are declared by its module (`options`), never by the
+validation, the service or the form. The body stays flat, so `FIELD_OPTION_INPUT_SHAPE` merges every
+module's `input` into `fieldInputSchema` (each key owned by one module, with a default) and
+`FIELD_OPTION_STORED_SHAPE` into `storedFieldOptionsSchema`; `shared/field-types/options.ts` holds the
+resolvers the schema, `FieldService` and the seed call (`refineFieldOptions`,
+`toStoredFieldOptions`, `findOptionChangeError`) and `toFieldOptionsInput`, which fills the form.
+`multiple` stays common to all of them. The form mounts `FIELD_CONFIG_EDITORS[type]`, which reads the
+whole form and emits `update` with only its own keys. `canLabelRecords` and `reference` are the
+module flags read instead of a type check (`canLabelRecords()`, `isRecordReference()`).
+
 **Cells** — `cellComponent` and `readCellValue` live in **`cell-resolver.ts`**, consulting
 `RECORD_COLUMNS` first (§5) and falling through to `FIELD_CELLS`. A multi-value field always gets
 the shared `MultiValueCell`, which renders each entry through `FIELD_CELLS` — no per-type multi cell

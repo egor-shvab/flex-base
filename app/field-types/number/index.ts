@@ -42,4 +42,5 @@ export const NUMBER_APP_FIELD_TYPE: IAppFieldType<'NUMBER'> = {
   icon: 'material-symbols:numbers-rounded',
   align: 'end',
   configSummary: null,
+  configEditor: null,
 }

@@ -2,6 +2,7 @@ import type { Component } from 'vue'
 import type { IField, TFieldType } from '#shared/types/field'
 import type { IFilterValueByType, TFilterValue } from '#shared/types/filter'
 import type { ILinkedRecord, TRecordSingleValue, TRecordValue } from '#shared/types/record'
+import type { TFieldInput } from '#shared/validation/field'
 
 export interface IFieldControl<TValue extends TFilterValue> {
   component: Component
@@ -52,6 +53,17 @@ export type TFilterSummary = (
 
 export type TCellAlign = 'start' | 'end'
 
+/** A type's own part of the field form: it reads the whole form and changes only its own keys. */
+export interface IFieldConfigEditorProps {
+  form: TFieldInput
+  errors: Partial<Record<keyof TFieldInput, string>>
+  isEditing: boolean
+}
+
+export interface IFieldConfigEditorEmits {
+  update: [change: Partial<TFieldInput>]
+}
+
 export interface IAppFieldType<K extends TFieldType> {
   input: TRecordFieldControl
   multiInput: TRecordFieldControl | null
@@ -63,4 +75,5 @@ export interface IAppFieldType<K extends TFieldType> {
   icon: string
   align: TCellAlign
   configSummary: TFieldConfigSummary | null
+  configEditor: Component | null
 }

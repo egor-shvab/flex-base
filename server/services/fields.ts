@@ -13,6 +13,7 @@ import { recordBackgroundFailure } from '#server/utils/error-log-file'
 import { buildStaleWriteError, toHttpError } from '#server/utils/http-errors'
 import { isMissingRow, isUniqueViolationOn } from '#server/db/prisma-errors'
 import { buildFieldKey } from '#server/utils/field-key'
+import { findOptionChangeError, toStoredFieldOptions } from '#shared/field-types/options'
 import type { IField } from '#shared/types/field'
 import type { TFieldInput } from '#shared/validation/field'
 
@@ -55,15 +56,9 @@ function reconcileIndexes(): Promise<IReconcileReport> {
 }
 
 function buildOptions(input: TFieldInput): Prisma.InputJsonValue | typeof Prisma.JsonNull {
-  if (input.type === 'SELECT') return { choices: input.choices, multiple: input.multiple }
-  if (input.type === 'RELATION') {
-    return {
-      targetTableId: input.targetTableId,
-      labelFieldKey: input.labelFieldKey,
-      multiple: input.multiple,
-    }
-  }
-  return Prisma.JsonNull
+  const options = toStoredFieldOptions(input)
+  // Plain JSON throughout; the cast only stands in for the index signature interfaces lack
+  return options === null ? Prisma.JsonNull : (options as Prisma.InputJsonObject)
 }
 
 /**
@@ -188,20 +183,13 @@ async function updateField(
     throw createError({ statusCode: 400, statusMessage: 'Field type cannot be changed' })
   }
 
-  const currentOptions = toFieldOptions(fieldId, field.options)
-
-  const currentTarget = currentOptions?.targetTableId
-  if (currentTarget !== undefined && currentTarget !== input.targetTableId) {
-    throw createError({ statusCode: 400, statusMessage: 'Relation target cannot be changed' })
+  const storedOptions = toFieldOptions(fieldId, field.options)
+  const changeError = findOptionChangeError(input.type, storedOptions, toStoredFieldOptions(input))
+  if (changeError !== undefined) {
+    throw createError({ statusCode: 400, statusMessage: changeError })
   }
 
-  const isStoredMultiple = currentOptions?.multiple === true
-  if (isStoredMultiple && !input.multiple) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: 'A multi-value field cannot be changed back to a single value',
-    })
-  }
+  const isStoredMultiple = storedOptions?.multiple === true
 
   if (input.required) await assertRequiredFillable(tableId, fieldId, input.name)
 

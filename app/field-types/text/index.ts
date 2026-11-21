@@ -28,4 +28,5 @@ export const TEXT_APP_FIELD_TYPE: IAppFieldType<'TEXT'> = {
   icon: 'material-symbols:text-fields-rounded',
   align: 'start',
   configSummary: null,
+  configEditor: null,
 }

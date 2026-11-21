@@ -501,7 +501,16 @@ A cell carries markup and scoped styles, so it is a component; an input or filte
 control plus adapters, so it is a row; a config summary is a function returning a string, with its
 context supplied by the caller — a registry entry reading a store itself would use Pinia's
 module-global instance, a cross-request hazard under SSR. `RelationFieldSelect` is the one exception
-(its candidates come from another table).
+(its candidates come from another table), and a type's `configEditor` the other (its part of the
+field form has markup and state of its own).
+
+### A type's options live in its module, and the body stays flat
+
+Each module declares its option keys, checks and stored form (`options`); the field schema, service
+and form only merge and dispatch. Without it every type with options adds a branch to the schema's
+`superRefine`, `FieldService.buildOptions` and `FieldFormModal`. Rejected: a body discriminated by
+`type` with a nested `options` object — it changes the wire format and every client of it for no
+gain, since a flat key owned by one module cannot be misread by another.
 
 ### A choice's identity is its own text
 
@@ -754,10 +763,10 @@ on both.
 Pages pass the `ITable` they fetched, which is also what produces their 404; deriving the name in
 the layout from the store would delete that guard.
 
-### `FieldFormModal` fetches the target's fields outside the fields store
+### `RelationTargetEditor` fetches the target's fields outside the fields store
 
 That store holds the table being edited; loading another table's fields would clobber the page
-behind the modal. Both of the form's fetches **catch** and drive a four-way `empty-label` (an empty
+behind the modal. Both of the editor's fetches **catch** and drive a four-way `empty-label` (an empty
 list and an unanswered request look the same by `.length`); the target's fields carry a monotonic
 request id, as `useSelectOptions` does.
 
