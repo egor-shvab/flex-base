@@ -1,16 +1,17 @@
-import { MULTI_VALUE_BY_TYPE } from '#shared/field-types/registry'
+import { toStoredFieldOptions } from '#shared/field-types/options'
+import { isRecordReference } from '#shared/field-types/reference'
 import { buildFieldKey } from '#server/utils/field-key'
 import { fieldInputSchema } from '#shared/validation/field'
 import { buildRecordSchema } from '#shared/validation/record'
-import type { IField, IFieldOptions } from '#shared/types/field'
+import type { IField } from '#shared/types/field'
 import type { TRecordData, TRecordValue } from '#shared/types/record'
 import { idFor } from '~~/prisma/seed/ids'
 import { timestampsFor } from '~~/prisma/seed/timestamps'
-import type { ISeedField, ISeedTable, TSeedValue } from '~~/prisma/seed/dataset/types'
+import type { ISeedTable, TSeedValue } from '~~/prisma/seed/dataset/types'
 
 /**
  * Turns the dataset into rows. Pure, and must stay so: `server/db/prisma.ts` constructs a real
- * client at module load, which is why `FieldService.buildOptions` is not reused.
+ * client at module load, which is why nothing from `server/services/` is imported.
  */
 
 export interface ICompiledRecord {
@@ -54,27 +55,12 @@ function buildKeyIndex(tables: ISeedTable[]): Map<string, Map<string, string>> {
   )
 }
 
-function optionsFor(
-  seed: ISeedField,
-  targetTableId: string | undefined,
-  labelFieldKey: string | undefined,
-): IFieldOptions | null {
-  const options: IFieldOptions = {}
-
-  if (seed.choices !== undefined) options.choices = seed.choices
-  if (targetTableId !== undefined) options.targetTableId = targetTableId
-  if (labelFieldKey !== undefined) options.labelFieldKey = labelFieldKey
-  if (MULTI_VALUE_BY_TYPE[seed.type]) options.multiple = seed.multiple === true
-
-  return Object.keys(options).length > 0 ? options : null
-}
-
 function resolveValue(
   field: IField,
   value: TSeedValue,
   recordIdByRef: Map<string, string>,
 ): TRecordValue {
-  if (field.type !== 'RELATION' || value === null) return value
+  if (!isRecordReference(field) || value === null) return value
 
   const resolve = (ref: TSeedValue) =>
     requirePresent(
@@ -128,7 +114,7 @@ export function compileDataset(tables: ISeedTable[]): ICompiledTable[] {
         key: requirePresent(keys.get(seed.name), `${seed.name}: no key was derived`),
         type: input.type,
         required: input.required,
-        options: optionsFor(seed, targetTableId, labelFieldKey),
+        options: toStoredFieldOptions(input),
         order: fieldIndex,
         indexed: input.indexed,
       }

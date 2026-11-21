@@ -32,4 +32,5 @@ export const BOOLEAN_APP_FIELD_TYPE: IAppFieldType<'BOOLEAN'> = {
   icon: 'material-symbols:check-box-outline-rounded',
   align: 'start',
   configSummary: null,
+  configEditor: null,
 }

@@ -379,18 +379,19 @@ replaces the keyboard walk.
 **Three modules — one per slice — and one line in each of three registries**, nothing else:
 
 - **`prisma/schema.prisma`** — the `FieldType` member (+ migration)
-- **`shared/field-types/<type>.ts`** — `IFieldTypeModule`: `label`, `canBeMultiValue`, `filter` (shape +
-  empty), `value` (`base`, `listBase`, `blank`, `fromQuery`)
+- **`shared/field-types/<type>.ts`** — `IFieldTypeModule`: `label`, `canBeMultiValue`,
+  `canLabelRecords`, `reference`, `filter` (shape + empty), `value` (`base`, `listBase`, `blank`,
+  `fromQuery`), `options` (`input` · `stored` · `refine` · `toStored` · `findChangeError`) or `null`
 - **`server/db/field-types/<type>.ts`** — `IFieldSqlModule`: `sql` (`expr` · `filter` ·
   `searchPredicate` or `null` · `sortExpr` only if it orders differently · `sortJoin` only for a
   value in another row · **`filterIndex` and `sortIndex`**) and `multi`
 - **`app/field-types/<type>/index.ts`** — `IAppFieldType`: `input`, `multiInput`, `filter`,
-  `multiFilter`, `cell`, `summary`, `multiSummary`, `icon`, `align`, `configSummary` — plus **one**
-  cell component beside it
+  `multiFilter`, `cell`, `summary`, `multiSummary`, `icon`, `align`, `configSummary`,
+  `configEditor` — plus **one** cell component beside it
 
 Then a line in each `registry.ts` (shared, `server/db`, app), its value shape in
-`IFilterValueByType` (`shared/types/filter.ts`), a zod branch in `shared/validation/field.ts` and
-`FieldService.buildOptions` if it takes `options`, and a fixture in `test/fixtures.ts`.
+`IFilterValueByType` (`shared/types/filter.ts`), its option keys in `IFieldOptions` if it takes
+any, and a fixture in `test/fixtures.ts`.
 
 - **The registries are the only files that enumerate the types**, and every map is a total
   `Record<TFieldType, …>` — a new member fails to compile until all three declare it. Never
@@ -404,7 +405,7 @@ Then a line in each `registry.ts` (shared, `server/db`, app), its value shape in
   `sqlFor`, `inputFor`, `filterFor`, `summaryFor`, `cellComponent`, `filterShapeFor`.
 - **Inputs, filters and config summaries are data; only cells are components.** A control needing
   data beyond its own metadata gets a component in its type's folder (RELATION's picker is the only
-  one).
+  one), and so does a type's part of the field form (`configEditor`).
 - **No `switch`/`if` on field type** in pages, services or generic components. If a new type would
   need edits to `RecordForm`, `RecordsTable` or a service, fix the abstraction.
 

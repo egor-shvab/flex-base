@@ -7,6 +7,7 @@ import SelectFieldCell from '~/field-types/select/SelectFieldCell.vue'
 import { summariseList } from '~/field-types/prose'
 import type { IAppFieldType } from '~/field-types/types'
 import { shouldSearch } from '~/utils/select'
+import SelectChoicesEditor from '~/field-types/select/SelectChoicesEditor.vue'
 
 function selectProps(
   field: IField,
@@ -52,4 +53,5 @@ export const SELECT_APP_FIELD_TYPE: IAppFieldType<'SELECT'> = {
 
     return `${count} ${count === 1 ? 'choice' : 'choices'}`
   },
+  configEditor: markRaw(SelectChoicesEditor),
 }

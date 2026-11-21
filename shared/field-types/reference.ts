@@ -1,0 +1,7 @@
+import { REFERENCE_BY_TYPE } from '#shared/field-types/registry'
+import type { IField } from '#shared/types/field'
+
+/** Whether the field stores ids of records in another table. */
+export function isRecordReference(field: Pick<IField, 'type'>): boolean {
+  return REFERENCE_BY_TYPE[field.type] === 'record'
+}

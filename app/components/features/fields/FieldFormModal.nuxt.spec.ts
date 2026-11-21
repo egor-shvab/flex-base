@@ -61,7 +61,9 @@ const controlFor = (label: string) => {
 }
 
 const choiceInputs = () => [
-  ...(dialog()?.querySelectorAll<HTMLInputElement>('.field-form__choice input[type="text"]') ?? []),
+  ...(dialog()?.querySelectorAll<HTMLInputElement>(
+    '.select-choices-editor__choice input[type="text"]',
+  ) ?? []),
 ]
 
 const button = (name: string) =>
@@ -106,12 +108,12 @@ describe('FieldFormModal', () => {
   describe('what the form offers for a type', () => {
     it('shows the choices editor only for SELECT', async () => {
       const wrapper = await mountForm({ mode: 'edit', field: textField() })
-      expect(dialog()?.querySelector('.field-form__choices')).toBeNull()
+      expect(dialog()?.querySelector('.select-choices-editor')).toBeNull()
       wrapper.unmount()
       document.body.innerHTML = ''
 
       await mountForm({ mode: 'edit', field: selectField() })
-      expect(dialog()?.querySelector('.field-form__choices')).not.toBeNull()
+      expect(dialog()?.querySelector('.select-choices-editor')).not.toBeNull()
     })
 
     it('offers “Allow multiple values” only where the type has a list form', async () => {
@@ -194,7 +196,7 @@ describe('FieldFormModal', () => {
     it('is a group named by its label and described by its error', async () => {
       await mountForm({ mode: 'edit', field: selectField(['Won', 'Won']) })
 
-      const group = dialog()?.querySelector('.field-form__choices')
+      const group = dialog()?.querySelector('.select-choices-editor')
       expect(group?.getAttribute('role')).toBe('group')
       const labelId = group?.getAttribute('aria-labelledby')
       expect(document.getElementById(labelId ?? '')?.textContent?.trim()).toBe('Choices')

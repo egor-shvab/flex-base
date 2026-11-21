@@ -120,6 +120,15 @@ export const FIELD_CONFIG_SUMMARIES: Record<TFieldType, TFieldConfigSummary | nu
   RELATION: MODULES.RELATION.configSummary,
 }
 
+export const FIELD_CONFIG_EDITORS: Record<TFieldType, Component | null> = {
+  TEXT: MODULES.TEXT.configEditor,
+  NUMBER: MODULES.NUMBER.configEditor,
+  BOOLEAN: MODULES.BOOLEAN.configEditor,
+  DATE: MODULES.DATE.configEditor,
+  SELECT: MODULES.SELECT.configEditor,
+  RELATION: MODULES.RELATION.configEditor,
+}
+
 export function inputFor(field: IField): TRecordFieldControl {
   return (isMultiValue(field) ? MULTI_INPUTS[field.type] : null) ?? FIELD_INPUTS[field.type]
 }

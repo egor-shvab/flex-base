@@ -4,6 +4,7 @@ import { prisma } from '#server/db/prisma'
 import { buildRecordLabelOrderBy, buildRecordLabelSearch } from '#server/db/record-sql'
 import type { IRecordActor } from '#server/db/records'
 import { RELATION_OPTIONS_LIMIT } from '#shared/constants/record'
+import { isRecordReference } from '#shared/field-types/reference'
 import type { IField } from '#shared/types/field'
 import type { TRecordFilterValues } from '#shared/types/filter'
 import type { ILinkedRecord, IRecordOption, TRecordData } from '#shared/types/record'
@@ -52,7 +53,7 @@ function buildRelationTargets(
   const targets: IRelationTarget[] = []
 
   for (const field of fields) {
-    const targetTableId = field.type === 'RELATION' ? field.options?.targetTableId : undefined
+    const targetTableId = isRecordReference(field) ? field.options?.targetTableId : undefined
     if (targetTableId === undefined) continue
 
     const ids = new Set<string>()
@@ -151,7 +152,7 @@ async function resolveFilterTargets(
   const relations: { field: IField; targetTableId: string }[] = []
 
   for (const field of fields) {
-    const targetTableId = field.type === 'RELATION' ? field.options?.targetTableId : undefined
+    const targetTableId = isRecordReference(field) ? field.options?.targetTableId : undefined
     const value = filters[field.key]
     if (targetTableId === undefined || value === undefined) continue
 

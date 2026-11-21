@@ -6,6 +6,8 @@ export const TEXT_MAX_LENGTH = 1000
 export const TEXT_FIELD_TYPE: IFieldTypeModule<'TEXT'> = {
   label: 'Text',
   canBeMultiValue: false,
+  canLabelRecords: true,
+  reference: null,
   filter: { shape: 'scalar', empty: '' },
   value: {
     base: () =>
@@ -14,4 +16,5 @@ export const TEXT_FIELD_TYPE: IFieldTypeModule<'TEXT'> = {
     blank: null,
     fromQuery: (raw) => raw,
   },
+  options: null,
 }
