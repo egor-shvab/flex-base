@@ -12,6 +12,9 @@ export type TFilterValue = string | string[] | number | boolean | null | INumber
 
 export interface IFilterValueByType extends Record<TFieldType, TFilterValue> {
   TEXT: string
+  EMAIL: string
+  PHONE: string
+  URL: string
   NUMBER: INumberRange
   BOOLEAN: boolean | null
   DATE: IDateRange

@@ -133,6 +133,18 @@ Values past the single-line limit would stop passing the schema on their next ed
 is refused (400) and the checkbox locks once saved. _Reopen if the way back is asked for; it needs a
 check of the stored lengths first._
 
+### A phone number is checked for its shape only
+
+Digits, a leading `+`, spaces and `()-.`, 5 to 20 digits; no numbering plan, so a well-formed
+number that cannot exist is stored. _Reopen if numbers must be dialable or compared, which needs
+libphonenumber and a stored E.164 form._
+
+### A web address must be typed with its scheme
+
+`acme.com` is refused rather than completed to `https://acme.com`: a form control rewriting the
+value under the caret would move it, and the record form has no step between typing and saving.
+_Reopen if the refusal is reported as friction; completing it on blur is the likely shape._
+
 ### Sorting a text orders by its first 255 characters
 
 The sort index is a B-tree over that prefix, the most a B-tree row holds; two texts alike for that

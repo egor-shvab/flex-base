@@ -7,6 +7,9 @@ test.describe('every field type', () => {
   test.beforeEach(async ({ seedTable }) => {
     table = await seedTable('Deals', [
       { key: 'company', type: 'TEXT', name: 'Company' },
+      { key: 'contact_email', type: 'EMAIL', name: 'Contact email' },
+      { key: 'contact_phone', type: 'PHONE', name: 'Contact phone' },
+      { key: 'website', type: 'URL', name: 'Website' },
       { key: 'contract_value', type: 'NUMBER', name: 'Contract value' },
       { key: 'active', type: 'BOOLEAN', name: 'Active' },
       { key: 'signed_on', type: 'DATE', name: 'Signed on' },
@@ -29,6 +32,9 @@ test.describe('every field type', () => {
     await page.getByRole('button', { name: 'Add record' }).first().click()
 
     await page.getByLabel('Company').fill('Acme')
+    await page.getByLabel('Contact email').fill('anna@acme.example')
+    await page.getByLabel('Contact phone').fill('+44 20 7946 0018')
+    await page.getByLabel('Website').fill('https://acme.example/pricing')
     await page.getByLabel('Contract value').fill('1200')
     await page.getByLabel('Active').check()
     await page.getByLabel('Signed on').fill('2026-03-04')
@@ -38,6 +44,18 @@ test.describe('every field type', () => {
     await page.getByRole('button', { name: 'Create record' }).click()
 
     const row = page.getByRole('row').filter({ hasText: 'Acme' })
+    await expect(row.getByRole('link', { name: 'anna@acme.example' })).toHaveAttribute(
+      'href',
+      'mailto:anna@acme.example',
+    )
+    await expect(row.getByRole('link', { name: '+44 20 7946 0018' })).toHaveAttribute(
+      'href',
+      'tel:+442079460018',
+    )
+    await expect(row.getByRole('link', { name: 'acme.example/pricing' })).toHaveAttribute(
+      'target',
+      '_blank',
+    )
     await expect(row).toContainText('1,200')
     await expect(row).toContainText('Yes')
     await expect(row).toContainText('04 Mar 2026')
@@ -107,6 +125,19 @@ test.describe('every field type', () => {
 
     const row = page.getByRole('row').filter({ hasText: 'Sparse' })
     await expect(row).toContainText('Not set')
+  })
+
+  test('refuses a web address that is not http or https', async ({ page }) => {
+    await page.goto(table.url)
+    await page.getByRole('button', { name: 'Add record' }).first().click()
+
+    await page.getByLabel('Website').fill('javascript:alert(1)')
+    await page.getByRole('button', { name: 'Create record' }).click()
+
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(
+      page.getByText('Enter a web address starting with http:// or https://'),
+    ).toBeVisible()
   })
 
   test('will not let letters into a number field at all', async ({ page }) => {

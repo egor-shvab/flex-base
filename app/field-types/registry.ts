@@ -4,10 +4,13 @@ import type { IField, TFieldType } from '#shared/types/field'
 import type { IFilterValueByType, TFilterValue } from '#shared/types/filter'
 import { BOOLEAN_APP_FIELD_TYPE } from '~/field-types/boolean'
 import { DATE_APP_FIELD_TYPE } from '~/field-types/date'
+import { EMAIL_APP_FIELD_TYPE } from '~/field-types/email'
 import { NUMBER_APP_FIELD_TYPE } from '~/field-types/number'
+import { PHONE_APP_FIELD_TYPE } from '~/field-types/phone'
 import { RELATION_APP_FIELD_TYPE } from '~/field-types/relation'
 import { SELECT_APP_FIELD_TYPE } from '~/field-types/select'
 import { TEXT_APP_FIELD_TYPE } from '~/field-types/text'
+import { URL_APP_FIELD_TYPE } from '~/field-types/url'
 import type {
   IAppFieldType,
   IFieldConfigControl,
@@ -25,6 +28,9 @@ import type {
  */
 const MODULES: { [K in TFieldType]: IAppFieldType<K> } = {
   TEXT: TEXT_APP_FIELD_TYPE,
+  EMAIL: EMAIL_APP_FIELD_TYPE,
+  PHONE: PHONE_APP_FIELD_TYPE,
+  URL: URL_APP_FIELD_TYPE,
   NUMBER: NUMBER_APP_FIELD_TYPE,
   BOOLEAN: BOOLEAN_APP_FIELD_TYPE,
   DATE: DATE_APP_FIELD_TYPE,
@@ -34,6 +40,9 @@ const MODULES: { [K in TFieldType]: IAppFieldType<K> } = {
 
 export const FIELD_INPUTS: Record<TFieldType, TFieldControlChoice<TRecordFieldControl>> = {
   TEXT: MODULES.TEXT.input,
+  EMAIL: MODULES.EMAIL.input,
+  PHONE: MODULES.PHONE.input,
+  URL: MODULES.URL.input,
   NUMBER: MODULES.NUMBER.input,
   BOOLEAN: MODULES.BOOLEAN.input,
   DATE: MODULES.DATE.input,
@@ -43,6 +52,9 @@ export const FIELD_INPUTS: Record<TFieldType, TFieldControlChoice<TRecordFieldCo
 
 const MULTI_INPUTS: Record<TFieldType, TRecordFieldControl | null> = {
   TEXT: MODULES.TEXT.multiInput,
+  EMAIL: MODULES.EMAIL.multiInput,
+  PHONE: MODULES.PHONE.multiInput,
+  URL: MODULES.URL.multiInput,
   NUMBER: MODULES.NUMBER.multiInput,
   BOOLEAN: MODULES.BOOLEAN.multiInput,
   DATE: MODULES.DATE.multiInput,
@@ -54,6 +66,9 @@ export const FIELD_FILTERS: {
   [K in TFieldType]: TFieldControlChoice<IFieldControl<IFilterValueByType[K]>>
 } = {
   TEXT: MODULES.TEXT.filter,
+  EMAIL: MODULES.EMAIL.filter,
+  PHONE: MODULES.PHONE.filter,
+  URL: MODULES.URL.filter,
   NUMBER: MODULES.NUMBER.filter,
   BOOLEAN: MODULES.BOOLEAN.filter,
   DATE: MODULES.DATE.filter,
@@ -63,6 +78,9 @@ export const FIELD_FILTERS: {
 
 const MULTI_FILTERS: Record<TFieldType, IFieldControl<TFilterValue> | null> = {
   TEXT: MODULES.TEXT.multiFilter,
+  EMAIL: MODULES.EMAIL.multiFilter,
+  PHONE: MODULES.PHONE.multiFilter,
+  URL: MODULES.URL.multiFilter,
   NUMBER: MODULES.NUMBER.multiFilter,
   BOOLEAN: MODULES.BOOLEAN.multiFilter,
   DATE: MODULES.DATE.multiFilter,
@@ -72,6 +90,9 @@ const MULTI_FILTERS: Record<TFieldType, IFieldControl<TFilterValue> | null> = {
 
 export const FIELD_CELLS: Record<TFieldType, Component> = {
   TEXT: MODULES.TEXT.cell,
+  EMAIL: MODULES.EMAIL.cell,
+  PHONE: MODULES.PHONE.cell,
+  URL: MODULES.URL.cell,
   NUMBER: MODULES.NUMBER.cell,
   BOOLEAN: MODULES.BOOLEAN.cell,
   DATE: MODULES.DATE.cell,
@@ -81,6 +102,9 @@ export const FIELD_CELLS: Record<TFieldType, Component> = {
 
 export const FILTER_SUMMARIES: Record<TFieldType, TFilterSummary> = {
   TEXT: MODULES.TEXT.summary,
+  EMAIL: MODULES.EMAIL.summary,
+  PHONE: MODULES.PHONE.summary,
+  URL: MODULES.URL.summary,
   NUMBER: MODULES.NUMBER.summary,
   BOOLEAN: MODULES.BOOLEAN.summary,
   DATE: MODULES.DATE.summary,
@@ -90,6 +114,9 @@ export const FILTER_SUMMARIES: Record<TFieldType, TFilterSummary> = {
 
 const MULTI_SUMMARIES: Record<TFieldType, TFilterSummary | null> = {
   TEXT: MODULES.TEXT.multiSummary,
+  EMAIL: MODULES.EMAIL.multiSummary,
+  PHONE: MODULES.PHONE.multiSummary,
+  URL: MODULES.URL.multiSummary,
   NUMBER: MODULES.NUMBER.multiSummary,
   BOOLEAN: MODULES.BOOLEAN.multiSummary,
   DATE: MODULES.DATE.multiSummary,
@@ -99,6 +126,9 @@ const MULTI_SUMMARIES: Record<TFieldType, TFilterSummary | null> = {
 
 export const FIELD_TYPE_ICONS: Record<TFieldType, string> = {
   TEXT: MODULES.TEXT.icon,
+  EMAIL: MODULES.EMAIL.icon,
+  PHONE: MODULES.PHONE.icon,
+  URL: MODULES.URL.icon,
   NUMBER: MODULES.NUMBER.icon,
   BOOLEAN: MODULES.BOOLEAN.icon,
   DATE: MODULES.DATE.icon,
@@ -108,6 +138,9 @@ export const FIELD_TYPE_ICONS: Record<TFieldType, string> = {
 
 const FIELD_CELL_ALIGN: Record<TFieldType, TCellAlign> = {
   TEXT: MODULES.TEXT.align,
+  EMAIL: MODULES.EMAIL.align,
+  PHONE: MODULES.PHONE.align,
+  URL: MODULES.URL.align,
   NUMBER: MODULES.NUMBER.align,
   BOOLEAN: MODULES.BOOLEAN.align,
   DATE: MODULES.DATE.align,
@@ -117,6 +150,9 @@ const FIELD_CELL_ALIGN: Record<TFieldType, TCellAlign> = {
 
 export const FIELD_CONFIG_SUMMARIES: Record<TFieldType, TFieldConfigSummary> = {
   TEXT: MODULES.TEXT.configSummary,
+  EMAIL: MODULES.EMAIL.configSummary,
+  PHONE: MODULES.PHONE.configSummary,
+  URL: MODULES.URL.configSummary,
   NUMBER: MODULES.NUMBER.configSummary,
   BOOLEAN: MODULES.BOOLEAN.configSummary,
   DATE: MODULES.DATE.configSummary,
@@ -126,6 +162,9 @@ export const FIELD_CONFIG_SUMMARIES: Record<TFieldType, TFieldConfigSummary> = {
 
 export const FIELD_CONFIG_EDITORS: Record<TFieldType, Component | null> = {
   TEXT: MODULES.TEXT.configEditor,
+  EMAIL: MODULES.EMAIL.configEditor,
+  PHONE: MODULES.PHONE.configEditor,
+  URL: MODULES.URL.configEditor,
   NUMBER: MODULES.NUMBER.configEditor,
   BOOLEAN: MODULES.BOOLEAN.configEditor,
   DATE: MODULES.DATE.configEditor,
@@ -135,6 +174,9 @@ export const FIELD_CONFIG_EDITORS: Record<TFieldType, Component | null> = {
 
 export const FIELD_CONFIG_CONTROLS: Record<TFieldType, IFieldConfigControl[]> = {
   TEXT: MODULES.TEXT.configControls,
+  EMAIL: MODULES.EMAIL.configControls,
+  PHONE: MODULES.PHONE.configControls,
+  URL: MODULES.URL.configControls,
   NUMBER: MODULES.NUMBER.configControls,
   BOOLEAN: MODULES.BOOLEAN.configControls,
   DATE: MODULES.DATE.configControls,

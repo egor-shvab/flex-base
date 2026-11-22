@@ -19,6 +19,18 @@ export function textField(key = 'company', overrides: Partial<IField> = {}): IFi
   return field({ key, type: 'TEXT', ...overrides })
 }
 
+export function emailField(key = 'email', overrides: Partial<IField> = {}): IField {
+  return field({ key, type: 'EMAIL', ...overrides })
+}
+
+export function phoneField(key = 'phone', overrides: Partial<IField> = {}): IField {
+  return field({ key, type: 'PHONE', ...overrides })
+}
+
+export function urlField(key = 'website', overrides: Partial<IField> = {}): IField {
+  return field({ key, type: 'URL', ...overrides })
+}
+
 export function numberField(key = 'contract_value', overrides: Partial<IField> = {}): IField {
   return field({ key, type: 'NUMBER', ...overrides })
 }
@@ -76,6 +88,9 @@ export const [recordNumberColumn, createdAtColumn, updatedAtColumn] = buildQuery
 
 export const ALL_TYPE_FIELDS: Record<TFieldType, IField> = {
   TEXT: textField(),
+  EMAIL: emailField(),
+  PHONE: phoneField(),
+  URL: urlField(),
   NUMBER: numberField(),
   BOOLEAN: booleanField(),
   DATE: dateField(),

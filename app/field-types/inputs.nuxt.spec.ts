@@ -15,15 +15,21 @@ import {
   asMultiple,
   booleanField,
   dateField,
+  emailField,
   numberField,
+  phoneField,
   relationField,
   selectField,
   textField,
+  urlField,
 } from '~~/test/fixtures'
 
 describe('inputFor by type', () => {
   it.each([
     ['TEXT', BaseInput],
+    ['EMAIL', BaseInput],
+    ['PHONE', BaseInput],
+    ['URL', BaseInput],
     ['NUMBER', BaseInput],
     ['BOOLEAN', BaseCheckbox],
     ['DATE', BaseInput],
@@ -146,14 +152,28 @@ describe('the props each control is handed', () => {
     }
   })
 
-  it('gives the two BaseInput variants their native types', () => {
+  it('gives each BaseInput variant its native type', () => {
     expect(inputFor(numberField()).props(numberField()).type).toBe('number')
     expect(inputFor(dateField()).props(dateField()).type).toBe('date')
+    expect(inputFor(emailField()).props(emailField()).type).toBe('email')
+    expect(inputFor(phoneField()).props(phoneField()).type).toBe('tel')
+    expect(inputFor(urlField()).props(urlField()).type).toBe('url')
     expect(inputFor(textField()).props(textField()).type).toBeUndefined()
   })
 
-  it('trims a TEXT field', () => {
-    expect(inputFor(textField()).props(textField()).trim).toBe(true)
+  it('trims every type stored as typed text', () => {
+    for (const field of [textField(), emailField(), phoneField(), urlField()]) {
+      expect(inputFor(field).props(field).trim).toBe(true)
+    }
+  })
+
+  it('keeps an email, phone or address as typed, a blank stored as null', () => {
+    for (const field of [emailField(), phoneField(), urlField()]) {
+      const control = inputFor(field)
+
+      expect(control.fromControl('Anna@Example.com')).toBe('Anna@Example.com')
+      expect(control.fromControl('')).toBeNull()
+    }
   })
 
   it('hands a SELECT its choices, colours and all', () => {

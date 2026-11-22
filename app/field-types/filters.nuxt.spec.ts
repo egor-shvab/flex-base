@@ -23,6 +23,9 @@ import {
 describe('FIELD_FILTERS', () => {
   it.each([
     ['TEXT', BaseInput],
+    ['EMAIL', BaseInput],
+    ['PHONE', BaseInput],
+    ['URL', BaseInput],
     ['NUMBER', BaseRange],
     ['BOOLEAN', BaseSegmented],
     ['DATE', BaseRange],

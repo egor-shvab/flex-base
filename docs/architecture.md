@@ -269,7 +269,8 @@ exact predicates, not a replacement for them_).
 - `expr` — the JSONB projection a **filter** compares; NUMBER and BOOLEAN cast through `jsonCast`,
   which reads a value of any other JSON type as NULL rather than raising;
 - `sortExpr` — how it **orders**, where that differs; TEXT orders by its first 255 characters
-  (`jsonTextPrefix`), what its sort B-tree can hold;
+  (`jsonTextPrefix`), what its sort B-tree can hold. A type stored as typed text (EMAIL, PHONE, URL)
+  takes TEXT's rules whole (`TEXT_SQL`), never a copy;
 - `sortJoin` — ordering by a value in **another row** (RELATION only); it beats `sortExpr`, and
   `buildRecordOrderBy` hands the join back (`IRecordOrder`) because only the caller owns `FROM`;
 - `filter` — `matchesPartially` (`ILIKE`, escaped wildcards), `matchesExactly`, `withinRange`

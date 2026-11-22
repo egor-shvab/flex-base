@@ -1,9 +1,12 @@
 import { BOOLEAN_FIELD_TYPE } from '#shared/field-types/boolean'
 import { DATE_FIELD_TYPE } from '#shared/field-types/date'
+import { EMAIL_FIELD_TYPE } from '#shared/field-types/email'
 import { NUMBER_FIELD_TYPE } from '#shared/field-types/number'
+import { PHONE_FIELD_TYPE } from '#shared/field-types/phone'
 import { RELATION_FIELD_TYPE } from '#shared/field-types/relation'
 import { SELECT_FIELD_TYPE } from '#shared/field-types/select'
 import { TEXT_FIELD_TYPE } from '#shared/field-types/text'
+import { URL_FIELD_TYPE } from '#shared/field-types/url'
 import type { z } from 'zod'
 import type {
   IFieldOptionRules,
@@ -13,11 +16,24 @@ import type {
 import type { TFieldType } from '#shared/types/field'
 import type { IFilterValueByType, IFilterValueRules } from '#shared/types/filter'
 
-export const FIELD_TYPES = ['TEXT', 'NUMBER', 'BOOLEAN', 'DATE', 'SELECT', 'RELATION'] as const
+export const FIELD_TYPES = [
+  'TEXT',
+  'EMAIL',
+  'PHONE',
+  'URL',
+  'NUMBER',
+  'BOOLEAN',
+  'DATE',
+  'SELECT',
+  'RELATION',
+] as const
 
 // `satisfies`, not an annotation: the option shapes below are read from each module's own type
 const MODULES = {
   TEXT: TEXT_FIELD_TYPE,
+  EMAIL: EMAIL_FIELD_TYPE,
+  PHONE: PHONE_FIELD_TYPE,
+  URL: URL_FIELD_TYPE,
   NUMBER: NUMBER_FIELD_TYPE,
   BOOLEAN: BOOLEAN_FIELD_TYPE,
   DATE: DATE_FIELD_TYPE,
@@ -27,6 +43,9 @@ const MODULES = {
 
 export const FIELD_TYPE_LABELS: Record<TFieldType, string> = {
   TEXT: MODULES.TEXT.label,
+  EMAIL: MODULES.EMAIL.label,
+  PHONE: MODULES.PHONE.label,
+  URL: MODULES.URL.label,
   NUMBER: MODULES.NUMBER.label,
   BOOLEAN: MODULES.BOOLEAN.label,
   DATE: MODULES.DATE.label,
@@ -36,6 +55,9 @@ export const FIELD_TYPE_LABELS: Record<TFieldType, string> = {
 
 export const MULTI_VALUE_BY_TYPE: Record<TFieldType, boolean> = {
   TEXT: MODULES.TEXT.canBeMultiValue,
+  EMAIL: MODULES.EMAIL.canBeMultiValue,
+  PHONE: MODULES.PHONE.canBeMultiValue,
+  URL: MODULES.URL.canBeMultiValue,
   NUMBER: MODULES.NUMBER.canBeMultiValue,
   BOOLEAN: MODULES.BOOLEAN.canBeMultiValue,
   DATE: MODULES.DATE.canBeMultiValue,
@@ -47,6 +69,9 @@ export const FILTER_VALUE_BY_TYPE: {
   [K in TFieldType]: IFilterValueRules<IFilterValueByType[K]>
 } = {
   TEXT: MODULES.TEXT.filter,
+  EMAIL: MODULES.EMAIL.filter,
+  PHONE: MODULES.PHONE.filter,
+  URL: MODULES.URL.filter,
   NUMBER: MODULES.NUMBER.filter,
   BOOLEAN: MODULES.BOOLEAN.filter,
   DATE: MODULES.DATE.filter,
@@ -56,6 +81,9 @@ export const FILTER_VALUE_BY_TYPE: {
 
 export const VALUE_SCHEMA_BY_TYPE: Record<TFieldType, IValueSchemaRules> = {
   TEXT: MODULES.TEXT.value,
+  EMAIL: MODULES.EMAIL.value,
+  PHONE: MODULES.PHONE.value,
+  URL: MODULES.URL.value,
   NUMBER: MODULES.NUMBER.value,
   BOOLEAN: MODULES.BOOLEAN.value,
   DATE: MODULES.DATE.value,
@@ -65,6 +93,9 @@ export const VALUE_SCHEMA_BY_TYPE: Record<TFieldType, IValueSchemaRules> = {
 
 export const CAN_LABEL_RECORDS_BY_TYPE: Record<TFieldType, boolean> = {
   TEXT: MODULES.TEXT.canLabelRecords,
+  EMAIL: MODULES.EMAIL.canLabelRecords,
+  PHONE: MODULES.PHONE.canLabelRecords,
+  URL: MODULES.URL.canLabelRecords,
   NUMBER: MODULES.NUMBER.canLabelRecords,
   BOOLEAN: MODULES.BOOLEAN.canLabelRecords,
   DATE: MODULES.DATE.canLabelRecords,
@@ -74,6 +105,9 @@ export const CAN_LABEL_RECORDS_BY_TYPE: Record<TFieldType, boolean> = {
 
 export const REFERENCE_BY_TYPE: Record<TFieldType, 'record' | null> = {
   TEXT: MODULES.TEXT.reference,
+  EMAIL: MODULES.EMAIL.reference,
+  PHONE: MODULES.PHONE.reference,
+  URL: MODULES.URL.reference,
   NUMBER: MODULES.NUMBER.reference,
   BOOLEAN: MODULES.BOOLEAN.reference,
   DATE: MODULES.DATE.reference,
@@ -86,6 +120,9 @@ export const FIELD_OPTION_RULES: Record<
   IFieldOptionRules<z.ZodRawShape, z.ZodRawShape> | null
 > = {
   TEXT: MODULES.TEXT.options,
+  EMAIL: MODULES.EMAIL.options,
+  PHONE: MODULES.PHONE.options,
+  URL: MODULES.URL.options,
   NUMBER: MODULES.NUMBER.options,
   BOOLEAN: MODULES.BOOLEAN.options,
   DATE: MODULES.DATE.options,
