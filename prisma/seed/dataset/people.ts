@@ -3,8 +3,8 @@ import type { ISeedField, ISeedTable } from '~~/prisma/seed/dataset/types'
 
 const FIELDS: ISeedField[] = [
   { name: 'Full name', type: 'TEXT', required: true, indexed: true },
-  { name: 'Email', type: 'TEXT' },
-  { name: 'Phone', type: 'TEXT' },
+  { name: 'Email', type: 'EMAIL' },
+  { name: 'Phone', type: 'PHONE' },
   { name: 'Client', type: 'RELATION', target: 'clients', labelField: 'Company name' },
   {
     name: 'Role',

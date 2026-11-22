@@ -9,6 +9,9 @@ datasource db {
 
 enum FieldType {
   TEXT
+  EMAIL
+  PHONE
+  URL
   NUMBER
   BOOLEAN
   DATE

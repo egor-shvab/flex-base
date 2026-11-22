@@ -40,7 +40,7 @@ const FIELDS: ISeedField[] = [
     ],
   },
   { name: 'Country', type: 'TEXT' },
-  { name: 'Website', type: 'TEXT' },
+  { name: 'Website', type: 'URL' },
   { name: 'Client since', type: 'DATE', indexed: true },
   { name: 'Active', type: 'BOOLEAN' },
   { name: 'Annual budget', type: 'NUMBER', indexed: true },

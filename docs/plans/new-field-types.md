@@ -477,12 +477,23 @@ nosniff`, `Content-Disposition: attachment` для FILE (имя по RFC 5987), 
 
 ### Фаза 2. EMAIL, PHONE, URL
 
-- [ ] 2.1 `BaseInput`: типы `tel`, `url`.
-- [ ] 2.2 Общие SQL-правила текстового типа вынести (TEXT, EMAIL, PHONE, URL, позже JSON, BARCODE
+- [x] 2.1 `BaseInput`: типы `tel`, `url`.
+- [x] 2.2 Общие SQL-правила текстового типа вынести (TEXT, EMAIL, PHONE, URL, позже JSON, BARCODE
       используют одни) — без копий.
-- [ ] 2.3 EMAIL по шаблону; ячейка `mailto:`.
-- [ ] 2.4 PHONE по шаблону; ячейка `tel:`.
-- [ ] 2.5 URL по шаблону; тест: `javascript:`, `data:`, `ftp:` отклоняются схемой; ячейка с `rel`.
+- [x] 2.3 EMAIL по шаблону; ячейка `mailto:`.
+- [x] 2.4 PHONE по шаблону; ячейка `tel:`.
+- [x] 2.5 URL по шаблону; тест: `javascript:`, `data:`, `ftp:` отклоняются схемой; ячейка с `rel`.
+
+Отступления фазы 2 от 4.2:
+
+- Ввод ничего не переписывает во время набора: `fromControl`, меняющий значение (нижний регистр
+  EMAIL, `https://` у URL), возвращался бы в поле под курсором. EMAIL хранится как введён (локальная
+  часть по RFC 5321 чувствительна к регистру, фильтр — `ILIKE`); URL без схемы отклоняется с
+  подсказкой (`limitations.md`).
+- Ссылка в ячейке — новый `BaseValueLink` в ките (цель ≥ 24px, без исключения `g-text-link`);
+  ячейка URL ставит `href` только для http(s), даже если в данных окажется иное.
+- Общие части значения текстовых типов — `buildTextSchema`, `TEXT_FILTER_VALUE`, `textFromQuery`
+  (shared), фильтр и сводка — `TEXT_FILTER`, `summariseContains` (app).
 
 ### Фаза 3. RATING, DURATION
 

@@ -4,17 +4,17 @@ import {
   matchesPartially,
   matchesText,
 } from '#server/db/field-types/fragments'
-import type { IFieldSqlModule } from '#server/db/field-types/types'
+import type { IFieldSqlModule, IFieldSqlRules } from '#server/db/field-types/types'
 
-export const TEXT_FIELD_SQL: IFieldSqlModule = {
-  sql: {
-    expr: jsonText,
-    sortExpr: jsonTextPrefix,
-    searchPredicate: matchesText,
-    filter: matchesPartially,
-    sortJoin: null,
-    filterIndex: 'trigram',
-    sortIndex: 'btree',
-  },
-  multi: null,
+/** Every type stored as typed text compares, searches and indexes as text. */
+export const TEXT_SQL: IFieldSqlRules = {
+  expr: jsonText,
+  sortExpr: jsonTextPrefix,
+  searchPredicate: matchesText,
+  filter: matchesPartially,
+  sortJoin: null,
+  filterIndex: 'trigram',
+  sortIndex: 'btree',
 }
+
+export const TEXT_FIELD_SQL: IFieldSqlModule = { sql: TEXT_SQL, multi: null }

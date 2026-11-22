@@ -5,11 +5,14 @@ import type { IFieldConfigSummaryContext } from '~/field-types/types'
 import {
   booleanField,
   dateField,
+  emailField,
   field,
   numberField,
+  phoneField,
   relationField,
   selectField,
   textField,
+  urlField,
 } from '~~/test/fixtures'
 
 const TABLE_NAMES: Record<string, string> = { tbl_people: 'People' }
@@ -61,6 +64,14 @@ describe('the types whose options are all display', () => {
     ['BOOLEAN', booleanField()],
     ['DATE', dateField()],
   ])('%s says nothing at its defaults', (_label, field) => {
+    expect(summarise(field)).toBe('')
+  })
+
+  it.each([
+    ['EMAIL', emailField()],
+    ['PHONE', phoneField()],
+    ['URL', urlField()],
+  ])('%s, which takes no options, says nothing', (_label, field) => {
     expect(summarise(field)).toBe('')
   })
 

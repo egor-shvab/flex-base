@@ -8,10 +8,13 @@ import {
   asMultiple,
   booleanField,
   dateField,
+  emailField,
   numberField,
+  phoneField,
   relationField,
   selectField,
   textField,
+  urlField,
 } from '~~/test/fixtures'
 
 const REFS: Record<number, ILinkedRecord> = {
@@ -38,6 +41,12 @@ describe('TEXT', () => {
 
   it('coerces whatever arrives to text', () => {
     expect(summarise(textField(), 4)).toBe('contains 4')
+  })
+
+  it('reads the same for every type stored as typed text', () => {
+    for (const field of [emailField(), phoneField(), urlField()]) {
+      expect(summarise(field, 'acme')).toBe('contains acme')
+    }
   })
 })
 

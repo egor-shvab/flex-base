@@ -1,15 +1,21 @@
 import { BOOLEAN_FIELD_SQL } from '#server/db/field-types/boolean'
 import { DATE_FIELD_SQL } from '#server/db/field-types/date'
+import { EMAIL_FIELD_SQL } from '#server/db/field-types/email'
 import { NUMBER_FIELD_SQL } from '#server/db/field-types/number'
+import { PHONE_FIELD_SQL } from '#server/db/field-types/phone'
 import { RELATION_FIELD_SQL } from '#server/db/field-types/relation'
 import { SELECT_FIELD_SQL } from '#server/db/field-types/select'
 import { TEXT_FIELD_SQL } from '#server/db/field-types/text'
+import { URL_FIELD_SQL } from '#server/db/field-types/url'
 import type { IFieldSqlModule, IFieldSqlRules } from '#server/db/field-types/types'
 import { isMultiValue } from '#shared/field-types/cardinality'
 import type { IField, TFieldType } from '#shared/types/field'
 
 const MODULES: Record<TFieldType, IFieldSqlModule> = {
   TEXT: TEXT_FIELD_SQL,
+  EMAIL: EMAIL_FIELD_SQL,
+  PHONE: PHONE_FIELD_SQL,
+  URL: URL_FIELD_SQL,
   NUMBER: NUMBER_FIELD_SQL,
   BOOLEAN: BOOLEAN_FIELD_SQL,
   DATE: DATE_FIELD_SQL,
@@ -19,6 +25,9 @@ const MODULES: Record<TFieldType, IFieldSqlModule> = {
 
 export const FIELD_SQL_BY_TYPE: Record<TFieldType, IFieldSqlRules> = {
   TEXT: MODULES.TEXT.sql,
+  EMAIL: MODULES.EMAIL.sql,
+  PHONE: MODULES.PHONE.sql,
+  URL: MODULES.URL.sql,
   NUMBER: MODULES.NUMBER.sql,
   BOOLEAN: MODULES.BOOLEAN.sql,
   DATE: MODULES.DATE.sql,
@@ -28,6 +37,9 @@ export const FIELD_SQL_BY_TYPE: Record<TFieldType, IFieldSqlRules> = {
 
 export const MULTI_SQL: Record<TFieldType, IFieldSqlRules | null> = {
   TEXT: MODULES.TEXT.multi,
+  EMAIL: MODULES.EMAIL.multi,
+  PHONE: MODULES.PHONE.multi,
+  URL: MODULES.URL.multi,
   NUMBER: MODULES.NUMBER.multi,
   BOOLEAN: MODULES.BOOLEAN.multi,
   DATE: MODULES.DATE.multi,

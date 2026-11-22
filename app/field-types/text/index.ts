@@ -6,7 +6,12 @@ import { isMultiline, MULTILINE_CHANGE_ERROR, TEXT_LONG_MAX_LENGTH } from '#shar
 import type { IField } from '#shared/types/field'
 import { blankIsNull } from '~/field-types/adapters'
 import TextFieldCell from '~/field-types/text/TextFieldCell.vue'
-import type { IAppFieldType, TRecordFieldControl } from '~/field-types/types'
+import type {
+  IAppFieldType,
+  IFieldControl,
+  TFilterSummary,
+  TRecordFieldControl,
+} from '~/field-types/types'
 import { QUERY_DEBOUNCE_MS } from '~/composables/useDebouncedModel'
 import { formatNumber } from '~/utils/format'
 
@@ -24,21 +29,26 @@ const MULTILINE_INPUT: TRecordFieldControl = {
   ...blankIsNull,
 }
 
+/** Every type stored as typed text filters by what its value contains. */
+export const TEXT_FILTER: IFieldControl<string> = {
+  component: markRaw(BaseInput),
+  props: (field) => ({
+    label: field.name,
+    placeholder: 'Contains…',
+    debounce: QUERY_DEBOUNCE_MS,
+    trim: true,
+  }),
+}
+
+export const summariseContains: TFilterSummary = (value) => `contains ${String(value)}`
+
 export const TEXT_APP_FIELD_TYPE: IAppFieldType<'TEXT'> = {
   input: (field) => (isMultiline(field) ? MULTILINE_INPUT : SINGLE_LINE_INPUT),
   multiInput: null,
-  filter: {
-    component: markRaw(BaseInput),
-    props: (field) => ({
-      label: field.name,
-      placeholder: 'Contains…',
-      debounce: QUERY_DEBOUNCE_MS,
-      trim: true,
-    }),
-  },
+  filter: TEXT_FILTER,
   multiFilter: null,
   cell: markRaw(TextFieldCell),
-  summary: (value) => `contains ${String(value)}`,
+  summary: summariseContains,
   multiSummary: null,
   icon: 'material-symbols:text-fields-rounded',
   align: 'start',
