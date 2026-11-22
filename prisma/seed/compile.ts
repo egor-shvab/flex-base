@@ -106,6 +106,7 @@ export function compileDataset(tables: ISeedTable[]): ICompiledTable[] {
         currency: seed.currency,
         datePrecision: seed.datePrecision,
         canBeUnset: seed.canBeUnset,
+        barcodeFormat: seed.barcodeFormat,
         choices: seed.choices ?? [],
         targetTableId: targetTableId ?? '',
         labelFieldKey: labelFieldKey ?? '',

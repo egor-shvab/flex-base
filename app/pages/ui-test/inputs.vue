@@ -153,6 +153,9 @@
           error="Must be at most 10000 characters"
         />
       </UiTestSpecimen>
+      <UiTestSpecimen label="mono (JSON)">
+        <BaseTextarea id="textarea-mono" v-model="longText.mono" label="Payload" mono />
+      </UiTestSpecimen>
       <UiTestSpecimen label="rows · 2">
         <BaseTextarea id="textarea-rows" v-model="longText.rows" label="Summary" :rows="2" />
       </UiTestSpecimen>
@@ -435,6 +438,7 @@ const longText = reactive({
   hint: '',
   error: '',
   rows: '',
+  mono: JSON.stringify({ seats: 12, regions: ['EU', 'UK'] }, null, 2),
   trimmed: '',
 })
 

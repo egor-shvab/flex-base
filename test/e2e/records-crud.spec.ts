@@ -10,6 +10,8 @@ test.describe('every field type', () => {
       { key: 'contact_email', type: 'EMAIL', name: 'Contact email' },
       { key: 'contact_phone', type: 'PHONE', name: 'Contact phone' },
       { key: 'website', type: 'URL', name: 'Website' },
+      { key: 'payload', type: 'JSON', name: 'Payload' },
+      { key: 'asset_tag', type: 'BARCODE', name: 'Asset tag' },
       { key: 'contract_value', type: 'NUMBER', name: 'Contract value' },
       { key: 'fit', type: 'RATING', name: 'Fit' },
       { key: 'call_length', type: 'DURATION', name: 'Call length' },
@@ -39,6 +41,8 @@ test.describe('every field type', () => {
     await page.getByLabel('Contact email').fill('anna@acme.example')
     await page.getByLabel('Contact phone').fill('+44 20 7946 0018')
     await page.getByLabel('Website').fill('https://acme.example/pricing')
+    await page.getByLabel('Payload').fill('{"seats":12}')
+    await page.getByLabel('Asset tag').fill('ACME-0042')
     await page.getByLabel('Contract value').fill('1200')
     await page
       .getByRole('radiogroup', { name: 'Fit' })
@@ -68,6 +72,8 @@ test.describe('every field type', () => {
       'target',
       '_blank',
     )
+    await expect(row).toContainText('{ "seats": 12 }')
+    await expect(row).toContainText('ACME-0042')
     await expect(row).toContainText('1,200')
     await expect(row.getByRole('img', { name: '4 of 5' })).toBeVisible()
     await expect(row).toContainText('1h 30m')
@@ -76,6 +82,20 @@ test.describe('every field type', () => {
     await expect(row).toContainText('10 Mar 2026, 09:30')
     await expect(row).toContainText('16:45')
     await expect(row).toContainText('Won')
+  })
+
+  test('draws a barcode in the record’s detail', async ({ page }) => {
+    await page.goto(table.url)
+    await page.getByRole('button', { name: 'Add record' }).first().click()
+    await page.getByLabel('Company').fill('Acme')
+    await page.getByLabel('Asset tag').fill('ACME-0042')
+    await page.getByRole('button', { name: 'Create record' }).click()
+
+    await page.getByRole('link', { name: 'View record' }).click()
+
+    await expect(
+      page.getByRole('dialog').getByRole('img', { name: 'QR code for ACME-0042' }),
+    ).toBeVisible()
   })
 
   test('edits a record, and the table shows the new value', async ({ page }) => {

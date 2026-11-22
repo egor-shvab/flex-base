@@ -74,7 +74,7 @@ export const NUMBER_APP_FIELD_TYPE: IAppFieldType<'NUMBER'> = {
       key: 'currency',
       component: markRaw(BaseSelect),
       props: () => ({ label: 'Currency', options: CURRENCY_OPTIONS, searchable: true }),
-      isVisible: (form) => form.numberFormat === 'currency',
+      isVisible: ({ form }) => form.numberFormat === 'currency',
     },
   ],
   configEditor: null,

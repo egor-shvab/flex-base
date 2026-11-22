@@ -1,8 +1,10 @@
+import { BARCODE_FIELD_SQL } from '#server/db/field-types/barcode'
 import { BOOLEAN_FIELD_SQL } from '#server/db/field-types/boolean'
 import { DATE_FIELD_SQL } from '#server/db/field-types/date'
 import { DATETIME_FIELD_SQL } from '#server/db/field-types/datetime'
 import { DURATION_FIELD_SQL } from '#server/db/field-types/duration'
 import { EMAIL_FIELD_SQL } from '#server/db/field-types/email'
+import { JSON_FIELD_SQL } from '#server/db/field-types/json'
 import { NUMBER_FIELD_SQL } from '#server/db/field-types/number'
 import { PHONE_FIELD_SQL } from '#server/db/field-types/phone'
 import { RATING_FIELD_SQL } from '#server/db/field-types/rating'
@@ -20,6 +22,8 @@ const MODULES: Record<TFieldType, IFieldSqlModule> = {
   EMAIL: EMAIL_FIELD_SQL,
   PHONE: PHONE_FIELD_SQL,
   URL: URL_FIELD_SQL,
+  JSON: JSON_FIELD_SQL,
+  BARCODE: BARCODE_FIELD_SQL,
   NUMBER: NUMBER_FIELD_SQL,
   RATING: RATING_FIELD_SQL,
   DURATION: DURATION_FIELD_SQL,
@@ -36,6 +40,8 @@ export const FIELD_SQL_BY_TYPE: Record<TFieldType, IFieldSqlRules> = {
   EMAIL: MODULES.EMAIL.sql,
   PHONE: MODULES.PHONE.sql,
   URL: MODULES.URL.sql,
+  JSON: MODULES.JSON.sql,
+  BARCODE: MODULES.BARCODE.sql,
   NUMBER: MODULES.NUMBER.sql,
   RATING: MODULES.RATING.sql,
   DURATION: MODULES.DURATION.sql,
@@ -52,6 +58,8 @@ export const MULTI_SQL: Record<TFieldType, IFieldSqlRules | null> = {
   EMAIL: MODULES.EMAIL.multi,
   PHONE: MODULES.PHONE.multi,
   URL: MODULES.URL.multi,
+  JSON: MODULES.JSON.multi,
+  BARCODE: MODULES.BARCODE.multi,
   NUMBER: MODULES.NUMBER.multi,
   RATING: MODULES.RATING.multi,
   DURATION: MODULES.DURATION.multi,

@@ -1,7 +1,7 @@
 <template>
   <BaseDetailList class="record-detail" flush>
     <BaseDetailRow v-for="column in columns" :key="column.key" :term="column.name" variant="wrap">
-      <RecordFieldValue :record="record" :column="column" />
+      <RecordFieldValue :record="record" :column="column" layout="detail" />
     </BaseDetailRow>
     <BaseDetailRow v-for="author in authors" :key="author.term" :term="author.term" variant="wrap">
       <template v-if="author.user">{{ author.user.name }}</template>
@@ -40,11 +40,6 @@ const authors = computed(() => [
   // multi-value cell's wrapped rows. `BaseBadge` fixes its own, so pills do not resize
   :deep(.multi-value-cell) {
     line-height: 2;
-  }
-
-  // Not in the cell: a table row truncates to one line, where breaks would be lost anyway
-  :deep(.text-cell) {
-    white-space: pre-wrap;
   }
 
   // `relative` keeps the absolutely positioned `.g-visually-hidden` inside the drawer's scroller

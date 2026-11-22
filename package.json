@@ -39,6 +39,7 @@
     "@prisma/adapter-pg": "^7.9.0",
     "@prisma/client": "^7.9.0",
     "bcrypt": "^6.0.0",
+    "bwip-js": "^4.11.4",
     "h3": "^1.15.11",
     "jsonwebtoken": "^9.0.3",
     "nitropack": "^2.13.4",

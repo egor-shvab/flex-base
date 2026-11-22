@@ -157,6 +157,19 @@ A stored score above the new highest would stop passing the schema on its next e
 form offers only the stored highest and up, and the server refuses a lower one (400). _Reopen if
 lowering is asked for; it needs a check of the stored scores first._
 
+### A JSON field is text to every query
+
+Filter and search match its characters; nothing reads a path inside the document, and a value is
+reformatted only when entered through the form — and its length limit counts the indented
+text, so a document near the limit can pass it typed compact and fail it once indented. _Reopen if records must be filtered by a key,
+which needs JSONB storage and a type of its own._
+
+### A barcode can only change format to a QR code
+
+Every value fits a QR code; one format's value can fail another's check, so any other change is
+refused (400) and the form offers only the stored format and QR. _Reopen if the switch is asked
+for; it needs a check of the stored values first._
+
 ### Sorting a text orders by its first 255 characters
 
 The sort index is a B-tree over that prefix, the most a B-tree row holds; two texts alike for that

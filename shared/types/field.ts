@@ -1,3 +1,4 @@
+import type { BARCODE_FORMATS } from '#shared/field-types/barcode'
 import type { DATE_PRECISIONS } from '#shared/field-types/date'
 import type { NUMBER_FORMATS } from '#shared/field-types/number'
 import type { FIELD_TYPES } from '#shared/field-types/registry'
@@ -11,6 +12,8 @@ export type TNumberFormat = (typeof NUMBER_FORMATS)[number]
 export type TCurrencyCode = (typeof CURRENCY_CODES)[number]
 
 export type TDatePrecision = (typeof DATE_PRECISIONS)[number]
+
+export type TBarcodeFormat = (typeof BARCODE_FORMATS)[number]
 
 export interface IFieldChoice {
   value: string
@@ -27,6 +30,7 @@ export interface IFieldOptions {
   datePrecision?: TDatePrecision
   canBeUnset?: boolean
   ratingMax?: number
+  barcodeFormat?: TBarcodeFormat
   multiple?: boolean
 }
 

@@ -1,8 +1,10 @@
+import { BARCODE_FIELD_TYPE } from '#shared/field-types/barcode'
 import { BOOLEAN_FIELD_TYPE } from '#shared/field-types/boolean'
 import { DATE_FIELD_TYPE } from '#shared/field-types/date'
 import { DATETIME_FIELD_TYPE } from '#shared/field-types/datetime'
 import { DURATION_FIELD_TYPE } from '#shared/field-types/duration'
 import { EMAIL_FIELD_TYPE } from '#shared/field-types/email'
+import { JSON_FIELD_TYPE } from '#shared/field-types/json'
 import { NUMBER_FIELD_TYPE } from '#shared/field-types/number'
 import { PHONE_FIELD_TYPE } from '#shared/field-types/phone'
 import { RATING_FIELD_TYPE } from '#shared/field-types/rating'
@@ -25,6 +27,8 @@ export const FIELD_TYPES = [
   'EMAIL',
   'PHONE',
   'URL',
+  'JSON',
+  'BARCODE',
   'NUMBER',
   'RATING',
   'DURATION',
@@ -42,6 +46,8 @@ const MODULES = {
   EMAIL: EMAIL_FIELD_TYPE,
   PHONE: PHONE_FIELD_TYPE,
   URL: URL_FIELD_TYPE,
+  JSON: JSON_FIELD_TYPE,
+  BARCODE: BARCODE_FIELD_TYPE,
   NUMBER: NUMBER_FIELD_TYPE,
   RATING: RATING_FIELD_TYPE,
   DURATION: DURATION_FIELD_TYPE,
@@ -58,6 +64,8 @@ export const FIELD_TYPE_LABELS: Record<TFieldType, string> = {
   EMAIL: MODULES.EMAIL.label,
   PHONE: MODULES.PHONE.label,
   URL: MODULES.URL.label,
+  JSON: MODULES.JSON.label,
+  BARCODE: MODULES.BARCODE.label,
   NUMBER: MODULES.NUMBER.label,
   RATING: MODULES.RATING.label,
   DURATION: MODULES.DURATION.label,
@@ -74,6 +82,8 @@ export const MULTI_VALUE_BY_TYPE: Record<TFieldType, boolean> = {
   EMAIL: MODULES.EMAIL.canBeMultiValue,
   PHONE: MODULES.PHONE.canBeMultiValue,
   URL: MODULES.URL.canBeMultiValue,
+  JSON: MODULES.JSON.canBeMultiValue,
+  BARCODE: MODULES.BARCODE.canBeMultiValue,
   NUMBER: MODULES.NUMBER.canBeMultiValue,
   RATING: MODULES.RATING.canBeMultiValue,
   DURATION: MODULES.DURATION.canBeMultiValue,
@@ -92,6 +102,8 @@ export const FILTER_VALUE_BY_TYPE: {
   EMAIL: MODULES.EMAIL.filter,
   PHONE: MODULES.PHONE.filter,
   URL: MODULES.URL.filter,
+  JSON: MODULES.JSON.filter,
+  BARCODE: MODULES.BARCODE.filter,
   NUMBER: MODULES.NUMBER.filter,
   RATING: MODULES.RATING.filter,
   DURATION: MODULES.DURATION.filter,
@@ -108,6 +120,8 @@ export const VALUE_SCHEMA_BY_TYPE: Record<TFieldType, IValueSchemaRules> = {
   EMAIL: MODULES.EMAIL.value,
   PHONE: MODULES.PHONE.value,
   URL: MODULES.URL.value,
+  JSON: MODULES.JSON.value,
+  BARCODE: MODULES.BARCODE.value,
   NUMBER: MODULES.NUMBER.value,
   RATING: MODULES.RATING.value,
   DURATION: MODULES.DURATION.value,
@@ -124,6 +138,8 @@ export const CAN_LABEL_RECORDS_BY_TYPE: Record<TFieldType, boolean> = {
   EMAIL: MODULES.EMAIL.canLabelRecords,
   PHONE: MODULES.PHONE.canLabelRecords,
   URL: MODULES.URL.canLabelRecords,
+  JSON: MODULES.JSON.canLabelRecords,
+  BARCODE: MODULES.BARCODE.canLabelRecords,
   NUMBER: MODULES.NUMBER.canLabelRecords,
   RATING: MODULES.RATING.canLabelRecords,
   DURATION: MODULES.DURATION.canLabelRecords,
@@ -140,6 +156,8 @@ export const REFERENCE_BY_TYPE: Record<TFieldType, 'record' | null> = {
   EMAIL: MODULES.EMAIL.reference,
   PHONE: MODULES.PHONE.reference,
   URL: MODULES.URL.reference,
+  JSON: MODULES.JSON.reference,
+  BARCODE: MODULES.BARCODE.reference,
   NUMBER: MODULES.NUMBER.reference,
   RATING: MODULES.RATING.reference,
   DURATION: MODULES.DURATION.reference,
@@ -159,6 +177,8 @@ export const FIELD_OPTION_RULES: Record<
   EMAIL: MODULES.EMAIL.options,
   PHONE: MODULES.PHONE.options,
   URL: MODULES.URL.options,
+  JSON: MODULES.JSON.options,
+  BARCODE: MODULES.BARCODE.options,
   NUMBER: MODULES.NUMBER.options,
   RATING: MODULES.RATING.options,
   DURATION: MODULES.DURATION.options,

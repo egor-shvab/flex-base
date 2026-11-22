@@ -129,6 +129,7 @@ describe('toFieldOptionsInput', () => {
       currency: 'USD',
       canBeUnset: false,
       ratingMax: 5,
+      barcodeFormat: 'qr',
       datePrecision: 'day',
       choices: [],
       targetTableId: '',

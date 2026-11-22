@@ -3,12 +3,14 @@ import type { IField } from '#shared/types/field'
 import { FIELD_CONFIG_SUMMARIES } from '~/field-types/registry'
 import type { IFieldConfigSummaryContext } from '~/field-types/types'
 import {
+  barcodeField,
   booleanField,
   dateField,
   dateTimeField,
   durationField,
   emailField,
   field,
+  jsonField,
   numberField,
   phoneField,
   ratingField,
@@ -78,6 +80,7 @@ describe('the types whose options are all display', () => {
     ['DURATION', durationField()],
     ['DATETIME', dateTimeField()],
     ['TIME', timeField()],
+    ['JSON', jsonField()],
   ])('%s, which takes no options, says nothing', (_label, field) => {
     expect(summarise(field)).toBe('')
   })
@@ -115,5 +118,12 @@ describe('RATING', () => {
   it('names its highest score, five or not', () => {
     expect(summarise(ratingField())).toBe('out of 5')
     expect(summarise(ratingField('score', { options: { ratingMax: 10 } }))).toBe('out of 10')
+  })
+})
+
+describe('BARCODE', () => {
+  it('names its format, a QR code included', () => {
+    expect(summarise(barcodeField())).toBe('QR code')
+    expect(summarise(barcodeField('tag', { options: { barcodeFormat: 'ean13' } }))).toBe('EAN-13')
   })
 })

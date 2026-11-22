@@ -24,7 +24,11 @@ export type TFieldControlChoice<TControl> = TControl | ((field: IField) => TCont
 export interface IFieldCellProps {
   field: IField
   value: TRecordSingleValue
+  /** Where the cell is drawn: a table row (one line) or the record's detail, with room to spare. */
+  layout?: TCellLayout
 }
+
+export type TCellLayout = 'row' | 'detail'
 
 export interface IMultiValueCellProps {
   field: IField
@@ -79,7 +83,7 @@ export interface IFieldConfigControl {
   key: TFieldOptionKey
   component: Component
   props: (ctx: IFieldConfigContext) => Record<string, unknown>
-  isVisible?: (form: TFieldInput) => boolean
+  isVisible?: (ctx: IFieldConfigContext) => boolean
   /** Where the control speaks another shape than the key — a select's string for a number. */
   toControl?: (value: unknown) => unknown
   fromControl?: (model: unknown) => unknown

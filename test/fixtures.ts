@@ -31,6 +31,14 @@ export function urlField(key = 'website', overrides: Partial<IField> = {}): IFie
   return field({ key, type: 'URL', ...overrides })
 }
 
+export function jsonField(key = 'payload', overrides: Partial<IField> = {}): IField {
+  return field({ key, type: 'JSON', ...overrides })
+}
+
+export function barcodeField(key = 'asset_tag', overrides: Partial<IField> = {}): IField {
+  return field({ key, type: 'BARCODE', ...overrides })
+}
+
 export function numberField(key = 'contract_value', overrides: Partial<IField> = {}): IField {
   return field({ key, type: 'NUMBER', ...overrides })
 }
@@ -107,6 +115,8 @@ export const ALL_TYPE_FIELDS: Record<TFieldType, IField> = {
   EMAIL: emailField(),
   PHONE: phoneField(),
   URL: urlField(),
+  JSON: jsonField(),
+  BARCODE: barcodeField(),
   NUMBER: numberField(),
   RATING: ratingField(),
   DURATION: durationField(),
