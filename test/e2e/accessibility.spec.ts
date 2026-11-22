@@ -20,9 +20,36 @@ const FIELDS = [
       ],
     },
   },
+  { key: 'contact', type: 'EMAIL' as const, name: 'Contact' },
+  { key: 'website', type: 'URL' as const, name: 'Website' },
+  { key: 'notes', type: 'TEXT' as const, name: 'Notes', options: { multiline: true } },
+  { key: 'fit', type: 'RATING' as const, name: 'Fit' },
+  { key: 'call_length', type: 'DURATION' as const, name: 'Call length' },
+  { key: 'kickoff_at', type: 'DATETIME' as const, name: 'Kickoff at' },
+  { key: 'signed', type: 'BOOLEAN' as const, name: 'Signed', options: { canBeUnset: true } },
+  { key: 'asset_tag', type: 'BARCODE' as const, name: 'Asset tag' },
+  { key: 'lead', type: 'MEMBER' as const, name: 'Lead' },
+  { key: 'added_by', type: 'AUTHOR' as const, name: 'Added by' },
+  { key: 'contract', type: 'FILE' as const, name: 'Contract' },
+  { key: 'photo', type: 'IMAGE' as const, name: 'Photo' },
 ]
 
-const ROWS = [{ company: 'Acme', contract_value: 100, active: true, stage: 'Won' }]
+const ROWS = [
+  {
+    company: 'Acme',
+    contract_value: 100,
+    active: true,
+    stage: 'Won',
+    contact: 'anna@acme.example',
+    website: 'https://acme.example/pricing',
+    notes: 'First line\nSecond line',
+    fit: 4,
+    call_length: 5400,
+    kickoff_at: '2026-03-10T09:30',
+    signed: null,
+    asset_tag: 'ACME-0042',
+  },
+]
 
 const IN_A_WEEK = () => new Date(Date.now() + 7 * 86_400_000)
 
@@ -73,12 +100,39 @@ test.describe('the app screens', () => {
     },
     'records list': async (page) => {
       await page.goto(url)
-      await expect(page.getByRole('cell', { name: 'Acme' })).toBeVisible()
+      await expect(page.getByRole('cell', { name: 'Acme', exact: true })).toBeVisible()
     },
     'the record form': async (page) => {
       await page.goto(url)
       await page.getByRole('button', { name: 'Add record' }).first().click()
       await expect(page.getByRole('dialog')).toBeVisible()
+    },
+    'a record’s detail': async (page) => {
+      await page.goto(url)
+      await page.getByRole('link', { name: 'View record' }).click()
+      await expect(
+        page.getByRole('dialog').getByRole('img', { name: /for ACME-0042$/ }),
+      ).toBeVisible()
+    },
+    'the field form for a number': async (page) => {
+      await page.goto(settingsUrl)
+      await page.getByRole('button', { name: 'Add field' }).first().click()
+      await page.getByLabel('Type').click()
+      await page.getByRole('option', { name: 'Number', exact: true }).click()
+      await page
+        .getByRole('radiogroup', { name: 'Show as' })
+        .getByRole('radio', { name: 'Currency' })
+        .click()
+      await expect(
+        page.getByRole('dialog').getByText('Currency', { exact: true }).last(),
+      ).toBeVisible()
+    },
+    'the field form for a rating': async (page) => {
+      await page.goto(settingsUrl)
+      await page.getByRole('button', { name: 'Add field' }).first().click()
+      await page.getByLabel('Type').click()
+      await page.getByRole('option', { name: 'Rating', exact: true }).click()
+      await expect(page.getByRole('dialog').getByText('Highest score')).toBeVisible()
     },
     'the filter drawer': async (page) => {
       await page.goto(url)

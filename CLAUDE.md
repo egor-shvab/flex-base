@@ -405,9 +405,9 @@ any, and a fixture in `test/fixtures.ts`.
   each affected registry has a total `MULTI_*` override plus a resolver every consumer calls:
   `sqlFor`, `inputFor`, `filterFor`, `summaryFor`, `cellComponent`, `filterShapeFor`.
 - **Inputs, filters and config summaries are data; only cells are components.** A control needing
-  data beyond its own metadata gets a component in its type's folder (RELATION's picker is the only
-  one), and so does a type's part of the field form that a kit control per key
-  (`configControls`) cannot edit (`configEditor`).
+  data beyond its own metadata, or that talks to the server, gets a component in its type's folder
+  (the RELATION and MEMBER pickers, FILE's upload input), and so does a type's part of the field
+  form that a kit control per key (`configControls`) cannot edit (`configEditor`).
 - **No `switch`/`if` on field type** in pages, services or generic components. If a new type would
   need edits to `RecordForm`, `RecordsTable` or a service, fix the abstraction.
 

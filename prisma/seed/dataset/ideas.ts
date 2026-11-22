@@ -21,8 +21,12 @@ const FIELDS: ISeedField[] = [
       { value: 'A quarter', color: 'red' },
     ],
   },
-  { name: 'Sketched', type: 'DATE' },
-  { name: 'Worth doing', type: 'BOOLEAN' },
+  { name: 'Sketched', type: 'DATE', datePrecision: 'month' },
+  { name: 'Worth doing', type: 'BOOLEAN', canBeUnset: true },
+  { name: 'Champion', type: 'MEMBER' },
+  { name: 'Proposed by', type: 'AUTHOR' },
+  { name: 'Reference', type: 'URL' },
+  { name: 'Sketch', type: 'IMAGE' },
 ]
 
 export const IDEAS: ISeedTable = {
