@@ -25,6 +25,8 @@ import {
 import {
   ALL_TYPE_FIELDS,
   asMultiple,
+  fileField,
+  imageField,
   numberField,
   relationField,
   selectField,
@@ -55,12 +57,17 @@ describe('buildQueryColumns', () => {
 describe('filterShapeFor', () => {
   it('follows the type registry for a single-value field', () => {
     for (const type of FIELD_TYPES) {
-      expect(filterShapeFor(ALL_TYPE_FIELDS[type])).toBe(FILTER_VALUE_BY_TYPE[type].shape)
+      const rules = FILTER_VALUE_BY_TYPE[type]
+      if (rules) expect(filterShapeFor(ALL_TYPE_FIELDS[type])).toBe(rules.shape)
     }
   })
 
+  it('refuses a type nothing filters by, which claims no param to be asked about', () => {
+    expect(() => filterShapeFor(fileField())).toThrow('FILE fields are not filtered')
+  })
+
   it('overrides a multi-value field to a list whatever its type declares', () => {
-    expect(FILTER_VALUE_BY_TYPE.RELATION.shape).toBe('scalar')
+    expect(FILTER_VALUE_BY_TYPE.RELATION?.shape).toBe('scalar')
     expect(filterShapeFor(asMultiple(relationField()))).toBe('list')
     expect(filterShapeFor(asMultiple(selectField()))).toBe('list')
   })
@@ -96,7 +103,7 @@ describe('toRangeParamName / toFilterParamNames', () => {
   })
 
   it("claims the same names whatever a field's cardinality, since it is keyed by type", () => {
-    for (const type of FIELD_TYPES) {
+    for (const type of FIELD_TYPES.filter((candidate) => FILTER_VALUE_BY_TYPE[candidate])) {
       expect(toFilterParamNames('k', type).length).toBeGreaterThan(0)
     }
   })
@@ -163,6 +170,13 @@ describe('toFilterableFields', () => {
 
   it('keeps a range field keyed like a reserved param — its bounds are not reserved', () => {
     expect(toFilterableFields([numberField('page')]).map((field) => field.key)).toEqual(['page'])
+  })
+
+  it('drops a field whose type nothing filters by, single or multi-value', () => {
+    const fields = [textField('company'), fileField(), asMultiple(imageField())]
+
+    expect(toFilterableFields(fields).map((field) => field.key)).toEqual(['company'])
+    expect(toFilterParamNames('attachments', 'FILE')).toEqual([])
   })
 
   it('drops the field that lost a key collision, keeping the one that won it', () => {

@@ -16,6 +16,7 @@ import {
   type TWorkspaceAccess,
 } from '#server/utils/workspace-access'
 import { RECORD_ACTIONS } from '#shared/constants/workspace'
+import { hasRecordAction } from '#shared/utils/permissions'
 import type { IAuthUser } from '#shared/types/auth'
 import type { ITable } from '#shared/types/table'
 import type { IWorkspaceMembership, TRecordAction } from '#shared/types/workspace'
@@ -96,6 +97,16 @@ export function defineTableWithFieldsHandler<T>(
   handler: (context: IWorkspaceContext & IWorkspaceTableFields & { table: ITable }) => Promise<T>,
 ) {
   return defineTableScopedHandler(access, requireWorkspaceTableWithFields, handler)
+}
+
+/** An upload goes into a record being created or edited: either action will do. */
+export function defineRecordUploadHandler<T>(
+  handler: (context: IWorkspaceContext & IWorkspaceTableFields) => Promise<T>,
+) {
+  return defineTableScopedHandler('READ', requireWorkspaceTableFields, (context) => {
+    if (!hasRecordAction(context.access, 'create')) assertRecordAction(context.access, 'update')
+    return handler(context)
+  })
 }
 
 export function defineRecordWriteHandler<T>(

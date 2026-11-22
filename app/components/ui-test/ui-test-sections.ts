@@ -15,6 +15,7 @@ export const UI_TEST_SECTIONS: IUiTestSection[] = [
       'BaseCheckbox',
       'BaseRange',
       'BaseRating',
+      'BaseFileDrop',
       'BaseSegmented',
       'BaseFieldMessage',
       'BaseColorPicker',

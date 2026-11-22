@@ -271,6 +271,33 @@
       </UiTestSpecimen>
     </UiTestSection>
 
+    <UiTestSection title="File drop" component="BaseFileDrop">
+      <template #description>
+        Picks files by its button or a drop, and hands them on; where they go is the caller’s.
+      </template>
+      <UiTestSpecimen label="one file">
+        <BaseFileDrop
+          button-label="Add file"
+          @select="pickedFiles = $event.map((file) => file.name)"
+        />
+        <template #readout>{{ JSON.stringify(pickedFiles) }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="several, images only">
+        <BaseFileDrop
+          button-label="Add images"
+          accept="image/png,image/jpeg"
+          multiple
+          @select="pickedFiles = $event.map((file) => file.name)"
+        />
+      </UiTestSpecimen>
+      <UiTestSpecimen label="busy">
+        <BaseFileDrop button-label="Add files" busy />
+      </UiTestSpecimen>
+      <UiTestSpecimen label="disabled">
+        <BaseFileDrop button-label="Add files" disabled />
+      </UiTestSpecimen>
+    </UiTestSection>
+
     <UiTestSection title="Rating" component="BaseRating">
       <template #description>
         Arrows move the score, Home and End jump, Delete or Backspace clears; choosing the current
@@ -472,6 +499,8 @@ const ranges = reactive<{
   text: { from: '1h 30m', to: null },
   unlabelled: { from: null, to: 10 },
 })
+
+const pickedFiles = ref<string[]>([])
 
 const ratings = reactive<Record<'empty' | 'ten' | 'error', number | null>>({
   empty: null,

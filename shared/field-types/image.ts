@@ -1,0 +1,26 @@
+import { z } from 'zod'
+import { IMAGE_MAX_BYTES } from '#shared/constants/file'
+import type { IFieldTypeModule } from '#shared/field-types/types'
+
+function fileReference(): z.ZodType<string> {
+  return z.string().min(1, 'Choose a file')
+}
+
+/** An uploaded image's id; whether it may be attached is the server's to check. */
+export const IMAGE_FIELD_TYPE: IFieldTypeModule<'IMAGE'> = {
+  label: 'Image',
+  canBeMultiValue: true,
+  // Its value is a file id
+  canLabelRecords: false,
+  reference: 'file',
+  upload: { maxBytes: IMAGE_MAX_BYTES, isImageOnly: true },
+  computed: null,
+  filter: null,
+  value: {
+    base: fileReference,
+    listBase: fileReference,
+    blank: () => null,
+    fromQuery: (raw) => raw,
+  },
+  options: null,
+}

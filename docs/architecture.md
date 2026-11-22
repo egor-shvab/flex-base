@@ -237,6 +237,35 @@ resolved reference is a `<NuxtLink>` appending to the `detail` chain (§7) — t
 and dialog, so nested relations drill without knowing where they render. A deleted target is a
 dashed `<span>` with no `#`.
 
+### Files (FILE, IMAGE)
+
+A file field stores `FileAsset` ids, as a relation stores record ids; the bytes sit in file storage
+(`server/utils/file-storage.ts`, the local disk under `NUXT_FILE_STORAGE_DIR`) behind a random key
+the user never chose. `server/services/files.ts` is the one module that knows what a file means:
+
+- **Upload** — `POST …/fields/:fieldId/files`, one file per request, multipart. The caller must
+  add or edit records (`defineRecordUploadHandler`) and edit the field; the field's `upload`
+  rules cap the size — the declared length first, then the bytes — and an IMAGE field takes only
+  PNG, JPEG, GIF or WebP **by their bytes** (`findImageType`), never SVG. The body-limit middleware
+  lets this path through with its own cap and **requires a length** (411).
+- **Attach** — `assertFileReferences` on every write: a file attached anew must be this table's,
+  uploaded to this field **by the caller**; one already stored stays.
+- **Download** — `GET …/tables/:tableAddress/files/:fileId`: a file of the table under a field
+  the caller sees, held by a record **within their read scope** (`buildFileReferenceExists`), or
+  unattached and their own upload; anything else is a 404. `nosniff` always; `inline` only for an
+  IMAGE field's checked file, `attachment` with an RFC 5987 name otherwise.
+- **Names** — `resolveReferencedFiles` returns `referencedFiles` beside `linkedRecords`, one query
+  per page, scoped to the table. The client caches each with the table it is read through
+  (`stores/referenced-files.ts`): a record opened from a link serves its files under its own table.
+- **Reaping** — owners are `SetNull`, never `Cascade`: a deleted table or field leaves an orphan
+  row, and `reapFiles` (a Nitro plugin, at start and hourly) removes, bytes first, every file whose
+  table or field is gone, or older than `FILE_PENDING_TTL_MS` that no record of its table holds.
+  So deleting a record, a field or a table, or replacing a file in the form, needs no logic of its
+  own.
+
+A type with no filter declares `filter: null` (shared and app): it claims no URL param, so it is
+neither listed in the filter panel nor parsed from a query.
+
 ---
 
 ## 7. Wire formats

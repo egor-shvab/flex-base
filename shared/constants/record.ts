@@ -12,4 +12,6 @@ export const UNKNOWN_RECORD_LABEL = 'Unknown record'
 
 export const UNKNOWN_USER_LABEL = 'Unknown user'
 
+export const UNKNOWN_FILE_LABEL = 'Unknown file'
+
 export const MULTI_VALUE_MAX_ITEMS = 50

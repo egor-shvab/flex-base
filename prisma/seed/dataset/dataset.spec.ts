@@ -163,7 +163,9 @@ describe('what the seed demonstrates', () => {
     expect(new Set(allFields.map((field) => field.type))).toEqual(new Set(FIELD_TYPES))
 
     const multi = allFields.filter(isMultiValue)
-    expect(new Set(multi.map((field) => field.type))).toEqual(new Set(['SELECT', 'RELATION']))
+    expect(new Set(multi.map((field) => field.type))).toEqual(
+      new Set(['SELECT', 'RELATION', 'FILE']),
+    )
   })
 
   it('uses the whole badge palette', () => {

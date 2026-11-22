@@ -1,5 +1,6 @@
 import type { IUserRef } from '#shared/types/auth'
 import type { IField } from '#shared/types/field'
+import type { IFileRef } from '#shared/types/file'
 import type { IRecordSort, TRecordFilterValues, TSortDirection } from '#shared/types/filter'
 import type { ITable } from '#shared/types/table'
 
@@ -35,6 +36,7 @@ export interface IRecordPage {
   pageSize: number
   linkedRecords: Record<string, Record<string, ILinkedRecord>>
   referencedUsers: Record<string, IUserRef>
+  referencedFiles: Record<string, IFileRef>
 }
 
 export interface ILinkedRecord {
@@ -57,6 +59,7 @@ export interface IRecordDetail {
   record: IRecordWithAuthors
   linkedRecords: Record<string, Record<string, ILinkedRecord>>
   referencedUsers: Record<string, IUserRef>
+  referencedFiles: Record<string, IFileRef>
 }
 
 export interface IRecordQueryState {

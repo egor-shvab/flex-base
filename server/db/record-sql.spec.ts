@@ -17,6 +17,7 @@ import {
   booleanField,
   dateField,
   durationField,
+  fileField,
   memberField,
   numberField,
   ratingField,
@@ -140,6 +141,15 @@ describe('buildRecordWhere — per type', () => {
     )
     expect(sqlText(authorOrder.join)).toContain('ON "sort_target".user_id = "createdById"')
     expect(sqlText(authorOrder.orderBy)).toContain('"sort_target".user_name ASC NULLS LAST')
+  })
+
+  it('sorts a FILE by its file’s name and filters by nothing', () => {
+    const order = buildRecordOrderBy([fileField()], { key: 'attachments', direction: 'asc' })
+
+    expect(sqlText(order.join)).toBe(
+      'LEFT JOIN ( SELECT id AS file_id, name AS file_name FROM "FileAsset" ) AS "sort_target" ON "sort_target".file_id = data ->> $1::text',
+    )
+    expect(sqlText(whereFor(fileField(), 'fil_1'))).toBe('WHERE "tableId" = $1')
   })
 
   it('casts NUMBER so 10 does not sort or compare below 9', () => {

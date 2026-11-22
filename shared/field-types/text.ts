@@ -36,6 +36,7 @@ export const TEXT_FIELD_TYPE: IFieldTypeModule<
   canBeMultiValue: false,
   canLabelRecords: true,
   reference: null,
+  upload: null,
   computed: null,
   filter: TEXT_FILTER_VALUE,
   value: {

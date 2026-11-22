@@ -30,7 +30,13 @@ export interface IFieldOptionRules<TInput extends z.ZodRawShape, TStored extends
 
 export type TFieldOptionShape = Record<never, never>
 
-export type TFieldReference = 'record' | 'user' | null
+export type TFieldReference = 'record' | 'user' | 'file' | null
+
+export interface IFileUploadRules {
+  maxBytes: number
+  /** Only PNG, JPEG, GIF or WebP, judged by the file's bytes. */
+  isImageOnly: boolean
+}
 
 /** The record columns a computed value may come from. */
 export type TComputedSource = Pick<IRecord, 'createdById' | 'updatedById'>
@@ -53,7 +59,10 @@ export interface IFieldTypeModule<
    * a type stored under its key. A computed field is never written, so never required or edited.
    */
   computed: TComputedValue | null
-  filter: IFilterValueRules<IFilterValueByType[K]>
+  /** What an upload to the field may be; `null` for a type that stores no file. */
+  upload: IFileUploadRules | null
+  /** `null` for a type nothing filters by: it claims no URL param and draws no control. */
+  filter: IFilterValueRules<IFilterValueByType[K]> | null
   value: IValueSchemaRules
   options: IFieldOptionRules<TInput, TStored> | null
 }

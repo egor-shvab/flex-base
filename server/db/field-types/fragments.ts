@@ -130,6 +130,21 @@ export function userNameJoin(storedId: Prisma.Sql, alias: string): IJoinedSort {
   }
 }
 
+/** Orders by an uploaded file's name, reading nothing else of its row. */
+export function fileNameJoin(storedId: Prisma.Sql, alias: string): IJoinedSort {
+  const joined = Prisma.raw(`"${alias}"`)
+
+  return {
+    join: Prisma.sql`LEFT JOIN (
+      SELECT id AS file_id, name AS file_name FROM "FileAsset"
+    ) AS ${joined} ON ${joined}.file_id = ${storedId}`,
+    expr: Prisma.sql`${joined}.file_name`,
+  }
+}
+
+/** For a type nothing filters by: its shared module claims no param, so this is never reached. */
+export const notFilterable: TFilterSql = () => null
+
 export function firstElement(field: IField): Prisma.Sql {
   return Prisma.sql`${jsonArray(field.key)} ->> 0`
 }

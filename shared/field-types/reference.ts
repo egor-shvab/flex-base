@@ -10,3 +10,8 @@ export function isRecordReference(field: Pick<IField, 'type'>): boolean {
 export function isUserReference(field: Pick<IField, 'type'>): boolean {
   return REFERENCE_BY_TYPE[field.type] === 'user'
 }
+
+/** Whether the field stores ids of uploaded files. */
+export function isFileReference(field: Pick<IField, 'type'>): boolean {
+  return REFERENCE_BY_TYPE[field.type] === 'file'
+}

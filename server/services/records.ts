@@ -21,6 +21,7 @@ import {
   buildRecordWhere,
   type IRecordOrder,
 } from '#server/db/record-sql'
+import { FileService } from '#server/services/files'
 import { MemberService } from '#server/services/members'
 import { RelationService } from '#server/services/relations'
 import type { IField } from '#shared/types/field'
@@ -102,12 +103,13 @@ async function listRecords(
   const records = rows.map((row) => toSharedRecord(row, fields))
   const counted = counts[0]?.count ?? 0
 
-  const [linkedRecords, referencedUsers] = await Promise.all([
+  const [linkedRecords, referencedUsers, referencedFiles] = await Promise.all([
     RelationService.resolveLinkedRecords(fields, [
       ...records.map((record) => record.data),
       resolvedFilters,
     ]),
     MemberService.resolveReferencedUsers(fields, records, filters, actor.workspaceId),
+    FileService.resolveReferencedFiles(tableId, fields, records),
   ])
 
   return {
@@ -118,6 +120,7 @@ async function listRecords(
     pageSize,
     linkedRecords,
     referencedUsers,
+    referencedFiles,
   }
 }
 
@@ -141,12 +144,13 @@ async function getRecordDetail(
   }
 
   const record = toRecordWithAuthors(row, fields)
-  const [linkedRecords, referencedUsers] = await Promise.all([
+  const [linkedRecords, referencedUsers, referencedFiles] = await Promise.all([
     RelationService.resolveLinkedRecords(fields, [record.data]),
     MemberService.resolveReferencedUsers(fields, [record], {}, actor.workspaceId),
+    FileService.resolveReferencedFiles(table.id, fields, [record]),
   ])
 
-  return { table, fields, record, linkedRecords, referencedUsers }
+  return { table, fields, record, linkedRecords, referencedUsers, referencedFiles }
 }
 
 /** `fields` are the caller's visible ones; `data` holds only those they may write. */
@@ -158,6 +162,7 @@ async function createRecord(
 ): Promise<IRecord> {
   await RelationService.assertRelationTargets(fields, data, actor)
   await MemberService.assertMemberReferences(fields, data, actor.workspaceId)
+  await FileService.assertFileReferences(tableId, fields, data, actor.userId)
 
   try {
     const record = await prisma.$transaction(async (tx) => {
@@ -208,6 +213,7 @@ async function updateRecord(
 
   await RelationService.assertRelationTargets(fields, data, actor, findStoredData)
   await MemberService.assertMemberReferences(fields, data, actor.workspaceId, findStoredData)
+  await FileService.assertFileReferences(tableId, fields, data, actor.userId, findStoredData)
 
   let rows: TRecordRow[]
   try {

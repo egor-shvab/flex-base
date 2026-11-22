@@ -254,6 +254,44 @@ test.describe('people', () => {
   })
 })
 
+test.describe('a file', () => {
+  test('is uploaded in the form, attached on save, and downloads from the table', async ({
+    page,
+    seedTable,
+  }) => {
+    const table = await seedTable('Deals', [
+      { key: 'company', type: 'TEXT', name: 'Company' },
+      { key: 'contract', type: 'FILE', name: 'Contract' },
+    ])
+
+    await page.goto(table.url)
+    await page.getByRole('button', { name: 'Add record' }).first().click()
+    await page.getByLabel('Company').fill('Acme')
+    await page
+      .getByRole('dialog')
+      .locator('input[type="file"]')
+      .setInputFiles({
+        name: 'contract.txt',
+        mimeType: 'text/plain',
+        buffer: Buffer.from('signed'),
+      })
+    await expect(page.getByRole('button', { name: 'Remove contract.txt' })).toBeVisible()
+    await page.getByRole('button', { name: 'Create record' }).click()
+
+    const link = page.getByRole('row').filter({ hasText: 'Acme' }).getByRole('link', {
+      name: 'contract.txt',
+    })
+    await expect(link).toBeVisible()
+
+    const response = await page.request.get((await link.getAttribute('href')) ?? '')
+    expect(response.status()).toBe(200)
+    expect(response.headers()['content-disposition']).toMatch(
+      /^attachment; filename="contract.txt"/,
+    )
+    expect(await response.text()).toBe('signed')
+  })
+})
+
 test.describe('a required field', () => {
   test('blocks the form until it is filled, naming the field', async ({ page, seedTable }) => {
     const table = await seedTable('Deals', [

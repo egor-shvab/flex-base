@@ -28,6 +28,8 @@ export interface IFilterValueByType extends Record<TFieldType, TFilterValue> {
   RELATION: string
   MEMBER: string
   AUTHOR: string
+  FILE: string
+  IMAGE: string
 }
 
 export type TRecordFilterValues = Record<string, TFilterValue>

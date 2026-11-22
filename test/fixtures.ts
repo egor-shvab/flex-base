@@ -104,6 +104,14 @@ export function authorField(key = 'added_by', overrides: Partial<IField> = {}): 
   return field({ key, type: 'AUTHOR', ...overrides })
 }
 
+export function fileField(key = 'attachments', overrides: Partial<IField> = {}): IField {
+  return field({ key, type: 'FILE', ...overrides })
+}
+
+export function imageField(key = 'photo', overrides: Partial<IField> = {}): IField {
+  return field({ key, type: 'IMAGE', ...overrides })
+}
+
 export function asMultiple(source: IField): IField {
   return { ...source, options: { ...source.options, multiple: true } }
 }
@@ -136,6 +144,8 @@ export const ALL_TYPE_FIELDS: Record<TFieldType, IField> = {
   RELATION: relationField(),
   MEMBER: memberField(),
   AUTHOR: authorField(),
+  FILE: fileField(),
+  IMAGE: imageField(),
 }
 
 export function record(overrides: Partial<IRecord> = {}): IRecord {
