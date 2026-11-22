@@ -14,6 +14,7 @@ import {
   asMultiple,
   booleanField,
   dateField,
+  durationField,
   numberField,
   relationField,
   selectField,
@@ -27,6 +28,8 @@ describe('FIELD_FILTERS', () => {
     ['PHONE', BaseInput],
     ['URL', BaseInput],
     ['NUMBER', BaseRange],
+    ['RATING', BaseRange],
+    ['DURATION', BaseRange],
     ['BOOLEAN', BaseSegmented],
     ['DATE', BaseRange],
     ['SELECT', BaseSelect],
@@ -234,5 +237,19 @@ describe('the props each control is handed', () => {
     const field = relationField()
 
     expect(filterFor(field).props(field).fieldId).toBe(field.id)
+  })
+})
+
+describe('the DURATION filter', () => {
+  const control = filterFor(durationField())
+
+  it('types its bounds as text and keeps seconds in the URL', () => {
+    expect(control.props(durationField()).type).toBe('text')
+    expect(control.toControl?.({ from: 5400, to: null })).toEqual({ from: '1h 30m', to: null })
+    expect(control.fromControl?.({ from: '90m', to: '2h' })).toEqual({ from: 5400, to: 7200 })
+  })
+
+  it('drops a bound it cannot read', () => {
+    expect(control.fromControl?.({ from: 'soon', to: '' })).toEqual({ from: null, to: null })
   })
 })

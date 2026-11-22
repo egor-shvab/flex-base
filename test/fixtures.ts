@@ -35,6 +35,14 @@ export function numberField(key = 'contract_value', overrides: Partial<IField> =
   return field({ key, type: 'NUMBER', ...overrides })
 }
 
+export function ratingField(key = 'score', overrides: Partial<IField> = {}): IField {
+  return field({ key, type: 'RATING', ...overrides })
+}
+
+export function durationField(key = 'time_spent', overrides: Partial<IField> = {}): IField {
+  return field({ key, type: 'DURATION', ...overrides })
+}
+
 export function booleanField(key = 'active', overrides: Partial<IField> = {}): IField {
   return field({ key, type: 'BOOLEAN', ...overrides })
 }
@@ -92,6 +100,8 @@ export const ALL_TYPE_FIELDS: Record<TFieldType, IField> = {
   PHONE: phoneField(),
   URL: urlField(),
   NUMBER: numberField(),
+  RATING: ratingField(),
+  DURATION: durationField(),
   BOOLEAN: booleanField(),
   DATE: dateField(),
   SELECT: selectField(),

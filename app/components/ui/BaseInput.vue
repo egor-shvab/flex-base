@@ -12,6 +12,7 @@
       <Icon v-if="icon" :name="icon" class="base-input__icon" aria-hidden="true" />
       <input
         :id="id"
+        ref="inputRef"
         :value="draft"
         class="base-input__input"
         :class="{
@@ -34,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import { useTemplateRef } from 'vue'
 import { useDebouncedModel } from '~/composables/useDebouncedModel'
 import { useTextInputEvents } from '~/composables/useTextInputEvents'
 
@@ -71,8 +73,11 @@ const props = withDefaults(
 
 const [model, modifiers] = defineModel<string>({ default: '' })
 
+const inputRef = useTemplateRef<HTMLInputElement>('inputRef')
+
 const draft = useDebouncedModel(model, {
   delay: props.debounce,
+  editedIn: inputRef,
   normalize: (value) => (props.trim || modifiers.trim ? value.trim() : value),
 })
 

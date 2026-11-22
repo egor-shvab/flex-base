@@ -8,9 +8,11 @@ import {
   asMultiple,
   booleanField,
   dateField,
+  durationField,
   emailField,
   numberField,
   phoneField,
+  ratingField,
   relationField,
   selectField,
   textField,
@@ -47,6 +49,14 @@ describe('TEXT', () => {
     for (const field of [emailField(), phoneField(), urlField()]) {
       expect(summarise(field, 'acme')).toBe('contains acme')
     }
+  })
+})
+
+describe('RATING and DURATION', () => {
+  it('state their bounds as a score and as hours and minutes', () => {
+    expect(summarise(ratingField(), { from: 3, to: null })).toBe('3 or more')
+    expect(summarise(durationField(), { from: 3600, to: 9000 })).toBe('between 1h and 2h 30m')
+    expect(summarise(durationField(), { from: null, to: 1800 })).toBe('30m or less')
   })
 })
 

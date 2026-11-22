@@ -21,6 +21,20 @@ export function summariseRange(
   return ''
 }
 
+/** A range of amounts, each bound read inclusively. */
+export function summariseAmountRange(
+  value: TFilterValue,
+  format: (bound: string | number) => string,
+): string {
+  return summariseRange(
+    value,
+    format,
+    (from, to) => `between ${from} and ${to}`,
+    (from) => `${from} or more`,
+    (to) => `${to} or less`,
+  )
+}
+
 export function summariseList(value: TFilterValue, entry: (value: string) => string): string {
   if (!isListFilterValue(value) || value.length === 0) return ''
 

@@ -16,6 +16,8 @@ export interface IFilterValueByType extends Record<TFieldType, TFilterValue> {
   PHONE: string
   URL: string
   NUMBER: INumberRange
+  RATING: INumberRange
+  DURATION: INumberRange
   BOOLEAN: boolean | null
   DATE: IDateRange
   SELECT: string[]

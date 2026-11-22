@@ -7,7 +7,7 @@ import { CURRENCY_CODES } from '#shared/constants/field'
 import { findCurrency, readNumberFormat } from '#shared/field-types/number'
 import type { IField, TNumberFormat } from '#shared/types/field'
 import NumberFieldCell from '~/field-types/number/NumberFieldCell.vue'
-import { summariseRange } from '~/field-types/prose'
+import { summariseAmountRange } from '~/field-types/prose'
 import type { IAppFieldType } from '~/field-types/types'
 import { QUERY_DEBOUNCE_MS } from '~/composables/useDebouncedModel'
 import { formatCurrencyName, formatNumberValue } from '~/utils/format'
@@ -54,13 +54,7 @@ export const NUMBER_APP_FIELD_TYPE: IAppFieldType<'NUMBER'> = {
   multiFilter: null,
   cell: markRaw(NumberFieldCell),
   summary: (value, field) =>
-    summariseRange(
-      value,
-      (bound) => formatNumberValue(Number(bound), field),
-      (from, to) => `between ${from} and ${to}`,
-      (from) => `${from} or more`,
-      (to) => `${to} or less`,
-    ),
+    summariseAmountRange(value, (bound) => formatNumberValue(Number(bound), field)),
   multiSummary: null,
   icon: 'material-symbols:numbers-rounded',
   align: 'end',

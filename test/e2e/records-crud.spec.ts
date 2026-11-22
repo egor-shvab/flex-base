@@ -11,6 +11,8 @@ test.describe('every field type', () => {
       { key: 'contact_phone', type: 'PHONE', name: 'Contact phone' },
       { key: 'website', type: 'URL', name: 'Website' },
       { key: 'contract_value', type: 'NUMBER', name: 'Contract value' },
+      { key: 'fit', type: 'RATING', name: 'Fit' },
+      { key: 'call_length', type: 'DURATION', name: 'Call length' },
       { key: 'active', type: 'BOOLEAN', name: 'Active' },
       { key: 'signed_on', type: 'DATE', name: 'Signed on' },
       {
@@ -36,6 +38,12 @@ test.describe('every field type', () => {
     await page.getByLabel('Contact phone').fill('+44 20 7946 0018')
     await page.getByLabel('Website').fill('https://acme.example/pricing')
     await page.getByLabel('Contract value').fill('1200')
+    await page
+      .getByRole('radiogroup', { name: 'Fit' })
+      .getByRole('radio', { name: '3 of 5' })
+      .click()
+    await page.keyboard.press('ArrowRight')
+    await page.getByLabel('Call length').fill('90')
     await page.getByLabel('Active').check()
     await page.getByLabel('Signed on').fill('2026-03-04')
     await page.getByLabel('Stage').click()
@@ -57,6 +65,8 @@ test.describe('every field type', () => {
       '_blank',
     )
     await expect(row).toContainText('1,200')
+    await expect(row.getByRole('img', { name: '4 of 5' })).toBeVisible()
+    await expect(row).toContainText('1h 30m')
     await expect(row).toContainText('Yes')
     await expect(row).toContainText('04 Mar 2026')
     await expect(row).toContainText('Won')

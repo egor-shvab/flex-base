@@ -48,8 +48,8 @@
           :id="`${formId}-${control.key}`"
           v-bind="control.props(configContext)"
           :error="errors[control.key]"
-          :model-value="form[control.key]"
-          @update:model-value="applyConfigChange({ [control.key]: $event })"
+          :model-value="readConfigModel(control)"
+          @update:model-value="applyConfigModel(control, $event)"
         />
       </template>
 
@@ -78,7 +78,7 @@
 import { computed, useId } from 'vue'
 import { useForm } from '~/composables/useForm'
 import { FIELD_CONFIG_CONTROLS, FIELD_CONFIG_EDITORS } from '~/field-types/registry'
-import type { IFieldConfigContext } from '~/field-types/types'
+import type { IFieldConfigContext, IFieldConfigControl } from '~/field-types/types'
 import { toFieldOptionsInput } from '#shared/field-types/options'
 import { FIELD_TYPES, FIELD_TYPE_LABELS, MULTI_VALUE_BY_TYPE } from '#shared/field-types/registry'
 import { fieldInputSchema, type TFieldInput } from '#shared/validation/field'
@@ -130,6 +130,15 @@ const configEditor = computed(() => FIELD_CONFIG_EDITORS[form.type])
 
 function applyConfigChange(change: Partial<TFieldInput>) {
   Object.assign(form, change)
+}
+
+function readConfigModel(control: IFieldConfigControl): unknown {
+  const value = form[control.key]
+  return control.toControl ? control.toControl(value) : value
+}
+
+function applyConfigModel(control: IFieldConfigControl, model: unknown) {
+  applyConfigChange({ [control.key]: control.fromControl ? control.fromControl(model) : model })
 }
 </script>
 

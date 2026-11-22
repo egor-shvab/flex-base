@@ -13,6 +13,7 @@ import {
   asMultiple,
   booleanField,
   numberField,
+  ratingField,
   relationField,
   selectField,
   textField,
@@ -211,6 +212,42 @@ describe('FieldFormModal', () => {
 
       expect(controlFor('Multiple lines')?.disabled).toBe(true)
       expect(text()).toContain('cannot be changed back to a single line')
+    })
+
+    it('offers a rating’s highest score from the stored one up, and submits it as a number', async () => {
+      const submitHandler = vi.fn(async () => {})
+      await mountForm({
+        mode: 'edit',
+        field: ratingField('score', { options: { ratingMax: 7 } }),
+        submitHandler,
+      })
+
+      const labelId = [...dialog()!.querySelectorAll('[id]')].find(
+        (element) => element.textContent?.trim() === 'Highest score',
+      )!.id
+      const trigger = dialog()!.querySelector<HTMLElement>(
+        `[aria-haspopup="listbox"][aria-labelledby^="${labelId} "]`,
+      )!
+      const valueId = trigger.getAttribute('aria-labelledby')!.split(' ')[1]!
+      expect(document.getElementById(valueId)?.textContent).toContain('7 stars')
+
+      trigger.click()
+      await nextTick()
+      const offered = [...document.querySelectorAll<HTMLElement>('[role="option"]')]
+
+      expect(offered.map((option) => option.textContent?.trim())).toEqual([
+        '7 stars',
+        '8 stars',
+        '9 stars',
+        '10 stars',
+      ])
+
+      offered[2]!.click()
+      await nextTick()
+      dialog()!.querySelector('form')!.dispatchEvent(new Event('submit'))
+      await vi.waitFor(() => expect(submitHandler).toHaveBeenCalled())
+
+      expect(submitHandler).toHaveBeenCalledWith(expect.objectContaining({ ratingMax: 9 }))
     })
 
     it('submits the option with the rest of the form', async () => {

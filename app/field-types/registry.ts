@@ -4,9 +4,11 @@ import type { IField, TFieldType } from '#shared/types/field'
 import type { IFilterValueByType, TFilterValue } from '#shared/types/filter'
 import { BOOLEAN_APP_FIELD_TYPE } from '~/field-types/boolean'
 import { DATE_APP_FIELD_TYPE } from '~/field-types/date'
+import { DURATION_APP_FIELD_TYPE } from '~/field-types/duration'
 import { EMAIL_APP_FIELD_TYPE } from '~/field-types/email'
 import { NUMBER_APP_FIELD_TYPE } from '~/field-types/number'
 import { PHONE_APP_FIELD_TYPE } from '~/field-types/phone'
+import { RATING_APP_FIELD_TYPE } from '~/field-types/rating'
 import { RELATION_APP_FIELD_TYPE } from '~/field-types/relation'
 import { SELECT_APP_FIELD_TYPE } from '~/field-types/select'
 import { TEXT_APP_FIELD_TYPE } from '~/field-types/text'
@@ -32,6 +34,8 @@ const MODULES: { [K in TFieldType]: IAppFieldType<K> } = {
   PHONE: PHONE_APP_FIELD_TYPE,
   URL: URL_APP_FIELD_TYPE,
   NUMBER: NUMBER_APP_FIELD_TYPE,
+  RATING: RATING_APP_FIELD_TYPE,
+  DURATION: DURATION_APP_FIELD_TYPE,
   BOOLEAN: BOOLEAN_APP_FIELD_TYPE,
   DATE: DATE_APP_FIELD_TYPE,
   SELECT: SELECT_APP_FIELD_TYPE,
@@ -44,6 +48,8 @@ export const FIELD_INPUTS: Record<TFieldType, TFieldControlChoice<TRecordFieldCo
   PHONE: MODULES.PHONE.input,
   URL: MODULES.URL.input,
   NUMBER: MODULES.NUMBER.input,
+  RATING: MODULES.RATING.input,
+  DURATION: MODULES.DURATION.input,
   BOOLEAN: MODULES.BOOLEAN.input,
   DATE: MODULES.DATE.input,
   SELECT: MODULES.SELECT.input,
@@ -56,6 +62,8 @@ const MULTI_INPUTS: Record<TFieldType, TRecordFieldControl | null> = {
   PHONE: MODULES.PHONE.multiInput,
   URL: MODULES.URL.multiInput,
   NUMBER: MODULES.NUMBER.multiInput,
+  RATING: MODULES.RATING.multiInput,
+  DURATION: MODULES.DURATION.multiInput,
   BOOLEAN: MODULES.BOOLEAN.multiInput,
   DATE: MODULES.DATE.multiInput,
   SELECT: MODULES.SELECT.multiInput,
@@ -70,6 +78,8 @@ export const FIELD_FILTERS: {
   PHONE: MODULES.PHONE.filter,
   URL: MODULES.URL.filter,
   NUMBER: MODULES.NUMBER.filter,
+  RATING: MODULES.RATING.filter,
+  DURATION: MODULES.DURATION.filter,
   BOOLEAN: MODULES.BOOLEAN.filter,
   DATE: MODULES.DATE.filter,
   SELECT: MODULES.SELECT.filter,
@@ -82,6 +92,8 @@ const MULTI_FILTERS: Record<TFieldType, IFieldControl<TFilterValue> | null> = {
   PHONE: MODULES.PHONE.multiFilter,
   URL: MODULES.URL.multiFilter,
   NUMBER: MODULES.NUMBER.multiFilter,
+  RATING: MODULES.RATING.multiFilter,
+  DURATION: MODULES.DURATION.multiFilter,
   BOOLEAN: MODULES.BOOLEAN.multiFilter,
   DATE: MODULES.DATE.multiFilter,
   SELECT: MODULES.SELECT.multiFilter,
@@ -94,6 +106,8 @@ export const FIELD_CELLS: Record<TFieldType, Component> = {
   PHONE: MODULES.PHONE.cell,
   URL: MODULES.URL.cell,
   NUMBER: MODULES.NUMBER.cell,
+  RATING: MODULES.RATING.cell,
+  DURATION: MODULES.DURATION.cell,
   BOOLEAN: MODULES.BOOLEAN.cell,
   DATE: MODULES.DATE.cell,
   SELECT: MODULES.SELECT.cell,
@@ -106,6 +120,8 @@ export const FILTER_SUMMARIES: Record<TFieldType, TFilterSummary> = {
   PHONE: MODULES.PHONE.summary,
   URL: MODULES.URL.summary,
   NUMBER: MODULES.NUMBER.summary,
+  RATING: MODULES.RATING.summary,
+  DURATION: MODULES.DURATION.summary,
   BOOLEAN: MODULES.BOOLEAN.summary,
   DATE: MODULES.DATE.summary,
   SELECT: MODULES.SELECT.summary,
@@ -118,6 +134,8 @@ const MULTI_SUMMARIES: Record<TFieldType, TFilterSummary | null> = {
   PHONE: MODULES.PHONE.multiSummary,
   URL: MODULES.URL.multiSummary,
   NUMBER: MODULES.NUMBER.multiSummary,
+  RATING: MODULES.RATING.multiSummary,
+  DURATION: MODULES.DURATION.multiSummary,
   BOOLEAN: MODULES.BOOLEAN.multiSummary,
   DATE: MODULES.DATE.multiSummary,
   SELECT: MODULES.SELECT.multiSummary,
@@ -130,6 +148,8 @@ export const FIELD_TYPE_ICONS: Record<TFieldType, string> = {
   PHONE: MODULES.PHONE.icon,
   URL: MODULES.URL.icon,
   NUMBER: MODULES.NUMBER.icon,
+  RATING: MODULES.RATING.icon,
+  DURATION: MODULES.DURATION.icon,
   BOOLEAN: MODULES.BOOLEAN.icon,
   DATE: MODULES.DATE.icon,
   SELECT: MODULES.SELECT.icon,
@@ -142,6 +162,8 @@ const FIELD_CELL_ALIGN: Record<TFieldType, TCellAlign> = {
   PHONE: MODULES.PHONE.align,
   URL: MODULES.URL.align,
   NUMBER: MODULES.NUMBER.align,
+  RATING: MODULES.RATING.align,
+  DURATION: MODULES.DURATION.align,
   BOOLEAN: MODULES.BOOLEAN.align,
   DATE: MODULES.DATE.align,
   SELECT: MODULES.SELECT.align,
@@ -154,6 +176,8 @@ export const FIELD_CONFIG_SUMMARIES: Record<TFieldType, TFieldConfigSummary> = {
   PHONE: MODULES.PHONE.configSummary,
   URL: MODULES.URL.configSummary,
   NUMBER: MODULES.NUMBER.configSummary,
+  RATING: MODULES.RATING.configSummary,
+  DURATION: MODULES.DURATION.configSummary,
   BOOLEAN: MODULES.BOOLEAN.configSummary,
   DATE: MODULES.DATE.configSummary,
   SELECT: MODULES.SELECT.configSummary,
@@ -166,6 +190,8 @@ export const FIELD_CONFIG_EDITORS: Record<TFieldType, Component | null> = {
   PHONE: MODULES.PHONE.configEditor,
   URL: MODULES.URL.configEditor,
   NUMBER: MODULES.NUMBER.configEditor,
+  RATING: MODULES.RATING.configEditor,
+  DURATION: MODULES.DURATION.configEditor,
   BOOLEAN: MODULES.BOOLEAN.configEditor,
   DATE: MODULES.DATE.configEditor,
   SELECT: MODULES.SELECT.configEditor,
@@ -178,6 +204,8 @@ export const FIELD_CONFIG_CONTROLS: Record<TFieldType, IFieldConfigControl[]> = 
   PHONE: MODULES.PHONE.configControls,
   URL: MODULES.URL.configControls,
   NUMBER: MODULES.NUMBER.configControls,
+  RATING: MODULES.RATING.configControls,
+  DURATION: MODULES.DURATION.configControls,
   BOOLEAN: MODULES.BOOLEAN.configControls,
   DATE: MODULES.DATE.configControls,
   SELECT: MODULES.SELECT.configControls,

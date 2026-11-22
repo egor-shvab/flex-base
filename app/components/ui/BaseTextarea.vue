@@ -10,6 +10,7 @@
   >
     <textarea
       :id="id"
+      ref="inputRef"
       :value="draft"
       class="base-textarea__input"
       :class="{ 'base-textarea__input--invalid': error }"
@@ -25,6 +26,7 @@
 </template>
 
 <script setup lang="ts">
+import { useTemplateRef } from 'vue'
 import { useDebouncedModel } from '~/composables/useDebouncedModel'
 import { useTextInputEvents } from '~/composables/useTextInputEvents'
 
@@ -50,8 +52,11 @@ const props = withDefaults(
 
 const model = defineModel<string>({ default: '' })
 
+const inputRef = useTemplateRef<HTMLTextAreaElement>('inputRef')
+
 const draft = useDebouncedModel(model, {
   delay: 0,
+  editedIn: inputRef,
   normalize: (value) => (props.trim ? value.trim() : value),
 })
 

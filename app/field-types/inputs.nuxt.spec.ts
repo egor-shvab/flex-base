@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import BaseCheckbox from '~/components/ui/BaseCheckbox.vue'
 import BaseInput from '~/components/ui/BaseInput.vue'
+import BaseRating from '~/components/ui/BaseRating.vue'
 import BaseSegmented from '~/components/ui/BaseSegmented.vue'
 import BaseTextarea from '~/components/ui/BaseTextarea.vue'
 import BaseSelect from '~/components/ui/BaseSelect/BaseSelect.vue'
@@ -15,9 +16,11 @@ import {
   asMultiple,
   booleanField,
   dateField,
+  durationField,
   emailField,
   numberField,
   phoneField,
+  ratingField,
   relationField,
   selectField,
   textField,
@@ -31,6 +34,8 @@ describe('inputFor by type', () => {
     ['PHONE', BaseInput],
     ['URL', BaseInput],
     ['NUMBER', BaseInput],
+    ['RATING', BaseRating],
+    ['DURATION', BaseInput],
     ['BOOLEAN', BaseCheckbox],
     ['DATE', BaseInput],
     ['SELECT', BaseSelect],
@@ -217,6 +222,43 @@ describe('the props each control is handed', () => {
 })
 
 describe('the adapters', () => {
+  describe('RATING', () => {
+    const control = inputFor(ratingField())
+
+    it('passes a score through and reads anything else as unrated', () => {
+      expect(control.toControl(4)).toBe(4)
+      expect(control.toControl('4')).toBeNull()
+      expect(control.fromControl(4)).toBe(4)
+      expect(control.fromControl(null)).toBeNull()
+    })
+
+    it('draws as many stars as the field’s highest score', () => {
+      const field = ratingField('score', { options: { ratingMax: 10 } })
+
+      expect(inputFor(field).props(field).max).toBe(10)
+    })
+  })
+
+  describe('DURATION', () => {
+    const control = inputFor(durationField())
+
+    it('shows stored seconds as hours and minutes', () => {
+      expect(control.toControl(9000)).toBe('2h 30m')
+      expect(control.toControl(null)).toBe('')
+    })
+
+    it('stores what was typed as seconds', () => {
+      expect(control.fromControl('90')).toBe(5400)
+      expect(control.fromControl('2:30')).toBe(9000)
+      expect(control.fromControl('  ')).toBeNull()
+    })
+
+    it('keeps unparseable input, and shows it back, so the schema can reject it', () => {
+      expect(control.fromControl('soon')).toBe('soon')
+      expect(control.toControl('soon')).toBe('soon')
+    })
+  })
+
   describe('blankIsNull, shared by TEXT, DATE and SELECT', () => {
     it.each([textField(), dateField(), selectField()])('reads a stored value in', (field) => {
       const { toControl } = inputFor(field)

@@ -70,6 +70,7 @@ describe('fieldInputSchema — defaults', () => {
       numberFormat: 'plain',
       currency: 'USD',
       canBeUnset: false,
+      ratingMax: 5,
       datePrecision: 'day',
       choices: [],
       targetTableId: '',

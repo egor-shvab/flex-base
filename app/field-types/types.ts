@@ -80,6 +80,9 @@ export interface IFieldConfigControl {
   component: Component
   props: (ctx: IFieldConfigContext) => Record<string, unknown>
   isVisible?: (form: TFieldInput) => boolean
+  /** Where the control speaks another shape than the key — a select's string for a number. */
+  toControl?: (value: unknown) => unknown
+  fromControl?: (model: unknown) => unknown
 }
 
 export interface IAppFieldType<K extends TFieldType> {
