@@ -2,11 +2,13 @@ import type { Component } from 'vue'
 import { isMultiValue } from '#shared/field-types/cardinality'
 import type { IField, TFieldType } from '#shared/types/field'
 import type { IFilterValueByType, TFilterValue } from '#shared/types/filter'
+import { BARCODE_APP_FIELD_TYPE } from '~/field-types/barcode'
 import { BOOLEAN_APP_FIELD_TYPE } from '~/field-types/boolean'
 import { DATE_APP_FIELD_TYPE } from '~/field-types/date'
 import { DATETIME_APP_FIELD_TYPE } from '~/field-types/datetime'
 import { DURATION_APP_FIELD_TYPE } from '~/field-types/duration'
 import { EMAIL_APP_FIELD_TYPE } from '~/field-types/email'
+import { JSON_APP_FIELD_TYPE } from '~/field-types/json'
 import { NUMBER_APP_FIELD_TYPE } from '~/field-types/number'
 import { PHONE_APP_FIELD_TYPE } from '~/field-types/phone'
 import { RATING_APP_FIELD_TYPE } from '~/field-types/rating'
@@ -35,6 +37,8 @@ const MODULES: { [K in TFieldType]: IAppFieldType<K> } = {
   EMAIL: EMAIL_APP_FIELD_TYPE,
   PHONE: PHONE_APP_FIELD_TYPE,
   URL: URL_APP_FIELD_TYPE,
+  JSON: JSON_APP_FIELD_TYPE,
+  BARCODE: BARCODE_APP_FIELD_TYPE,
   NUMBER: NUMBER_APP_FIELD_TYPE,
   RATING: RATING_APP_FIELD_TYPE,
   DURATION: DURATION_APP_FIELD_TYPE,
@@ -51,6 +55,8 @@ export const FIELD_INPUTS: Record<TFieldType, TFieldControlChoice<TRecordFieldCo
   EMAIL: MODULES.EMAIL.input,
   PHONE: MODULES.PHONE.input,
   URL: MODULES.URL.input,
+  JSON: MODULES.JSON.input,
+  BARCODE: MODULES.BARCODE.input,
   NUMBER: MODULES.NUMBER.input,
   RATING: MODULES.RATING.input,
   DURATION: MODULES.DURATION.input,
@@ -67,6 +73,8 @@ const MULTI_INPUTS: Record<TFieldType, TRecordFieldControl | null> = {
   EMAIL: MODULES.EMAIL.multiInput,
   PHONE: MODULES.PHONE.multiInput,
   URL: MODULES.URL.multiInput,
+  JSON: MODULES.JSON.multiInput,
+  BARCODE: MODULES.BARCODE.multiInput,
   NUMBER: MODULES.NUMBER.multiInput,
   RATING: MODULES.RATING.multiInput,
   DURATION: MODULES.DURATION.multiInput,
@@ -85,6 +93,8 @@ export const FIELD_FILTERS: {
   EMAIL: MODULES.EMAIL.filter,
   PHONE: MODULES.PHONE.filter,
   URL: MODULES.URL.filter,
+  JSON: MODULES.JSON.filter,
+  BARCODE: MODULES.BARCODE.filter,
   NUMBER: MODULES.NUMBER.filter,
   RATING: MODULES.RATING.filter,
   DURATION: MODULES.DURATION.filter,
@@ -101,6 +111,8 @@ const MULTI_FILTERS: Record<TFieldType, IFieldControl<TFilterValue> | null> = {
   EMAIL: MODULES.EMAIL.multiFilter,
   PHONE: MODULES.PHONE.multiFilter,
   URL: MODULES.URL.multiFilter,
+  JSON: MODULES.JSON.multiFilter,
+  BARCODE: MODULES.BARCODE.multiFilter,
   NUMBER: MODULES.NUMBER.multiFilter,
   RATING: MODULES.RATING.multiFilter,
   DURATION: MODULES.DURATION.multiFilter,
@@ -117,6 +129,8 @@ export const FIELD_CELLS: Record<TFieldType, Component> = {
   EMAIL: MODULES.EMAIL.cell,
   PHONE: MODULES.PHONE.cell,
   URL: MODULES.URL.cell,
+  JSON: MODULES.JSON.cell,
+  BARCODE: MODULES.BARCODE.cell,
   NUMBER: MODULES.NUMBER.cell,
   RATING: MODULES.RATING.cell,
   DURATION: MODULES.DURATION.cell,
@@ -133,6 +147,8 @@ export const FILTER_SUMMARIES: Record<TFieldType, TFilterSummary> = {
   EMAIL: MODULES.EMAIL.summary,
   PHONE: MODULES.PHONE.summary,
   URL: MODULES.URL.summary,
+  JSON: MODULES.JSON.summary,
+  BARCODE: MODULES.BARCODE.summary,
   NUMBER: MODULES.NUMBER.summary,
   RATING: MODULES.RATING.summary,
   DURATION: MODULES.DURATION.summary,
@@ -149,6 +165,8 @@ const MULTI_SUMMARIES: Record<TFieldType, TFilterSummary | null> = {
   EMAIL: MODULES.EMAIL.multiSummary,
   PHONE: MODULES.PHONE.multiSummary,
   URL: MODULES.URL.multiSummary,
+  JSON: MODULES.JSON.multiSummary,
+  BARCODE: MODULES.BARCODE.multiSummary,
   NUMBER: MODULES.NUMBER.multiSummary,
   RATING: MODULES.RATING.multiSummary,
   DURATION: MODULES.DURATION.multiSummary,
@@ -165,6 +183,8 @@ export const FIELD_TYPE_ICONS: Record<TFieldType, string> = {
   EMAIL: MODULES.EMAIL.icon,
   PHONE: MODULES.PHONE.icon,
   URL: MODULES.URL.icon,
+  JSON: MODULES.JSON.icon,
+  BARCODE: MODULES.BARCODE.icon,
   NUMBER: MODULES.NUMBER.icon,
   RATING: MODULES.RATING.icon,
   DURATION: MODULES.DURATION.icon,
@@ -181,6 +201,8 @@ const FIELD_CELL_ALIGN: Record<TFieldType, TCellAlign> = {
   EMAIL: MODULES.EMAIL.align,
   PHONE: MODULES.PHONE.align,
   URL: MODULES.URL.align,
+  JSON: MODULES.JSON.align,
+  BARCODE: MODULES.BARCODE.align,
   NUMBER: MODULES.NUMBER.align,
   RATING: MODULES.RATING.align,
   DURATION: MODULES.DURATION.align,
@@ -197,6 +219,8 @@ export const FIELD_CONFIG_SUMMARIES: Record<TFieldType, TFieldConfigSummary> = {
   EMAIL: MODULES.EMAIL.configSummary,
   PHONE: MODULES.PHONE.configSummary,
   URL: MODULES.URL.configSummary,
+  JSON: MODULES.JSON.configSummary,
+  BARCODE: MODULES.BARCODE.configSummary,
   NUMBER: MODULES.NUMBER.configSummary,
   RATING: MODULES.RATING.configSummary,
   DURATION: MODULES.DURATION.configSummary,
@@ -213,6 +237,8 @@ export const FIELD_CONFIG_EDITORS: Record<TFieldType, Component | null> = {
   EMAIL: MODULES.EMAIL.configEditor,
   PHONE: MODULES.PHONE.configEditor,
   URL: MODULES.URL.configEditor,
+  JSON: MODULES.JSON.configEditor,
+  BARCODE: MODULES.BARCODE.configEditor,
   NUMBER: MODULES.NUMBER.configEditor,
   RATING: MODULES.RATING.configEditor,
   DURATION: MODULES.DURATION.configEditor,
@@ -229,6 +255,8 @@ export const FIELD_CONFIG_CONTROLS: Record<TFieldType, IFieldConfigControl[]> = 
   EMAIL: MODULES.EMAIL.configControls,
   PHONE: MODULES.PHONE.configControls,
   URL: MODULES.URL.configControls,
+  JSON: MODULES.JSON.configControls,
+  BARCODE: MODULES.BARCODE.configControls,
   NUMBER: MODULES.NUMBER.configControls,
   RATING: MODULES.RATING.configControls,
   DURATION: MODULES.DURATION.configControls,

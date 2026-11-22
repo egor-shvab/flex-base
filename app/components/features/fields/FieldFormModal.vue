@@ -44,7 +44,7 @@
       <template v-for="control in configControls" :key="control.key">
         <component
           :is="control.component"
-          v-if="control.isVisible?.(form) ?? true"
+          v-if="control.isVisible?.(configContext) ?? true"
           :id="`${formId}-${control.key}`"
           v-bind="control.props(configContext)"
           :error="errors[control.key]"

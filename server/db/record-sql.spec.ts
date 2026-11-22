@@ -79,7 +79,7 @@ describe('buildRecordWhere — per type', () => {
     expect(sqlText(whereFor(textField(), 'acme'))).toContain('data ->> $2::text ILIKE $3')
   })
 
-  it('filters and sorts EMAIL, PHONE and URL exactly as TEXT', () => {
+  it('filters and sorts every type stored as typed text exactly as TEXT', () => {
     const asText = (field: (typeof ALL_TYPE_FIELDS)['TEXT']) => ({
       where: sqlText(whereFor({ ...field, key: 'contact' }, 'acme')),
       orderBy: sqlText(
@@ -88,7 +88,7 @@ describe('buildRecordWhere — per type', () => {
       ),
     })
 
-    for (const type of ['EMAIL', 'PHONE', 'URL'] as const) {
+    for (const type of ['EMAIL', 'PHONE', 'URL', 'JSON', 'BARCODE'] as const) {
       expect(asText(ALL_TYPE_FIELDS[type])).toEqual(asText(textField()))
     }
   })

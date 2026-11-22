@@ -104,7 +104,9 @@ the one resolver that does not live in its registry file_). The value handed to 
 `toValueList` for `MultiValueCell` and `toCellSingleValue` otherwise (`app/utils/value-shape.ts`);
 `toValueList` is **the one place** a not-yet-migrated scalar is tolerated, and the multi-value form
 control normalises through it too. `IFieldCellProps.value` is `TRecordSingleValue` (`decisions.md` →
-_One value union, narrowed by shape — and a prop type is a runtime contract_).
+_One value union, narrowed by shape — and a prop type is a runtime contract_). A single-value cell
+also gets `layout` — `'row'` (one truncated line) or `'detail'` (the record dialog): a cell that
+shows more there (BARCODE's symbol) reads it, rather than the dialog styling another type's cell.
 
 **Controls** — `TRecordFieldControl` is `Required<IFieldControl<TRecordValue>>` because a record
 input always adapts, so `RecordForm` never branches on an adapter. Fragment modules hold what a type
@@ -269,7 +271,8 @@ exact predicates, not a replacement for them_).
 - `expr` — the JSONB projection a **filter** compares; NUMBER, RATING, DURATION and BOOLEAN cast
   through `jsonCast`, which reads a value of any other JSON type as NULL rather than raising;
 - `sortExpr` — how it **orders**, where that differs; TEXT orders by its first 255 characters
-  (`jsonTextPrefix`), what its sort B-tree can hold. A type stored as typed text (EMAIL, PHONE, URL)
+  (`jsonTextPrefix`), what its sort B-tree can hold. A type stored as typed text (EMAIL, PHONE, URL,
+  JSON, BARCODE)
   takes TEXT's rules whole (`TEXT_SQL`), never a copy, as DATETIME and TIME take DATE's
   (`DATE_SQL`);
 - `sortJoin` — ordering by a value in **another row** (RELATION only); it beats `sortExpr`, and

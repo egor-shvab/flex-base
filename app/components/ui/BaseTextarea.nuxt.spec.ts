@@ -49,6 +49,19 @@ describe('BaseTextarea', () => {
     expect(lastModel(wrapper)).toBe('First\nSecond')
   })
 
+  it('sets machine-read text in the mono face, unchecked for spelling', async () => {
+    const wrapper = await textarea({ mono: true })
+
+    expect(field(wrapper).classes()).toContain('base-textarea__input--mono')
+    expect(field(wrapper).attributes('spellcheck')).toBe('false')
+  })
+
+  it('leaves spellcheck to the browser otherwise', async () => {
+    const wrapper = await textarea()
+
+    expect(field(wrapper).attributes('spellcheck')).toBeUndefined()
+  })
+
   it('shows an error and points the textarea at it', async () => {
     const wrapper = await textarea({ error: 'Too long' })
 

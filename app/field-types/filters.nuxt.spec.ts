@@ -27,6 +27,8 @@ describe('FIELD_FILTERS', () => {
     ['EMAIL', BaseInput],
     ['PHONE', BaseInput],
     ['URL', BaseInput],
+    ['JSON', BaseInput],
+    ['BARCODE', BaseInput],
     ['NUMBER', BaseRange],
     ['RATING', BaseRange],
     ['DURATION', BaseRange],

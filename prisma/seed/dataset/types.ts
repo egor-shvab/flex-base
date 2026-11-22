@@ -5,7 +5,7 @@ export type TSeedValue = string | number | boolean | null | string[]
 
 type TSeedDisplayOptions = Pick<
   IFieldOptions,
-  'multiline' | 'numberFormat' | 'currency' | 'datePrecision' | 'canBeUnset'
+  'multiline' | 'numberFormat' | 'currency' | 'datePrecision' | 'canBeUnset' | 'barcodeFormat'
 >
 
 export interface ISeedField extends TSeedDisplayOptions {

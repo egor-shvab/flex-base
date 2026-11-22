@@ -6,11 +6,13 @@ import { FILTER_SUMMARIES, summaryFor } from '~/field-types/registry'
 import type { IFilterSummaryContext } from '~/field-types/types'
 import {
   asMultiple,
+  barcodeField,
   booleanField,
   dateField,
   dateTimeField,
   durationField,
   emailField,
+  jsonField,
   numberField,
   phoneField,
   ratingField,
@@ -48,7 +50,7 @@ describe('TEXT', () => {
   })
 
   it('reads the same for every type stored as typed text', () => {
-    for (const field of [emailField(), phoneField(), urlField()]) {
+    for (const field of [emailField(), phoneField(), urlField(), jsonField(), barcodeField()]) {
       expect(summarise(field, 'acme')).toBe('contains acme')
     }
   })

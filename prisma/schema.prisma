@@ -12,6 +12,8 @@ enum FieldType {
   EMAIL
   PHONE
   URL
+  JSON
+  BARCODE
   NUMBER
   RATING
   DURATION

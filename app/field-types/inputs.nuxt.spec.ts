@@ -14,11 +14,13 @@ import { shouldSearch } from '~/utils/select'
 import {
   ALL_TYPE_FIELDS,
   asMultiple,
+  barcodeField,
   booleanField,
   dateField,
   dateTimeField,
   durationField,
   emailField,
+  jsonField,
   numberField,
   phoneField,
   ratingField,
@@ -35,6 +37,8 @@ describe('inputFor by type', () => {
     ['EMAIL', BaseInput],
     ['PHONE', BaseInput],
     ['URL', BaseInput],
+    ['JSON', BaseTextarea],
+    ['BARCODE', BaseInput],
     ['NUMBER', BaseInput],
     ['RATING', BaseRating],
     ['DURATION', BaseInput],
@@ -228,6 +232,31 @@ describe('the props each control is handed', () => {
 })
 
 describe('the adapters', () => {
+  describe('JSON', () => {
+    const control = inputFor(jsonField())
+
+    it('is edited in the machine face', () => {
+      expect(control.props(jsonField()).mono).toBe(true)
+    })
+
+    it('stores what parses indented two spaces, and keeps the rest for the schema', () => {
+      expect(control.fromControl('{"seats":12,"tags":["a"]}')).toBe(
+        JSON.stringify({ seats: 12, tags: ['a'] }, null, 2),
+      )
+      expect(control.fromControl('{seats: 12}')).toBe('{seats: 12}')
+      expect(control.fromControl('  ')).toBeNull()
+    })
+  })
+
+  describe('BARCODE', () => {
+    it('hints at what its format takes', () => {
+      const ean = barcodeField('asset_tag', { options: { barcodeFormat: 'ean13' } })
+
+      expect(inputFor(ean).props(ean).hint).toBe('13 digits, the last one a check digit.')
+      expect(inputFor(barcodeField()).props(barcodeField()).hint).toBeUndefined()
+    })
+  })
+
   describe('RATING', () => {
     const control = inputFor(ratingField())
 

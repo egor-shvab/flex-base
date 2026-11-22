@@ -13,7 +13,8 @@
       ref="inputRef"
       :value="draft"
       class="base-textarea__input"
-      :class="{ 'base-textarea__input--invalid': error }"
+      :class="{ 'base-textarea__input--invalid': error, 'base-textarea__input--mono': mono }"
+      :spellcheck="mono ? false : undefined"
       :rows="rows"
       :placeholder="placeholder"
       :aria-invalid="error ? true : undefined"
@@ -38,6 +39,7 @@ const props = withDefaults(
     error?: string
     hint?: string
     rows?: number
+    mono?: boolean
     trim?: boolean
   }>(),
   {
@@ -46,6 +48,7 @@ const props = withDefaults(
     error: undefined,
     hint: undefined,
     rows: 4,
+    mono: false,
     trim: false,
   },
 )
@@ -73,6 +76,12 @@ const { onInput, onCompositionStart, onCompositionEnd } = useTextInputEvents(dra
     min-height: rem(88);
     line-height: var(--line-height-base);
     resize: vertical;
+
+    // What a machine reads — JSON, a payload — is set in the machine face, as everywhere else
+    &--mono {
+      font-family: var(--font-mono);
+      font-size: var(--font-size-sm);
+    }
   }
 }
 </style>

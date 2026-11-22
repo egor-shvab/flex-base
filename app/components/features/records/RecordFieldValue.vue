@@ -8,7 +8,13 @@
     :field="column"
     :value="toValueList(value)"
   />
-  <component :is="cellComponent(column)" v-else :field="column" :value="toCellSingleValue(value)" />
+  <component
+    :is="cellComponent(column)"
+    v-else
+    :field="column"
+    :value="toCellSingleValue(value)"
+    :layout="layout"
+  />
 </template>
 
 <script setup lang="ts">
@@ -17,12 +23,17 @@ import type { IField } from '#shared/types/field'
 import type { IRecord } from '#shared/types/record'
 import { isMultiValue } from '#shared/field-types/cardinality'
 import { cellComponent, readCellValue } from '~/field-types/cell-resolver'
+import type { TCellLayout } from '~/field-types/types'
 import { toCellSingleValue, toValueList } from '~/utils/value-shape'
 
-const props = defineProps<{
-  record: IRecord
-  column: IField
-}>()
+const props = withDefaults(
+  defineProps<{
+    record: IRecord
+    column: IField
+    layout?: TCellLayout
+  }>(),
+  { layout: 'row' },
+)
 
 const value = computed(() => readCellValue(props.record, props.column))
 
