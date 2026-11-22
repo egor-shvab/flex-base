@@ -1,3 +1,4 @@
+import { AUTHOR_FIELD_SQL } from '#server/db/field-types/author'
 import { BARCODE_FIELD_SQL } from '#server/db/field-types/barcode'
 import { BOOLEAN_FIELD_SQL } from '#server/db/field-types/boolean'
 import { DATE_FIELD_SQL } from '#server/db/field-types/date'
@@ -5,6 +6,7 @@ import { DATETIME_FIELD_SQL } from '#server/db/field-types/datetime'
 import { DURATION_FIELD_SQL } from '#server/db/field-types/duration'
 import { EMAIL_FIELD_SQL } from '#server/db/field-types/email'
 import { JSON_FIELD_SQL } from '#server/db/field-types/json'
+import { MEMBER_FIELD_SQL } from '#server/db/field-types/member'
 import { NUMBER_FIELD_SQL } from '#server/db/field-types/number'
 import { PHONE_FIELD_SQL } from '#server/db/field-types/phone'
 import { RATING_FIELD_SQL } from '#server/db/field-types/rating'
@@ -33,6 +35,8 @@ const MODULES: Record<TFieldType, IFieldSqlModule> = {
   TIME: TIME_FIELD_SQL,
   SELECT: SELECT_FIELD_SQL,
   RELATION: RELATION_FIELD_SQL,
+  MEMBER: MEMBER_FIELD_SQL,
+  AUTHOR: AUTHOR_FIELD_SQL,
 }
 
 export const FIELD_SQL_BY_TYPE: Record<TFieldType, IFieldSqlRules> = {
@@ -51,6 +55,8 @@ export const FIELD_SQL_BY_TYPE: Record<TFieldType, IFieldSqlRules> = {
   TIME: MODULES.TIME.sql,
   SELECT: MODULES.SELECT.sql,
   RELATION: MODULES.RELATION.sql,
+  MEMBER: MODULES.MEMBER.sql,
+  AUTHOR: MODULES.AUTHOR.sql,
 }
 
 export const MULTI_SQL: Record<TFieldType, IFieldSqlRules | null> = {
@@ -69,6 +75,8 @@ export const MULTI_SQL: Record<TFieldType, IFieldSqlRules | null> = {
   TIME: MODULES.TIME.multi,
   SELECT: MODULES.SELECT.multi,
   RELATION: MODULES.RELATION.multi,
+  MEMBER: MODULES.MEMBER.multi,
+  AUTHOR: MODULES.AUTHOR.multi,
 }
 
 export function sqlFor(field: IField): IFieldSqlRules {

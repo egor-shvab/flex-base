@@ -13,9 +13,11 @@ import { CREATED_AT_KEY, RECORD_NUMBER_KEY, UPDATED_AT_KEY } from '#shared/const
 import {
   ALL_TYPE_FIELDS,
   asMultiple,
+  authorField,
   booleanField,
   dateField,
   durationField,
+  memberField,
   numberField,
   ratingField,
   relationField,
@@ -119,6 +121,25 @@ describe('buildRecordWhere — per type', () => {
     for (const type of ['DATETIME', 'TIME'] as const) {
       expect(asDate(ALL_TYPE_FIELDS[type])).toEqual(asDate(dateField()))
     }
+  })
+
+  it('compares a MEMBER on the user id it stores, and an AUTHOR on the record’s column', () => {
+    expect(sqlText(whereFor(memberField(), 'usr_anna'))).toContain('data ->> $2::text = $3')
+    expect(sqlText(whereFor(authorField(), 'usr_anna'))).toContain('"createdById" = $2')
+    expect(
+      sqlText(whereFor(authorField('edited_by', { options: { authorSource: 'updatedBy' } }), 'u')),
+    ).toContain('"updatedById" = $2')
+  })
+
+  it('sorts a MEMBER and an AUTHOR by the user’s name, reading no other column of theirs', () => {
+    const memberOrder = buildRecordOrderBy([memberField()], { key: 'lead', direction: 'asc' })
+    const authorOrder = buildRecordOrderBy([authorField()], { key: 'added_by', direction: 'asc' })
+
+    expect(sqlText(memberOrder.join)).toBe(
+      'LEFT JOIN ( SELECT id AS user_id, name AS user_name FROM "User" ) AS "sort_target" ON "sort_target".user_id = data ->> $1::text',
+    )
+    expect(sqlText(authorOrder.join)).toContain('ON "sort_target".user_id = "createdById"')
+    expect(sqlText(authorOrder.orderBy)).toContain('"sort_target".user_name ASC NULLS LAST')
   })
 
   it('casts NUMBER so 10 does not sort or compare below 9', () => {
@@ -305,6 +326,14 @@ describe('buildRecordWhere — free-text search', () => {
 
   it('leaves RATING and DURATION out, where a digit would match any text', () => {
     const text = sqlText(buildRecordWhere(READ_ALL, [ratingField(), durationField()], {}, '4'))
+
+    expect(text).toBe(
+      'WHERE "tableId" = $1 AND record_search_text(data, "number") ILIKE $2 AND ("number"::text ILIKE $3)',
+    )
+  })
+
+  it('leaves MEMBER and AUTHOR out: they store ids, not names', () => {
+    const text = sqlText(buildRecordWhere(READ_ALL, [memberField(), authorField()], {}, 'anna'))
 
     expect(text).toBe(
       'WHERE "tableId" = $1 AND record_search_text(data, "number") ILIKE $2 AND ("number"::text ILIKE $3)',
@@ -535,7 +564,7 @@ describe('buildRecordMergeUpdate', () => {
 
   it('returns the columns a record is read with, the version among them', () => {
     expect(sqlText(buildRecordMergeUpdate(merge))).toMatch(
-      /RETURNING id, "number", "createdById", data, "createdAt", "updatedAt"$/,
+      /RETURNING id, "number", "createdById", "updatedById", data, "createdAt", "updatedAt"$/,
     )
   })
 })

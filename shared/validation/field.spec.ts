@@ -72,6 +72,7 @@ describe('fieldInputSchema — defaults', () => {
       canBeUnset: false,
       ratingMax: 5,
       barcodeFormat: 'qr',
+      authorSource: 'createdBy',
       datePrecision: 'day',
       choices: [],
       targetTableId: '',

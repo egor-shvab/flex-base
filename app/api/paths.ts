@@ -51,6 +51,9 @@ export const apiPath = {
   fieldOptions: (workspaceAddress: string, tableAddress: string, fieldId: string) =>
     `${tablePath(workspaceAddress, tableAddress)}/fields/${segment(fieldId)}/options`,
 
+  fieldMembers: (workspaceAddress: string, tableAddress: string, fieldId: string) =>
+    `${tablePath(workspaceAddress, tableAddress)}/fields/${segment(fieldId)}/members`,
+
   clientErrors: '/api/client-errors',
 
   records: (workspaceAddress: string, tableAddress: string) =>

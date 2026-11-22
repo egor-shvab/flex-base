@@ -21,7 +21,7 @@
         :disabled="mode === 'edit'"
       />
 
-      <BaseCheckbox v-model="form.required" label="Required" />
+      <BaseCheckbox v-if="!isComputedField(form)" v-model="form.required" label="Required" />
 
       <BaseCheckbox
         v-model="form.indexed"
@@ -75,10 +75,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, useId, watch } from 'vue'
 import { useForm } from '~/composables/useForm'
 import { FIELD_CONFIG_CONTROLS, FIELD_CONFIG_EDITORS } from '~/field-types/registry'
 import type { IFieldConfigContext, IFieldConfigControl } from '~/field-types/types'
+import { isComputedField } from '#shared/field-types/computed'
 import { toFieldOptionsInput } from '#shared/field-types/options'
 import { FIELD_TYPES, FIELD_TYPE_LABELS, MULTI_VALUE_BY_TYPE } from '#shared/field-types/registry'
 import { fieldInputSchema, type TFieldInput } from '#shared/validation/field'
@@ -121,6 +122,14 @@ const { form, errors, serverError, isSubmitting, submit } = useForm({
 })
 
 const isMultipleLocked = computed(() => props.field?.options?.multiple === true)
+
+// A computed type fills itself in: a Required ticked for the type before it would be refused
+watch(
+  () => form.type,
+  (type) => {
+    if (isComputedField({ type })) form.required = false
+  },
+)
 
 const configControls = computed(() => FIELD_CONFIG_CONTROLS[form.type])
 

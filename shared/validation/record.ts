@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { isMultiValue } from '#shared/field-types/cardinality'
 import { VALUE_SCHEMA_BY_TYPE } from '#shared/field-types/registry'
+import { isComputedField } from '#shared/field-types/computed'
 import { TEXT_MAX_LENGTH } from '#shared/field-types/text'
 import {
   DEFAULT_SORT_DIRECTION,
@@ -65,8 +66,15 @@ function buildValueSchema(field: IField): z.ZodType<TRecordValue> {
   )
 }
 
+/** A computed field is left out: its value is the record's own, and any sent for it is dropped. */
 export function buildRecordSchema(fields: IField[]): z.ZodType<TRecordData> {
-  return z.object(Object.fromEntries(fields.map((field) => [field.key, buildValueSchema(field)])))
+  return z.object(
+    Object.fromEntries(
+      fields
+        .filter((field) => !isComputedField(field))
+        .map((field) => [field.key, buildValueSchema(field)]),
+    ),
+  )
 }
 
 export function buildFilterValueSchema(field: IField): z.ZodType<TRecordSingleValue> {

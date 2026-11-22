@@ -20,6 +20,15 @@ export function jsonTextPrefix(field: IField): Prisma.Sql {
   return Prisma.sql`left(${jsonText(field.key)}, ${TEXT_SORT_PREFIX_LENGTH})`
 }
 
+/** A field's stored value as text — the `expr` of every type kept under its key in `data`. */
+export function fieldText(field: IField): Prisma.Sql {
+  return jsonText(field.key)
+}
+
+export function fieldArray(field: IField): Prisma.Sql {
+  return jsonArray(field.key)
+}
+
 export function jsonArray(key: string): Prisma.Sql {
   return Prisma.sql`data -> ${key}::text`
 }
@@ -103,6 +112,21 @@ export function targetLabelJoin(field: IField, alias: string): IJoinedSort {
       FROM "Record" WHERE "tableId" = ${targetTableId}
     ) AS ${joined} ON ${joined}.target_id = ${storedId}`,
     expr: Prisma.sql`${joined}.target_label`,
+  }
+}
+
+/**
+ * Orders by the name of the user an id names: a derived table with renamed columns, as above,
+ * reading only `id` and `name` — a user's email or hash never reaches the query.
+ */
+export function userNameJoin(storedId: Prisma.Sql, alias: string): IJoinedSort {
+  const joined = Prisma.raw(`"${alias}"`)
+
+  return {
+    join: Prisma.sql`LEFT JOIN (
+      SELECT id AS user_id, name AS user_name FROM "User"
+    ) AS ${joined} ON ${joined}.user_id = ${storedId}`,
+    expr: Prisma.sql`${joined}.user_name`,
   }
 }
 

@@ -96,6 +96,14 @@ export function relationField(
   })
 }
 
+export function memberField(key = 'lead', overrides: Partial<IField> = {}): IField {
+  return field({ key, type: 'MEMBER', ...overrides })
+}
+
+export function authorField(key = 'added_by', overrides: Partial<IField> = {}): IField {
+  return field({ key, type: 'AUTHOR', ...overrides })
+}
+
 export function asMultiple(source: IField): IField {
   return { ...source, options: { ...source.options, multiple: true } }
 }
@@ -126,6 +134,8 @@ export const ALL_TYPE_FIELDS: Record<TFieldType, IField> = {
   TIME: timeField(),
   SELECT: selectField(),
   RELATION: relationField(),
+  MEMBER: memberField(),
+  AUTHOR: authorField(),
 }
 
 export function record(overrides: Partial<IRecord> = {}): IRecord {
@@ -133,6 +143,7 @@ export function record(overrides: Partial<IRecord> = {}): IRecord {
     id: 'rec_1',
     number: 1,
     createdById: 'usr_1',
+    updatedById: 'usr_1',
     data: {},
     createdAt: '2026-01-05T09:14:00.000Z',
     updatedAt: '2026-02-11T16:30:00.000Z',

@@ -2,6 +2,7 @@ import type { Component } from 'vue'
 import { isMultiValue } from '#shared/field-types/cardinality'
 import type { IField, TFieldType } from '#shared/types/field'
 import type { IFilterValueByType, TFilterValue } from '#shared/types/filter'
+import { AUTHOR_APP_FIELD_TYPE } from '~/field-types/author'
 import { BARCODE_APP_FIELD_TYPE } from '~/field-types/barcode'
 import { BOOLEAN_APP_FIELD_TYPE } from '~/field-types/boolean'
 import { DATE_APP_FIELD_TYPE } from '~/field-types/date'
@@ -9,6 +10,7 @@ import { DATETIME_APP_FIELD_TYPE } from '~/field-types/datetime'
 import { DURATION_APP_FIELD_TYPE } from '~/field-types/duration'
 import { EMAIL_APP_FIELD_TYPE } from '~/field-types/email'
 import { JSON_APP_FIELD_TYPE } from '~/field-types/json'
+import { MEMBER_APP_FIELD_TYPE } from '~/field-types/member'
 import { NUMBER_APP_FIELD_TYPE } from '~/field-types/number'
 import { PHONE_APP_FIELD_TYPE } from '~/field-types/phone'
 import { RATING_APP_FIELD_TYPE } from '~/field-types/rating'
@@ -48,6 +50,8 @@ const MODULES: { [K in TFieldType]: IAppFieldType<K> } = {
   TIME: TIME_APP_FIELD_TYPE,
   SELECT: SELECT_APP_FIELD_TYPE,
   RELATION: RELATION_APP_FIELD_TYPE,
+  MEMBER: MEMBER_APP_FIELD_TYPE,
+  AUTHOR: AUTHOR_APP_FIELD_TYPE,
 }
 
 export const FIELD_INPUTS: Record<TFieldType, TFieldControlChoice<TRecordFieldControl>> = {
@@ -66,6 +70,8 @@ export const FIELD_INPUTS: Record<TFieldType, TFieldControlChoice<TRecordFieldCo
   TIME: MODULES.TIME.input,
   SELECT: MODULES.SELECT.input,
   RELATION: MODULES.RELATION.input,
+  MEMBER: MODULES.MEMBER.input,
+  AUTHOR: MODULES.AUTHOR.input,
 }
 
 const MULTI_INPUTS: Record<TFieldType, TRecordFieldControl | null> = {
@@ -84,6 +90,8 @@ const MULTI_INPUTS: Record<TFieldType, TRecordFieldControl | null> = {
   TIME: MODULES.TIME.multiInput,
   SELECT: MODULES.SELECT.multiInput,
   RELATION: MODULES.RELATION.multiInput,
+  MEMBER: MODULES.MEMBER.multiInput,
+  AUTHOR: MODULES.AUTHOR.multiInput,
 }
 
 export const FIELD_FILTERS: {
@@ -104,6 +112,8 @@ export const FIELD_FILTERS: {
   TIME: MODULES.TIME.filter,
   SELECT: MODULES.SELECT.filter,
   RELATION: MODULES.RELATION.filter,
+  MEMBER: MODULES.MEMBER.filter,
+  AUTHOR: MODULES.AUTHOR.filter,
 }
 
 const MULTI_FILTERS: Record<TFieldType, IFieldControl<TFilterValue> | null> = {
@@ -122,6 +132,8 @@ const MULTI_FILTERS: Record<TFieldType, IFieldControl<TFilterValue> | null> = {
   TIME: MODULES.TIME.multiFilter,
   SELECT: MODULES.SELECT.multiFilter,
   RELATION: MODULES.RELATION.multiFilter,
+  MEMBER: MODULES.MEMBER.multiFilter,
+  AUTHOR: MODULES.AUTHOR.multiFilter,
 }
 
 export const FIELD_CELLS: Record<TFieldType, Component> = {
@@ -140,6 +152,8 @@ export const FIELD_CELLS: Record<TFieldType, Component> = {
   TIME: MODULES.TIME.cell,
   SELECT: MODULES.SELECT.cell,
   RELATION: MODULES.RELATION.cell,
+  MEMBER: MODULES.MEMBER.cell,
+  AUTHOR: MODULES.AUTHOR.cell,
 }
 
 export const FILTER_SUMMARIES: Record<TFieldType, TFilterSummary> = {
@@ -158,6 +172,8 @@ export const FILTER_SUMMARIES: Record<TFieldType, TFilterSummary> = {
   TIME: MODULES.TIME.summary,
   SELECT: MODULES.SELECT.summary,
   RELATION: MODULES.RELATION.summary,
+  MEMBER: MODULES.MEMBER.summary,
+  AUTHOR: MODULES.AUTHOR.summary,
 }
 
 const MULTI_SUMMARIES: Record<TFieldType, TFilterSummary | null> = {
@@ -176,6 +192,8 @@ const MULTI_SUMMARIES: Record<TFieldType, TFilterSummary | null> = {
   TIME: MODULES.TIME.multiSummary,
   SELECT: MODULES.SELECT.multiSummary,
   RELATION: MODULES.RELATION.multiSummary,
+  MEMBER: MODULES.MEMBER.multiSummary,
+  AUTHOR: MODULES.AUTHOR.multiSummary,
 }
 
 export const FIELD_TYPE_ICONS: Record<TFieldType, string> = {
@@ -194,6 +212,8 @@ export const FIELD_TYPE_ICONS: Record<TFieldType, string> = {
   TIME: MODULES.TIME.icon,
   SELECT: MODULES.SELECT.icon,
   RELATION: MODULES.RELATION.icon,
+  MEMBER: MODULES.MEMBER.icon,
+  AUTHOR: MODULES.AUTHOR.icon,
 }
 
 const FIELD_CELL_ALIGN: Record<TFieldType, TCellAlign> = {
@@ -212,6 +232,8 @@ const FIELD_CELL_ALIGN: Record<TFieldType, TCellAlign> = {
   TIME: MODULES.TIME.align,
   SELECT: MODULES.SELECT.align,
   RELATION: MODULES.RELATION.align,
+  MEMBER: MODULES.MEMBER.align,
+  AUTHOR: MODULES.AUTHOR.align,
 }
 
 export const FIELD_CONFIG_SUMMARIES: Record<TFieldType, TFieldConfigSummary> = {
@@ -230,6 +252,8 @@ export const FIELD_CONFIG_SUMMARIES: Record<TFieldType, TFieldConfigSummary> = {
   TIME: MODULES.TIME.configSummary,
   SELECT: MODULES.SELECT.configSummary,
   RELATION: MODULES.RELATION.configSummary,
+  MEMBER: MODULES.MEMBER.configSummary,
+  AUTHOR: MODULES.AUTHOR.configSummary,
 }
 
 export const FIELD_CONFIG_EDITORS: Record<TFieldType, Component | null> = {
@@ -248,6 +272,8 @@ export const FIELD_CONFIG_EDITORS: Record<TFieldType, Component | null> = {
   TIME: MODULES.TIME.configEditor,
   SELECT: MODULES.SELECT.configEditor,
   RELATION: MODULES.RELATION.configEditor,
+  MEMBER: MODULES.MEMBER.configEditor,
+  AUTHOR: MODULES.AUTHOR.configEditor,
 }
 
 export const FIELD_CONFIG_CONTROLS: Record<TFieldType, IFieldConfigControl[]> = {
@@ -266,6 +292,8 @@ export const FIELD_CONFIG_CONTROLS: Record<TFieldType, IFieldConfigControl[]> = 
   TIME: MODULES.TIME.configControls,
   SELECT: MODULES.SELECT.configControls,
   RELATION: MODULES.RELATION.configControls,
+  MEMBER: MODULES.MEMBER.configControls,
+  AUTHOR: MODULES.AUTHOR.configControls,
 }
 
 function toFieldControl<TControl>(choice: TFieldControlChoice<TControl>, field: IField): TControl {

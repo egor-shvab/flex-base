@@ -10,6 +10,7 @@ function row(overrides: Partial<{ id: string; number: number; data: Prisma.JsonV
     id: 'rec_1',
     number: 1,
     createdById: 'usr_1',
+    updatedById: 'usr_2',
     data: { company: 'Acme' },
     createdAt: new Date('2026-01-05T09:14:00.000Z'),
     updatedAt: new Date('2026-02-11T16:30:00.000Z'),
@@ -22,6 +23,13 @@ describe('toSharedRecord', () => {
     expect(toSharedRecord(row(), FIELDS)).toMatchObject({
       createdAt: '2026-01-05T09:14:00.000Z',
       updatedAt: '2026-02-11T16:30:00.000Z',
+    })
+  })
+
+  it('carries who created the record and who saved it last', () => {
+    expect(toSharedRecord(row(), FIELDS)).toMatchObject({
+      createdById: 'usr_1',
+      updatedById: 'usr_2',
     })
   })
 

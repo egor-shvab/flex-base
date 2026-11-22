@@ -1,9 +1,9 @@
-import { jsonText, matchesText, withinRange } from '#server/db/field-types/fragments'
+import { fieldText, matchesText, withinRange } from '#server/db/field-types/fragments'
 import type { IFieldSqlModule, IFieldSqlRules } from '#server/db/field-types/types'
 
 /** A fixed-width ISO string — a date, a time, both — orders and compares as its text. */
 export const DATE_SQL: IFieldSqlRules = {
-  expr: jsonText,
+  expr: fieldText,
   searchPredicate: matchesText,
   filter: withinRange,
   sortJoin: null,

@@ -14,6 +14,8 @@ export interface IRecord {
   number: number
   /** Whose record it is under an `OWN` scope; `null` once its author's account is gone. */
   createdById: string | null
+  /** Who saved it last; `null` once that account is gone. */
+  updatedById: string | null
   data: TRecordData
   createdAt: string
   updatedAt: string
@@ -32,6 +34,7 @@ export interface IRecordPage {
   page: number
   pageSize: number
   linkedRecords: Record<string, Record<string, ILinkedRecord>>
+  referencedUsers: Record<string, IUserRef>
 }
 
 export interface ILinkedRecord {
@@ -53,6 +56,7 @@ export interface IRecordDetail {
   fields: IField[]
   record: IRecordWithAuthors
   linkedRecords: Record<string, Record<string, ILinkedRecord>>
+  referencedUsers: Record<string, IUserRef>
 }
 
 export interface IRecordQueryState {

@@ -6,6 +6,10 @@ export const RECORD_COUNT_CAP = 1000
 
 export const RELATION_OPTIONS_LIMIT = 200
 
+export const MEMBER_OPTIONS_LIMIT = 200
+
 export const UNKNOWN_RECORD_LABEL = 'Unknown record'
+
+export const UNKNOWN_USER_LABEL = 'Unknown user'
 
 export const MULTI_VALUE_MAX_ITEMS = 50

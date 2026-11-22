@@ -38,6 +38,7 @@ function detailOf(tableId = 'tbl_deals', tableName = 'Deals', tableNumber = 1): 
       updatedBy: { id: 'usr_grace', name: 'Grace Hopper' },
     }),
     linkedRecords: {},
+    referencedUsers: {},
   }
 }
 

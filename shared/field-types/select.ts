@@ -61,6 +61,7 @@ export const SELECT_FIELD_TYPE: IFieldTypeModule<
   canBeMultiValue: true,
   canLabelRecords: true,
   reference: null,
+  computed: null,
   filter: { shape: 'list', empty: [] },
   value: {
     base: choiceEnum,

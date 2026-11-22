@@ -8,6 +8,7 @@ import BaseSelect from '~/components/ui/BaseSelect/BaseSelect.vue'
 import { FIELD_TYPES, MULTI_VALUE_BY_TYPE } from '#shared/field-types/registry'
 import type { TFieldType } from '#shared/types/field'
 import type { TFilterValue } from '#shared/types/filter'
+import MemberFieldSelect from '~/field-types/member/MemberFieldSelect.vue'
 import RelationFieldSelect from '~/field-types/relation/RelationFieldSelect.vue'
 import { inputFor } from '~/field-types/registry'
 import { shouldSearch } from '~/utils/select'
@@ -48,6 +49,7 @@ describe('inputFor by type', () => {
     ['TIME', BaseInput],
     ['SELECT', BaseSelect],
     ['RELATION', RelationFieldSelect],
+    ['MEMBER', MemberFieldSelect],
   ] as const)('edits a %s with the right control', (type, component) => {
     expect(inputFor(ALL_TYPE_FIELDS[type as TFieldType]).component).toBe(component)
   })

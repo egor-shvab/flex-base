@@ -1,5 +1,5 @@
 import {
-  jsonText,
+  fieldText,
   jsonTextPrefix,
   matchesPartially,
   matchesText,
@@ -8,7 +8,7 @@ import type { IFieldSqlModule, IFieldSqlRules } from '#server/db/field-types/typ
 
 /** Every type stored as typed text compares, searches and indexes as text. */
 export const TEXT_SQL: IFieldSqlRules = {
-  expr: jsonText,
+  expr: fieldText,
   sortExpr: jsonTextPrefix,
   searchPredicate: matchesText,
   filter: matchesPartially,

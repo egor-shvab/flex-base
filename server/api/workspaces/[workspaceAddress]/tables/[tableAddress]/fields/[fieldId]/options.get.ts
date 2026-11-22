@@ -3,13 +3,13 @@ import { defineFieldsHandler } from '#server/utils/handler'
 import { toRecordActor } from '#server/utils/table-access'
 import { routeParam } from '#server/utils/route'
 import { RelationService } from '#server/services/relations'
-import { relationOptionsQuerySchema } from '#shared/validation/relation'
+import { optionSearchQuerySchema } from '#shared/validation/option-search'
 import type { IRelationOptionsResponse } from '#shared/types/api'
 
 export default defineFieldsHandler('READ', async (context): Promise<IRelationOptionsResponse> => {
   const { event, fields } = context
   const fieldId = routeParam(event, 'fieldId')
-  const { q } = await getValidatedQuery(event, relationOptionsQuerySchema.parse)
+  const { q } = await getValidatedQuery(event, optionSearchQuerySchema.parse)
 
   const field = fields.find((candidate) => candidate.id === fieldId)
 

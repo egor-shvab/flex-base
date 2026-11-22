@@ -25,6 +25,7 @@ function detail(recordId: string, linked: IRecordDetail['linkedRecords'] = {}): 
     fields: [textField('company'), relationField()],
     record: recordWithAuthors({ id: recordId, number: 1, data: { company: 'Acme' } }),
     linkedRecords: linked,
+    referencedUsers: {},
   }
 }
 

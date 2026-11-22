@@ -10,6 +10,7 @@ export const EMAIL_FIELD_TYPE: IFieldTypeModule<'EMAIL'> = {
   canBeMultiValue: false,
   canLabelRecords: true,
   reference: null,
+  computed: null,
   filter: TEXT_FILTER_VALUE,
   value: {
     base: () => buildTextSchema(EMAIL_MAX_LENGTH).pipe(z.email('Enter an email address')),

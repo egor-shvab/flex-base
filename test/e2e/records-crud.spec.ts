@@ -229,6 +229,31 @@ test.describe('display options', () => {
   })
 })
 
+test.describe('people', () => {
+  test('a member is picked by name, and the author fills itself in', async ({
+    page,
+    seedTable,
+  }) => {
+    const table = await seedTable('Deals', [
+      { key: 'company', type: 'TEXT', name: 'Company' },
+      { key: 'lead', type: 'MEMBER', name: 'Lead' },
+      { key: 'added_by', type: 'AUTHOR', name: 'Added by' },
+    ])
+
+    await page.goto(table.url)
+    await page.getByRole('button', { name: 'Add record' }).first().click()
+
+    await expect(page.getByRole('dialog').getByText('Added by')).toBeHidden()
+    await page.getByLabel('Company').fill('Acme')
+    await page.getByLabel('Lead').click()
+    await page.getByRole('option', { name: 'E2E User' }).click()
+    await page.getByRole('button', { name: 'Create record' }).click()
+
+    const row = page.getByRole('row').filter({ hasText: 'Acme' })
+    await expect(row.getByText('E2E User')).toHaveCount(2)
+  })
+})
+
 test.describe('a required field', () => {
   test('blocks the form until it is filled, naming the field', async ({ page, seedTable }) => {
     const table = await seedTable('Deals', [

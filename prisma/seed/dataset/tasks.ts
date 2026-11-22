@@ -1,3 +1,4 @@
+import { DEMO_MEMBERS } from '~~/prisma/seed/demo-team'
 import { createRandom, pickFrom, pickInt, sampleFrom } from '~~/prisma/seed/random'
 import { PEOPLE } from '~~/prisma/seed/dataset/people'
 import { PROJECTS } from '~~/prisma/seed/dataset/projects'
@@ -49,6 +50,8 @@ const FIELDS: ISeedField[] = [
   { name: 'Estimate', type: 'DURATION' },
   { name: 'Due', type: 'DATE' },
   { name: 'Done', type: 'BOOLEAN' },
+  { name: 'Reviewer', type: 'MEMBER' },
+  { name: 'Added by', type: 'AUTHOR' },
 ]
 
 // prettier-ignore
@@ -95,6 +98,9 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 const PROJECT_REFS = PROJECTS.records.map((record) => record.ref)
 
+/** By index, never drawn: a draw would shift every random pick after it. */
+const REVIEWER_REFS = DEMO_MEMBERS.slice(0, 5).map((member) => `user:${member.email}`)
+
 const ASSIGNEE_REFS = PEOPLE.records
   .filter((record) => record.values.Internal === true)
   .map((record) => record.ref)
@@ -127,6 +133,8 @@ function buildRows(): TSeedRow[] {
       index === 42 ? 0 : random() < 0.1 ? null : pickFrom(random, ESTIMATES),
       due === null ? null : (due.toISOString().slice(0, 10) as string),
       status === 'Done',
+      index % 3 === 2 ? null : (REVIEWER_REFS[index % REVIEWER_REFS.length] ?? null),
+      null,
     ])
 
     refs.push(ref)
