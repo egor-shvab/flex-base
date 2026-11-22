@@ -21,6 +21,7 @@ export const DATE_FIELD_TYPE: IFieldTypeModule<
   canBeMultiValue: false,
   canLabelRecords: true,
   reference: null,
+  upload: null,
   computed: null,
   filter: { shape: 'range', empty: { from: null, to: null } },
   value: {

@@ -26,6 +26,7 @@ function detail(recordId: string, linked: IRecordDetail['linkedRecords'] = {}): 
     record: recordWithAuthors({ id: recordId, number: 1, data: { company: 'Acme' } }),
     linkedRecords: linked,
     referencedUsers: {},
+    referencedFiles: {},
   }
 }
 

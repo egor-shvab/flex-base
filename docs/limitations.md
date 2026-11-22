@@ -176,6 +176,28 @@ A member who left stays on the records that name them and keeps their name there
 chosen again — nor filtered for in an author field, whose filter is the same picker. _Reopen if
 former members must be findable; it needs a lookup of every user the table's records name._
 
+### Uploaded files live on one server's disk, with no quota
+
+The local driver suits a single process: a second server would not see the first one's files,
+and nothing caps a workspace's total. _Reopen for more than one server — an S3-compatible driver
+behind the same `IFileStorage` — or when storage use needs a limit._
+
+### An image is shown at its original size, scaled down
+
+No preview is generated, so a table of large photos loads every original. _Reopen if image-heavy
+tables are slow; it needs stored thumbnails._
+
+### Opening someone else's file scans its table's records
+
+Whether a record the reader may see holds the file is a `@>` test with no index behind it, as is
+the reaper's check for an aged file; an uploader's own file skips it. _Reopen if file downloads
+are slow on large tables; it needs a GIN index over `data`, weighed against every write's cost._
+
+### A file field cannot be filtered or searched
+
+It stores ids; nothing reads a file's name or content for a query. It sorts by the first file's
+name. _Reopen if finding records by an attachment is asked for._
+
 ### Sorting a text orders by its first 255 characters
 
 The sort index is a B-tree over that prefix, the most a B-tree row holds; two texts alike for that

@@ -25,6 +25,7 @@ export const RELATION_FIELD_TYPE: IFieldTypeModule<
   // Its value is a cuid
   canLabelRecords: false,
   reference: 'record',
+  upload: null,
   computed: null,
   filter: { shape: 'scalar', empty: '' },
   value: {

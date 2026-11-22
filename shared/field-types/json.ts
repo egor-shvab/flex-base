@@ -19,6 +19,7 @@ export const JSON_FIELD_TYPE: IFieldTypeModule<'JSON'> = {
   // A label would be a fragment of a document
   canLabelRecords: false,
   reference: null,
+  upload: null,
   computed: null,
   filter: TEXT_FILTER_VALUE,
   value: {

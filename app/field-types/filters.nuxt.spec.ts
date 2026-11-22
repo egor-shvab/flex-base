@@ -3,7 +3,7 @@ import BaseInput from '~/components/ui/BaseInput.vue'
 import BaseRange from '~/components/ui/BaseRange.vue'
 import BaseSegmented from '~/components/ui/BaseSegmented.vue'
 import BaseSelect from '~/components/ui/BaseSelect/BaseSelect.vue'
-import { FIELD_TYPES } from '#shared/field-types/registry'
+import { FIELD_TYPES, FILTER_VALUE_BY_TYPE } from '#shared/field-types/registry'
 import type { TFieldType } from '#shared/types/field'
 import MemberFieldSelect from '~/field-types/member/MemberFieldSelect.vue'
 import RelationFieldSelect from '~/field-types/relation/RelationFieldSelect.vue'
@@ -16,11 +16,14 @@ import {
   booleanField,
   dateField,
   durationField,
+  fileField,
   numberField,
   relationField,
   selectField,
   textField,
 } from '~~/test/fixtures'
+
+const FILTERED_TYPES = FIELD_TYPES.filter((type) => FILTER_VALUE_BY_TYPE[type] !== null)
 
 describe('FIELD_FILTERS', () => {
   it.each([
@@ -46,7 +49,7 @@ describe('FIELD_FILTERS', () => {
   })
 
   it('gives no control an operator to choose from', () => {
-    for (const type of FIELD_TYPES) {
+    for (const type of FILTERED_TYPES) {
       const field = ALL_TYPE_FIELDS[type]
       const props = filterFor(field).props(field)
 
@@ -174,9 +177,16 @@ describe('DATE by precision', () => {
   })
 })
 
+describe('a type nothing filters by', () => {
+  it('has no filter control to ask for', () => {
+    expect(FIELD_FILTERS.FILE).toBeNull()
+    expect(() => filterFor(fileField())).toThrow('FILE fields are not filtered')
+  })
+})
+
 describe('the props each control is handed', () => {
   it('always labels the control with the field name', () => {
-    for (const type of FIELD_TYPES) {
+    for (const type of FILTERED_TYPES) {
       const field = ALL_TYPE_FIELDS[type]
 
       expect(filterFor(field).props(field).label).toBe(field.name)

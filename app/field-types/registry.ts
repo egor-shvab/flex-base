@@ -9,6 +9,8 @@ import { DATE_APP_FIELD_TYPE } from '~/field-types/date'
 import { DATETIME_APP_FIELD_TYPE } from '~/field-types/datetime'
 import { DURATION_APP_FIELD_TYPE } from '~/field-types/duration'
 import { EMAIL_APP_FIELD_TYPE } from '~/field-types/email'
+import { FILE_APP_FIELD_TYPE } from '~/field-types/file'
+import { IMAGE_APP_FIELD_TYPE } from '~/field-types/image'
 import { JSON_APP_FIELD_TYPE } from '~/field-types/json'
 import { MEMBER_APP_FIELD_TYPE } from '~/field-types/member'
 import { NUMBER_APP_FIELD_TYPE } from '~/field-types/number'
@@ -52,6 +54,8 @@ const MODULES: { [K in TFieldType]: IAppFieldType<K> } = {
   RELATION: RELATION_APP_FIELD_TYPE,
   MEMBER: MEMBER_APP_FIELD_TYPE,
   AUTHOR: AUTHOR_APP_FIELD_TYPE,
+  FILE: FILE_APP_FIELD_TYPE,
+  IMAGE: IMAGE_APP_FIELD_TYPE,
 }
 
 export const FIELD_INPUTS: Record<TFieldType, TFieldControlChoice<TRecordFieldControl>> = {
@@ -72,6 +76,8 @@ export const FIELD_INPUTS: Record<TFieldType, TFieldControlChoice<TRecordFieldCo
   RELATION: MODULES.RELATION.input,
   MEMBER: MODULES.MEMBER.input,
   AUTHOR: MODULES.AUTHOR.input,
+  FILE: MODULES.FILE.input,
+  IMAGE: MODULES.IMAGE.input,
 }
 
 const MULTI_INPUTS: Record<TFieldType, TRecordFieldControl | null> = {
@@ -92,10 +98,12 @@ const MULTI_INPUTS: Record<TFieldType, TRecordFieldControl | null> = {
   RELATION: MODULES.RELATION.multiInput,
   MEMBER: MODULES.MEMBER.multiInput,
   AUTHOR: MODULES.AUTHOR.multiInput,
+  FILE: MODULES.FILE.multiInput,
+  IMAGE: MODULES.IMAGE.multiInput,
 }
 
 export const FIELD_FILTERS: {
-  [K in TFieldType]: TFieldControlChoice<IFieldControl<IFilterValueByType[K]>>
+  [K in TFieldType]: TFieldControlChoice<IFieldControl<IFilterValueByType[K]>> | null
 } = {
   TEXT: MODULES.TEXT.filter,
   EMAIL: MODULES.EMAIL.filter,
@@ -114,6 +122,8 @@ export const FIELD_FILTERS: {
   RELATION: MODULES.RELATION.filter,
   MEMBER: MODULES.MEMBER.filter,
   AUTHOR: MODULES.AUTHOR.filter,
+  FILE: MODULES.FILE.filter,
+  IMAGE: MODULES.IMAGE.filter,
 }
 
 const MULTI_FILTERS: Record<TFieldType, IFieldControl<TFilterValue> | null> = {
@@ -134,6 +144,8 @@ const MULTI_FILTERS: Record<TFieldType, IFieldControl<TFilterValue> | null> = {
   RELATION: MODULES.RELATION.multiFilter,
   MEMBER: MODULES.MEMBER.multiFilter,
   AUTHOR: MODULES.AUTHOR.multiFilter,
+  FILE: MODULES.FILE.multiFilter,
+  IMAGE: MODULES.IMAGE.multiFilter,
 }
 
 export const FIELD_CELLS: Record<TFieldType, Component> = {
@@ -154,6 +166,8 @@ export const FIELD_CELLS: Record<TFieldType, Component> = {
   RELATION: MODULES.RELATION.cell,
   MEMBER: MODULES.MEMBER.cell,
   AUTHOR: MODULES.AUTHOR.cell,
+  FILE: MODULES.FILE.cell,
+  IMAGE: MODULES.IMAGE.cell,
 }
 
 export const FILTER_SUMMARIES: Record<TFieldType, TFilterSummary> = {
@@ -174,6 +188,8 @@ export const FILTER_SUMMARIES: Record<TFieldType, TFilterSummary> = {
   RELATION: MODULES.RELATION.summary,
   MEMBER: MODULES.MEMBER.summary,
   AUTHOR: MODULES.AUTHOR.summary,
+  FILE: MODULES.FILE.summary,
+  IMAGE: MODULES.IMAGE.summary,
 }
 
 const MULTI_SUMMARIES: Record<TFieldType, TFilterSummary | null> = {
@@ -194,6 +210,8 @@ const MULTI_SUMMARIES: Record<TFieldType, TFilterSummary | null> = {
   RELATION: MODULES.RELATION.multiSummary,
   MEMBER: MODULES.MEMBER.multiSummary,
   AUTHOR: MODULES.AUTHOR.multiSummary,
+  FILE: MODULES.FILE.multiSummary,
+  IMAGE: MODULES.IMAGE.multiSummary,
 }
 
 export const FIELD_TYPE_ICONS: Record<TFieldType, string> = {
@@ -214,6 +232,8 @@ export const FIELD_TYPE_ICONS: Record<TFieldType, string> = {
   RELATION: MODULES.RELATION.icon,
   MEMBER: MODULES.MEMBER.icon,
   AUTHOR: MODULES.AUTHOR.icon,
+  FILE: MODULES.FILE.icon,
+  IMAGE: MODULES.IMAGE.icon,
 }
 
 const FIELD_CELL_ALIGN: Record<TFieldType, TCellAlign> = {
@@ -234,6 +254,8 @@ const FIELD_CELL_ALIGN: Record<TFieldType, TCellAlign> = {
   RELATION: MODULES.RELATION.align,
   MEMBER: MODULES.MEMBER.align,
   AUTHOR: MODULES.AUTHOR.align,
+  FILE: MODULES.FILE.align,
+  IMAGE: MODULES.IMAGE.align,
 }
 
 export const FIELD_CONFIG_SUMMARIES: Record<TFieldType, TFieldConfigSummary> = {
@@ -254,6 +276,8 @@ export const FIELD_CONFIG_SUMMARIES: Record<TFieldType, TFieldConfigSummary> = {
   RELATION: MODULES.RELATION.configSummary,
   MEMBER: MODULES.MEMBER.configSummary,
   AUTHOR: MODULES.AUTHOR.configSummary,
+  FILE: MODULES.FILE.configSummary,
+  IMAGE: MODULES.IMAGE.configSummary,
 }
 
 export const FIELD_CONFIG_EDITORS: Record<TFieldType, Component | null> = {
@@ -274,6 +298,8 @@ export const FIELD_CONFIG_EDITORS: Record<TFieldType, Component | null> = {
   RELATION: MODULES.RELATION.configEditor,
   MEMBER: MODULES.MEMBER.configEditor,
   AUTHOR: MODULES.AUTHOR.configEditor,
+  FILE: MODULES.FILE.configEditor,
+  IMAGE: MODULES.IMAGE.configEditor,
 }
 
 export const FIELD_CONFIG_CONTROLS: Record<TFieldType, IFieldConfigControl[]> = {
@@ -294,6 +320,8 @@ export const FIELD_CONFIG_CONTROLS: Record<TFieldType, IFieldConfigControl[]> = 
   RELATION: MODULES.RELATION.configControls,
   MEMBER: MODULES.MEMBER.configControls,
   AUTHOR: MODULES.AUTHOR.configControls,
+  FILE: MODULES.FILE.configControls,
+  IMAGE: MODULES.IMAGE.configControls,
 }
 
 function toFieldControl<TControl>(choice: TFieldControlChoice<TControl>, field: IField): TControl {
@@ -307,11 +335,15 @@ export function inputFor(field: IField): TRecordFieldControl {
   )
 }
 
+/** Asked only of a filterable field (`toFilterableColumns`): a type with no filter has no control. */
 export function filterFor(field: IField): IFieldControl<TFilterValue> {
-  return (
-    (isMultiValue(field) ? MULTI_FILTERS[field.type] : null) ??
-    toFieldControl<IFieldControl<TFilterValue>>(FIELD_FILTERS[field.type], field)
-  )
+  const multiFilter = isMultiValue(field) ? MULTI_FILTERS[field.type] : null
+  if (multiFilter) return multiFilter
+
+  const choice = FIELD_FILTERS[field.type]
+  if (!choice) throw new Error(`${field.type} fields are not filtered`)
+
+  return toFieldControl<IFieldControl<TFilterValue>>(choice, field)
 }
 
 export function alignFor(field: IField): TCellAlign {

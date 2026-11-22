@@ -5,6 +5,7 @@ import {
   formatDateProse,
   formatDateTime,
   formatDateTimeProse,
+  formatFileSize,
   formatMatchingRecords,
   formatNumber,
   formatNumberValue,
@@ -151,5 +152,18 @@ describe('formatDateTime', () => {
   it('shows anything else as it is', () => {
     expect(formatDateTime('soon')).toBe('soon')
     expect(formatDateTime('2026-03-04T14:30Z')).toBe('2026-03-04T14:30Z')
+  })
+})
+
+describe('formatFileSize', () => {
+  it.each([
+    [0, '0 B'],
+    [900, '900 B'],
+    [1024, '1 KB'],
+    [348_160, '340 KB'],
+    [1_258_291, '1.2 MB'],
+    [10 * 1024 * 1024, '10 MB'],
+  ])('writes %i bytes as %s', (bytes, text) => {
+    expect(formatFileSize(bytes)).toBe(text)
   })
 })

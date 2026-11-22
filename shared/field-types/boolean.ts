@@ -23,6 +23,7 @@ export const BOOLEAN_FIELD_TYPE: IFieldTypeModule<
   canBeMultiValue: false,
   canLabelRecords: true,
   reference: null,
+  upload: null,
   computed: null,
   filter: { shape: 'scalar', empty: null },
   value: {

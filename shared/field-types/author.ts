@@ -22,6 +22,7 @@ export const AUTHOR_FIELD_TYPE: IFieldTypeModule<
   canBeMultiValue: false,
   canLabelRecords: false,
   reference: 'user',
+  upload: null,
   computed: (record, field) =>
     readAuthorSource(field) === 'createdBy' ? record.createdById : record.updatedById,
   filter: { shape: 'scalar', empty: '' },

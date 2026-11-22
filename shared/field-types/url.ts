@@ -12,6 +12,7 @@ export const URL_FIELD_TYPE: IFieldTypeModule<'URL'> = {
   canBeMultiValue: false,
   canLabelRecords: true,
   reference: null,
+  upload: null,
   computed: null,
   filter: TEXT_FILTER_VALUE,
   value: {

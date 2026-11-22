@@ -39,6 +39,7 @@ function detailOf(tableId = 'tbl_deals', tableName = 'Deals', tableNumber = 1): 
     }),
     linkedRecords: {},
     referencedUsers: {},
+    referencedFiles: {},
   }
 }
 

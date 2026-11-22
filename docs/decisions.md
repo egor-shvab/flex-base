@@ -388,6 +388,21 @@ without the value. Saving a role checks the same from the other side. A new fiel
 every field and never blocks it. Rejected: letting the create through with
 the field empty — `required` would stop meaning anything for that role.
 
+### A file's owners are `SetNull`, and a reaper removes what nothing reaches
+
+`FileAsset.tableId` and `fieldId` are `SetNull`: a cascade would drop the row in the same
+statement as the table and leave the bytes on disk with nothing naming them. The reaper removes
+the bytes before the row, so a failed removal leaves the row for the next pass rather than a file
+no row names. Rejected: deleting files inside each delete path — record, field, table, workspace,
+a value replaced in the form — five places to keep right, none of them transactional with the disk.
+
+### One file per upload request, and no generated previews
+
+A request carries one file, so the size cap is the declared length checked before the body is
+read, and a batch that fails part-way keeps what made it. An image is shown at its original size,
+scaled by CSS: `sharp` and stored thumbnails are deferred until the original's weight is a
+reported problem (`limitations.md`).
+
 ### A record update merges over the stored data
 
 `updateRecord` is one raw `UPDATE … SET data = data || patch`, the patch holding only the fields the

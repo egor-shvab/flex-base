@@ -11,6 +11,8 @@ import {
   durationField,
   emailField,
   field,
+  fileField,
+  imageField,
   jsonField,
   memberField,
   numberField,
@@ -84,6 +86,8 @@ describe('the types whose options are all display', () => {
     ['TIME', timeField()],
     ['JSON', jsonField()],
     ['MEMBER', memberField()],
+    ['FILE', fileField()],
+    ['IMAGE', imageField()],
   ])('%s, which takes no options, says nothing', (_label, field) => {
     expect(summarise(field)).toBe('')
   })

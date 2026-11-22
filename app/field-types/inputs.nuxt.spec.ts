@@ -8,6 +8,7 @@ import BaseSelect from '~/components/ui/BaseSelect/BaseSelect.vue'
 import { FIELD_TYPES, MULTI_VALUE_BY_TYPE } from '#shared/field-types/registry'
 import type { TFieldType } from '#shared/types/field'
 import type { TFilterValue } from '#shared/types/filter'
+import FileFieldInput from '~/field-types/file/FileFieldInput.vue'
 import MemberFieldSelect from '~/field-types/member/MemberFieldSelect.vue'
 import RelationFieldSelect from '~/field-types/relation/RelationFieldSelect.vue'
 import { inputFor } from '~/field-types/registry'
@@ -21,6 +22,8 @@ import {
   dateTimeField,
   durationField,
   emailField,
+  fileField,
+  imageField,
   jsonField,
   numberField,
   phoneField,
@@ -50,6 +53,8 @@ describe('inputFor by type', () => {
     ['SELECT', BaseSelect],
     ['RELATION', RelationFieldSelect],
     ['MEMBER', MemberFieldSelect],
+    ['FILE', FileFieldInput],
+    ['IMAGE', FileFieldInput],
   ] as const)('edits a %s with the right control', (type, component) => {
     expect(inputFor(ALL_TYPE_FIELDS[type as TFieldType]).component).toBe(component)
   })
@@ -234,6 +239,27 @@ describe('the props each control is handed', () => {
 })
 
 describe('the adapters', () => {
+  describe('FILE and IMAGE', () => {
+    it('hold one file id, or a list of them when the field holds several', () => {
+      const single = inputFor(fileField())
+      const multi = inputFor(asMultiple(fileField()))
+
+      expect(single.fromControl('fil_1')).toBe('fil_1')
+      expect(single.fromControl('')).toBeNull()
+      expect(multi.toControl('fil_1')).toEqual(['fil_1'])
+      expect(multi.props(asMultiple(fileField())).multiple).toBe(true)
+    })
+
+    it('cap an image at its own size, and offer only image formats', () => {
+      const props = inputFor(imageField()).props(imageField())
+
+      expect(props.maxBytes).toBeLessThan(
+        inputFor(fileField()).props(fileField()).maxBytes as number,
+      )
+      expect(props.accept).toBe('image/png,image/jpeg,image/gif,image/webp')
+    })
+  })
+
   describe('JSON', () => {
     const control = inputFor(jsonField())
 

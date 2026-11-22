@@ -5,6 +5,8 @@ import { DATE_FIELD_SQL } from '#server/db/field-types/date'
 import { DATETIME_FIELD_SQL } from '#server/db/field-types/datetime'
 import { DURATION_FIELD_SQL } from '#server/db/field-types/duration'
 import { EMAIL_FIELD_SQL } from '#server/db/field-types/email'
+import { FILE_FIELD_SQL } from '#server/db/field-types/file'
+import { IMAGE_FIELD_SQL } from '#server/db/field-types/image'
 import { JSON_FIELD_SQL } from '#server/db/field-types/json'
 import { MEMBER_FIELD_SQL } from '#server/db/field-types/member'
 import { NUMBER_FIELD_SQL } from '#server/db/field-types/number'
@@ -37,6 +39,8 @@ const MODULES: Record<TFieldType, IFieldSqlModule> = {
   RELATION: RELATION_FIELD_SQL,
   MEMBER: MEMBER_FIELD_SQL,
   AUTHOR: AUTHOR_FIELD_SQL,
+  FILE: FILE_FIELD_SQL,
+  IMAGE: IMAGE_FIELD_SQL,
 }
 
 export const FIELD_SQL_BY_TYPE: Record<TFieldType, IFieldSqlRules> = {
@@ -57,6 +61,8 @@ export const FIELD_SQL_BY_TYPE: Record<TFieldType, IFieldSqlRules> = {
   RELATION: MODULES.RELATION.sql,
   MEMBER: MODULES.MEMBER.sql,
   AUTHOR: MODULES.AUTHOR.sql,
+  FILE: MODULES.FILE.sql,
+  IMAGE: MODULES.IMAGE.sql,
 }
 
 export const MULTI_SQL: Record<TFieldType, IFieldSqlRules | null> = {
@@ -77,6 +83,8 @@ export const MULTI_SQL: Record<TFieldType, IFieldSqlRules | null> = {
   RELATION: MODULES.RELATION.multi,
   MEMBER: MODULES.MEMBER.multi,
   AUTHOR: MODULES.AUTHOR.multi,
+  FILE: MODULES.FILE.multi,
+  IMAGE: MODULES.IMAGE.multi,
 }
 
 export function sqlFor(field: IField): IFieldSqlRules {

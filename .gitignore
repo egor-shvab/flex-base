@@ -51,3 +51,6 @@ logs
 playwright-report
 test-results
 test/e2e/.auth
+
+# Uploaded files (NUXT_FILE_STORAGE_DIR)
+/storage

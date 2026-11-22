@@ -59,6 +59,7 @@ export default defineNuxtConfig({
   // frozen into the build and keep signing with it whatever the deployment sets
   runtimeConfig: {
     jwtSecret: '',
+    fileStorageDir: './storage/files',
   },
 
   typescript: {

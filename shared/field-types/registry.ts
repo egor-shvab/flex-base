@@ -5,6 +5,8 @@ import { DATE_FIELD_TYPE } from '#shared/field-types/date'
 import { DATETIME_FIELD_TYPE } from '#shared/field-types/datetime'
 import { DURATION_FIELD_TYPE } from '#shared/field-types/duration'
 import { EMAIL_FIELD_TYPE } from '#shared/field-types/email'
+import { FILE_FIELD_TYPE } from '#shared/field-types/file'
+import { IMAGE_FIELD_TYPE } from '#shared/field-types/image'
 import { JSON_FIELD_TYPE } from '#shared/field-types/json'
 import { MEMBER_FIELD_TYPE } from '#shared/field-types/member'
 import { NUMBER_FIELD_TYPE } from '#shared/field-types/number'
@@ -19,6 +21,7 @@ import type { z } from 'zod'
 import type {
   IFieldOptionRules,
   IFieldTypeModule,
+  IFileUploadRules,
   IValueSchemaRules,
   TComputedValue,
   TFieldReference,
@@ -44,6 +47,8 @@ export const FIELD_TYPES = [
   'RELATION',
   'MEMBER',
   'AUTHOR',
+  'FILE',
+  'IMAGE',
 ] as const
 
 // `satisfies`, not an annotation: the option shapes below are read from each module's own type
@@ -65,6 +70,8 @@ const MODULES = {
   RELATION: RELATION_FIELD_TYPE,
   MEMBER: MEMBER_FIELD_TYPE,
   AUTHOR: AUTHOR_FIELD_TYPE,
+  FILE: FILE_FIELD_TYPE,
+  IMAGE: IMAGE_FIELD_TYPE,
 } satisfies { [K in TFieldType]: IFieldTypeModule<K, z.ZodRawShape, z.ZodRawShape> }
 
 export const FIELD_TYPE_LABELS: Record<TFieldType, string> = {
@@ -85,6 +92,8 @@ export const FIELD_TYPE_LABELS: Record<TFieldType, string> = {
   RELATION: MODULES.RELATION.label,
   MEMBER: MODULES.MEMBER.label,
   AUTHOR: MODULES.AUTHOR.label,
+  FILE: MODULES.FILE.label,
+  IMAGE: MODULES.IMAGE.label,
 }
 
 export const MULTI_VALUE_BY_TYPE: Record<TFieldType, boolean> = {
@@ -105,10 +114,12 @@ export const MULTI_VALUE_BY_TYPE: Record<TFieldType, boolean> = {
   RELATION: MODULES.RELATION.canBeMultiValue,
   MEMBER: MODULES.MEMBER.canBeMultiValue,
   AUTHOR: MODULES.AUTHOR.canBeMultiValue,
+  FILE: MODULES.FILE.canBeMultiValue,
+  IMAGE: MODULES.IMAGE.canBeMultiValue,
 }
 
 export const FILTER_VALUE_BY_TYPE: {
-  [K in TFieldType]: IFilterValueRules<IFilterValueByType[K]>
+  [K in TFieldType]: IFilterValueRules<IFilterValueByType[K]> | null
 } = {
   TEXT: MODULES.TEXT.filter,
   EMAIL: MODULES.EMAIL.filter,
@@ -127,6 +138,8 @@ export const FILTER_VALUE_BY_TYPE: {
   RELATION: MODULES.RELATION.filter,
   MEMBER: MODULES.MEMBER.filter,
   AUTHOR: MODULES.AUTHOR.filter,
+  FILE: MODULES.FILE.filter,
+  IMAGE: MODULES.IMAGE.filter,
 }
 
 export const VALUE_SCHEMA_BY_TYPE: Record<TFieldType, IValueSchemaRules> = {
@@ -147,6 +160,8 @@ export const VALUE_SCHEMA_BY_TYPE: Record<TFieldType, IValueSchemaRules> = {
   RELATION: MODULES.RELATION.value,
   MEMBER: MODULES.MEMBER.value,
   AUTHOR: MODULES.AUTHOR.value,
+  FILE: MODULES.FILE.value,
+  IMAGE: MODULES.IMAGE.value,
 }
 
 export const CAN_LABEL_RECORDS_BY_TYPE: Record<TFieldType, boolean> = {
@@ -167,6 +182,8 @@ export const CAN_LABEL_RECORDS_BY_TYPE: Record<TFieldType, boolean> = {
   RELATION: MODULES.RELATION.canLabelRecords,
   MEMBER: MODULES.MEMBER.canLabelRecords,
   AUTHOR: MODULES.AUTHOR.canLabelRecords,
+  FILE: MODULES.FILE.canLabelRecords,
+  IMAGE: MODULES.IMAGE.canLabelRecords,
 }
 
 export const REFERENCE_BY_TYPE: Record<TFieldType, TFieldReference> = {
@@ -187,6 +204,8 @@ export const REFERENCE_BY_TYPE: Record<TFieldType, TFieldReference> = {
   RELATION: MODULES.RELATION.reference,
   MEMBER: MODULES.MEMBER.reference,
   AUTHOR: MODULES.AUTHOR.reference,
+  FILE: MODULES.FILE.reference,
+  IMAGE: MODULES.IMAGE.reference,
 }
 
 export const COMPUTED_BY_TYPE: Record<TFieldType, TComputedValue | null> = {
@@ -207,6 +226,30 @@ export const COMPUTED_BY_TYPE: Record<TFieldType, TComputedValue | null> = {
   RELATION: MODULES.RELATION.computed,
   MEMBER: MODULES.MEMBER.computed,
   AUTHOR: MODULES.AUTHOR.computed,
+  FILE: MODULES.FILE.computed,
+  IMAGE: MODULES.IMAGE.computed,
+}
+
+export const UPLOAD_BY_TYPE: Record<TFieldType, IFileUploadRules | null> = {
+  TEXT: MODULES.TEXT.upload,
+  EMAIL: MODULES.EMAIL.upload,
+  PHONE: MODULES.PHONE.upload,
+  URL: MODULES.URL.upload,
+  JSON: MODULES.JSON.upload,
+  BARCODE: MODULES.BARCODE.upload,
+  NUMBER: MODULES.NUMBER.upload,
+  RATING: MODULES.RATING.upload,
+  DURATION: MODULES.DURATION.upload,
+  BOOLEAN: MODULES.BOOLEAN.upload,
+  DATE: MODULES.DATE.upload,
+  DATETIME: MODULES.DATETIME.upload,
+  TIME: MODULES.TIME.upload,
+  SELECT: MODULES.SELECT.upload,
+  RELATION: MODULES.RELATION.upload,
+  MEMBER: MODULES.MEMBER.upload,
+  AUTHOR: MODULES.AUTHOR.upload,
+  FILE: MODULES.FILE.upload,
+  IMAGE: MODULES.IMAGE.upload,
 }
 
 export const FIELD_OPTION_RULES: Record<
@@ -230,6 +273,8 @@ export const FIELD_OPTION_RULES: Record<
   RELATION: MODULES.RELATION.options,
   MEMBER: MODULES.MEMBER.options,
   AUTHOR: MODULES.AUTHOR.options,
+  FILE: MODULES.FILE.options,
+  IMAGE: MODULES.IMAGE.options,
 }
 
 type TIntersection<U> = (U extends unknown ? (arg: U) => void : never) extends (

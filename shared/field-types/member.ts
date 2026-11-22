@@ -12,6 +12,7 @@ export const MEMBER_FIELD_TYPE: IFieldTypeModule<'MEMBER'> = {
   // Its value is a user id
   canLabelRecords: false,
   reference: 'user',
+  upload: null,
   computed: null,
   filter: { shape: 'scalar', empty: '' },
   value: {

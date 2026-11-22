@@ -63,6 +63,21 @@ export function formatNumberValue(value: number, field: IField): string {
   return readNumberFormat(field) === 'percent' ? `${formatNumber(value)}%` : formatNumber(value)
 }
 
+const FILE_SIZE_UNITS = ['B', 'KB', 'MB', 'GB'] as const
+
+/** `340 KB`, `1.2 MB`: binary multiples, one decimal only below ten. */
+export function formatFileSize(bytes: number): string {
+  let size = bytes
+  let unit = 0
+  while (size >= 1024 && unit < FILE_SIZE_UNITS.length - 1) {
+    size /= 1024
+    unit += 1
+  }
+
+  const rounded = unit === 0 || size >= 10 ? Math.round(size) : Math.round(size * 10) / 10
+  return `${formatNumber(rounded)} ${FILE_SIZE_UNITS[unit]}`
+}
+
 export function formatCurrencyName(code: TCurrencyCode): string {
   return CURRENCY_NAMES.of(code) ?? code
 }

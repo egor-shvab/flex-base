@@ -94,7 +94,8 @@ export interface IFieldConfigControl {
 export interface IAppFieldType<K extends TFieldType> {
   input: TFieldControlChoice<TRecordFieldControl>
   multiInput: TRecordFieldControl | null
-  filter: TFieldControlChoice<IFieldControl<IFilterValueByType[K]>>
+  /** `null` exactly where the shared module's `filter` is: nothing filters by the type. */
+  filter: TFieldControlChoice<IFieldControl<IFilterValueByType[K]>> | null
   multiFilter: IFieldControl<TFilterValue> | null
   cell: Component
   summary: TFilterSummary

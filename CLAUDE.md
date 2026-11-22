@@ -38,13 +38,13 @@ Non-negotiable:
 
 **In scope:** workspaces (create, rename, delete, switch, transfer ownership), members invited by
 email and accepted in the app, custom roles over a closed permission set with per-table and
-per-field record access, a user's display name, and record authorship
-(`createdBy`/`updatedBy`).
+per-field record access, a user's display name, record authorship (`createdBy`/`updatedBy`), and
+file uploads as the values of FILE and IMAGE fields.
 
 **Out of scope unless explicitly asked:** invite links, sending email
 or verifying addresses, billing, real-time updates, workspace slug/logo/time zone, moving a table
-between workspaces, account deletion, dashboards, activity history, workflows, automations, file
-uploads, import/export, third-party integrations. The architecture may be shaped to accommodate them
+between workspaces, account deletion, dashboards, activity history, workflows, automations,
+file storage beyond a field's values, import/export, third-party integrations. The architecture may be shaped to accommodate them
 only where that also improves existing code. A design element whose feature is out of scope is not
 built.
 
