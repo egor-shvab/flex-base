@@ -75,6 +75,19 @@
         <BaseInput id="input-month" v-model="text.month" type="month" label="Billing month" />
         <template #readout>{{ JSON.stringify(text.month) }}</template>
       </UiTestSpecimen>
+      <UiTestSpecimen label="type · time">
+        <BaseInput id="input-time" v-model="text.time" type="time" label="Opens at" />
+        <template #readout>{{ JSON.stringify(text.time) }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="type · datetime-local">
+        <BaseInput
+          id="input-datetime"
+          v-model="text.datetime"
+          type="datetime-local"
+          label="Kickoff at"
+        />
+        <template #readout>{{ JSON.stringify(text.datetime) }}</template>
+      </UiTestSpecimen>
       <UiTestSpecimen label="type · tel">
         <BaseInput id="input-tel" v-model="text.tel" type="tel" label="Phone" />
         <template #readout>{{ JSON.stringify(text.tel) }}</template>
@@ -231,6 +244,19 @@
       <UiTestSpecimen label="month">
         <BaseRange id="range-month" v-model="ranges.month" type="month" label="Billing month" />
         <template #readout>{{ JSON.stringify(ranges.month) }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="time">
+        <BaseRange id="range-time" v-model="ranges.time" type="time" label="Opens at" />
+        <template #readout>{{ JSON.stringify(ranges.time) }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="datetime-local">
+        <BaseRange
+          id="range-datetime"
+          v-model="ranges.datetime"
+          type="datetime-local"
+          label="Kickoff at"
+        />
+        <template #readout>{{ JSON.stringify(ranges.datetime) }}</template>
       </UiTestSpecimen>
       <UiTestSpecimen label="text (a caller parses the bounds)">
         <BaseRange id="range-text" v-model="ranges.text" type="text" label="Time spent" />
@@ -392,6 +418,8 @@ const text = reactive({
   number: '1250.50',
   date: '2026-09-30',
   month: '2026-09',
+  time: '09:30',
+  datetime: '2026-03-10T09:30',
   tel: '',
   url: '',
   aria: '',
@@ -426,6 +454,8 @@ const ranges = reactive<{
   numberFilled: INumberRange
   date: IDateRange
   month: IDateRange
+  time: IDateRange
+  datetime: IDateRange
   text: IDateRange
   unlabelled: INumberRange
 }>({
@@ -433,6 +463,8 @@ const ranges = reactive<{
   numberFilled: { from: 100, to: 2500.5 },
   date: { from: '2026-01-01', to: null },
   month: { from: '2026-01', to: '2026-03' },
+  time: { from: '09:00', to: '17:30' },
+  datetime: { from: '2026-03-10T09:00', to: null },
   text: { from: '1h 30m', to: null },
   unlabelled: { from: null, to: 10 },
 })

@@ -35,6 +35,21 @@ export function summariseAmountRange(
   )
 }
 
+/** A range of moments — days, times — read inclusively: from, until, between. */
+export function summariseMomentRange(
+  value: TFilterValue,
+  format: (bound: string | number) => string,
+  both: (from: string, to: string) => string = (from, to) => `between ${from} and ${to}`,
+): string {
+  return summariseRange(
+    value,
+    format,
+    both,
+    (from) => `from ${from}`,
+    (to) => `until ${to}`,
+  )
+}
+
 export function summariseList(value: TFilterValue, entry: (value: string) => string): string {
   if (!isListFilterValue(value) || value.length === 0) return ''
 

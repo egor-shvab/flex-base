@@ -19,6 +19,8 @@ const FIELDS: ISeedField[] = [
   { name: 'Assigned to', type: 'RELATION', target: 'people', labelField: 'Full name' },
   { name: 'Warranty until', type: 'DATE', datePrecision: 'month' },
   { name: 'In service', type: 'BOOLEAN', canBeUnset: true },
+  { name: 'Last serviced', type: 'DATETIME' },
+  { name: 'Return by', type: 'TIME' },
 ]
 
 // prettier-ignore
@@ -27,7 +29,7 @@ export const EQUIPMENT: ISeedTable = {
   name: 'Office equipment',
   fields: FIELDS,
   records: rowsFrom(FIELDS, [
-    // ref, item, category, purchased, cost, assigned to, warranty until, in service
-    ['equipment:studio-plotter', 'Large-format plotter', 'Other', '2024-10-02', 3480.75, 'people:oscar', '2026-10-01', null],
+    // ref, item, category, purchased, cost, assigned to, warranty until, in service, last serviced, return by
+    ['equipment:studio-plotter', 'Large-format plotter', 'Other', '2024-10-02', 3480.75, 'people:oscar', '2026-10-01', null, '2026-09-14T10:30', '17:00'],
   ]),
 }

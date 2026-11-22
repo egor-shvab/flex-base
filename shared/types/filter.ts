@@ -20,6 +20,8 @@ export interface IFilterValueByType extends Record<TFieldType, TFilterValue> {
   DURATION: INumberRange
   BOOLEAN: boolean | null
   DATE: IDateRange
+  DATETIME: IDateRange
+  TIME: IDateRange
   SELECT: string[]
   RELATION: string
 }

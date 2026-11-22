@@ -51,6 +51,14 @@ export function dateField(key = 'signed_on', overrides: Partial<IField> = {}): I
   return field({ key, type: 'DATE', ...overrides })
 }
 
+export function dateTimeField(key = 'meeting_at', overrides: Partial<IField> = {}): IField {
+  return field({ key, type: 'DATETIME', ...overrides })
+}
+
+export function timeField(key = 'opens_at', overrides: Partial<IField> = {}): IField {
+  return field({ key, type: 'TIME', ...overrides })
+}
+
 export function selectField(
   choices: (string | { value: string; color: TBadgeColor })[] = ['Won', 'Lost'],
   overrides: Partial<IField> = {},
@@ -104,6 +112,8 @@ export const ALL_TYPE_FIELDS: Record<TFieldType, IField> = {
   DURATION: durationField(),
   BOOLEAN: booleanField(),
   DATE: dateField(),
+  DATETIME: dateTimeField(),
+  TIME: timeField(),
   SELECT: selectField(),
   RELATION: relationField(),
 }

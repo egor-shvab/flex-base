@@ -517,10 +517,18 @@ nosniff`, `Content-Disposition: attachment` для FILE (имя по RFC 5987), 
 
 ### Фаза 4. DATETIME, TIME
 
-- [ ] 4.0 Q3 в доках: `decisions.md` (DATETIME без зоны) и `limitations.md`.
-- [ ] 4.1 `BaseInput` / `BaseRange`: `time`, `datetime-local`; `formatDateTime`, `formatTime`.
-- [ ] 4.2 DATETIME; integration: диапазон по минутам, сортировка.
-- [ ] 4.3 TIME.
+- [x] 4.0 Q3 в доках: `decisions.md` (DATETIME без зоны) и `limitations.md`.
+- [x] 4.1 `BaseInput` / `BaseRange`: `time`, `datetime-local`; `formatDateTime`, `formatTime`.
+- [x] 4.2 DATETIME; integration: диапазон по минутам, сортировка.
+- [x] 4.3 TIME.
+
+Отступления фазы 4 от 4.4:
+
+- `formatTime` не понадобился: TIME показывается как хранится (`14:30`). Есть `formatDateTime` и
+  `formatDateTimeProse` (для сводки фильтра).
+- Схема DATETIME дополнена шаблоном: `z.iso.datetime({ local: true })` принимает и `Z`.
+- SQL — общий `DATE_SQL`; сводка «from / until / between» — общий `summariseMomentRange` (DATE
+  оставил свою формулировку «on / in» для одного периода).
 
 ### Фаза 5. JSON, BARCODE
 

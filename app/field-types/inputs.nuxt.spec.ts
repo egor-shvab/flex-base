@@ -16,6 +16,7 @@ import {
   asMultiple,
   booleanField,
   dateField,
+  dateTimeField,
   durationField,
   emailField,
   numberField,
@@ -24,6 +25,7 @@ import {
   relationField,
   selectField,
   textField,
+  timeField,
   urlField,
 } from '~~/test/fixtures'
 
@@ -38,6 +40,8 @@ describe('inputFor by type', () => {
     ['DURATION', BaseInput],
     ['BOOLEAN', BaseCheckbox],
     ['DATE', BaseInput],
+    ['DATETIME', BaseInput],
+    ['TIME', BaseInput],
     ['SELECT', BaseSelect],
     ['RELATION', RelationFieldSelect],
   ] as const)('edits a %s with the right control', (type, component) => {
@@ -163,6 +167,8 @@ describe('the props each control is handed', () => {
     expect(inputFor(emailField()).props(emailField()).type).toBe('email')
     expect(inputFor(phoneField()).props(phoneField()).type).toBe('tel')
     expect(inputFor(urlField()).props(urlField()).type).toBe('url')
+    expect(inputFor(dateTimeField()).props(dateTimeField()).type).toBe('datetime-local')
+    expect(inputFor(timeField()).props(timeField()).type).toBe('time')
     expect(inputFor(textField()).props(textField()).type).toBeUndefined()
   })
 

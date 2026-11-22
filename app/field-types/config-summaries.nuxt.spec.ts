@@ -5,6 +5,7 @@ import type { IFieldConfigSummaryContext } from '~/field-types/types'
 import {
   booleanField,
   dateField,
+  dateTimeField,
   durationField,
   emailField,
   field,
@@ -14,6 +15,7 @@ import {
   relationField,
   selectField,
   textField,
+  timeField,
   urlField,
 } from '~~/test/fixtures'
 
@@ -74,6 +76,8 @@ describe('the types whose options are all display', () => {
     ['PHONE', phoneField()],
     ['URL', urlField()],
     ['DURATION', durationField()],
+    ['DATETIME', dateTimeField()],
+    ['TIME', timeField()],
   ])('%s, which takes no options, says nothing', (_label, field) => {
     expect(summarise(field)).toBe('')
   })

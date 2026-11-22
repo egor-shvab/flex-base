@@ -15,6 +15,8 @@ test.describe('every field type', () => {
       { key: 'call_length', type: 'DURATION', name: 'Call length' },
       { key: 'active', type: 'BOOLEAN', name: 'Active' },
       { key: 'signed_on', type: 'DATE', name: 'Signed on' },
+      { key: 'kickoff_at', type: 'DATETIME', name: 'Kickoff at' },
+      { key: 'call_window', type: 'TIME', name: 'Call window' },
       {
         key: 'stage',
         type: 'SELECT',
@@ -46,6 +48,8 @@ test.describe('every field type', () => {
     await page.getByLabel('Call length').fill('90')
     await page.getByLabel('Active').check()
     await page.getByLabel('Signed on').fill('2026-03-04')
+    await page.getByLabel('Kickoff at').fill('2026-03-10T09:30')
+    await page.getByLabel('Call window').fill('16:45')
     await page.getByLabel('Stage').click()
     await page.getByRole('option', { name: 'Won', exact: true }).click()
 
@@ -69,6 +73,8 @@ test.describe('every field type', () => {
     await expect(row).toContainText('1h 30m')
     await expect(row).toContainText('Yes')
     await expect(row).toContainText('04 Mar 2026')
+    await expect(row).toContainText('10 Mar 2026, 09:30')
+    await expect(row).toContainText('16:45')
     await expect(row).toContainText('Won')
   })
 

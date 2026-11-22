@@ -4,6 +4,7 @@ import type { IField, TFieldType } from '#shared/types/field'
 import type { IFilterValueByType, TFilterValue } from '#shared/types/filter'
 import { BOOLEAN_APP_FIELD_TYPE } from '~/field-types/boolean'
 import { DATE_APP_FIELD_TYPE } from '~/field-types/date'
+import { DATETIME_APP_FIELD_TYPE } from '~/field-types/datetime'
 import { DURATION_APP_FIELD_TYPE } from '~/field-types/duration'
 import { EMAIL_APP_FIELD_TYPE } from '~/field-types/email'
 import { NUMBER_APP_FIELD_TYPE } from '~/field-types/number'
@@ -12,6 +13,7 @@ import { RATING_APP_FIELD_TYPE } from '~/field-types/rating'
 import { RELATION_APP_FIELD_TYPE } from '~/field-types/relation'
 import { SELECT_APP_FIELD_TYPE } from '~/field-types/select'
 import { TEXT_APP_FIELD_TYPE } from '~/field-types/text'
+import { TIME_APP_FIELD_TYPE } from '~/field-types/time'
 import { URL_APP_FIELD_TYPE } from '~/field-types/url'
 import type {
   IAppFieldType,
@@ -38,6 +40,8 @@ const MODULES: { [K in TFieldType]: IAppFieldType<K> } = {
   DURATION: DURATION_APP_FIELD_TYPE,
   BOOLEAN: BOOLEAN_APP_FIELD_TYPE,
   DATE: DATE_APP_FIELD_TYPE,
+  DATETIME: DATETIME_APP_FIELD_TYPE,
+  TIME: TIME_APP_FIELD_TYPE,
   SELECT: SELECT_APP_FIELD_TYPE,
   RELATION: RELATION_APP_FIELD_TYPE,
 }
@@ -52,6 +56,8 @@ export const FIELD_INPUTS: Record<TFieldType, TFieldControlChoice<TRecordFieldCo
   DURATION: MODULES.DURATION.input,
   BOOLEAN: MODULES.BOOLEAN.input,
   DATE: MODULES.DATE.input,
+  DATETIME: MODULES.DATETIME.input,
+  TIME: MODULES.TIME.input,
   SELECT: MODULES.SELECT.input,
   RELATION: MODULES.RELATION.input,
 }
@@ -66,6 +72,8 @@ const MULTI_INPUTS: Record<TFieldType, TRecordFieldControl | null> = {
   DURATION: MODULES.DURATION.multiInput,
   BOOLEAN: MODULES.BOOLEAN.multiInput,
   DATE: MODULES.DATE.multiInput,
+  DATETIME: MODULES.DATETIME.multiInput,
+  TIME: MODULES.TIME.multiInput,
   SELECT: MODULES.SELECT.multiInput,
   RELATION: MODULES.RELATION.multiInput,
 }
@@ -82,6 +90,8 @@ export const FIELD_FILTERS: {
   DURATION: MODULES.DURATION.filter,
   BOOLEAN: MODULES.BOOLEAN.filter,
   DATE: MODULES.DATE.filter,
+  DATETIME: MODULES.DATETIME.filter,
+  TIME: MODULES.TIME.filter,
   SELECT: MODULES.SELECT.filter,
   RELATION: MODULES.RELATION.filter,
 }
@@ -96,6 +106,8 @@ const MULTI_FILTERS: Record<TFieldType, IFieldControl<TFilterValue> | null> = {
   DURATION: MODULES.DURATION.multiFilter,
   BOOLEAN: MODULES.BOOLEAN.multiFilter,
   DATE: MODULES.DATE.multiFilter,
+  DATETIME: MODULES.DATETIME.multiFilter,
+  TIME: MODULES.TIME.multiFilter,
   SELECT: MODULES.SELECT.multiFilter,
   RELATION: MODULES.RELATION.multiFilter,
 }
@@ -110,6 +122,8 @@ export const FIELD_CELLS: Record<TFieldType, Component> = {
   DURATION: MODULES.DURATION.cell,
   BOOLEAN: MODULES.BOOLEAN.cell,
   DATE: MODULES.DATE.cell,
+  DATETIME: MODULES.DATETIME.cell,
+  TIME: MODULES.TIME.cell,
   SELECT: MODULES.SELECT.cell,
   RELATION: MODULES.RELATION.cell,
 }
@@ -124,6 +138,8 @@ export const FILTER_SUMMARIES: Record<TFieldType, TFilterSummary> = {
   DURATION: MODULES.DURATION.summary,
   BOOLEAN: MODULES.BOOLEAN.summary,
   DATE: MODULES.DATE.summary,
+  DATETIME: MODULES.DATETIME.summary,
+  TIME: MODULES.TIME.summary,
   SELECT: MODULES.SELECT.summary,
   RELATION: MODULES.RELATION.summary,
 }
@@ -138,6 +154,8 @@ const MULTI_SUMMARIES: Record<TFieldType, TFilterSummary | null> = {
   DURATION: MODULES.DURATION.multiSummary,
   BOOLEAN: MODULES.BOOLEAN.multiSummary,
   DATE: MODULES.DATE.multiSummary,
+  DATETIME: MODULES.DATETIME.multiSummary,
+  TIME: MODULES.TIME.multiSummary,
   SELECT: MODULES.SELECT.multiSummary,
   RELATION: MODULES.RELATION.multiSummary,
 }
@@ -152,6 +170,8 @@ export const FIELD_TYPE_ICONS: Record<TFieldType, string> = {
   DURATION: MODULES.DURATION.icon,
   BOOLEAN: MODULES.BOOLEAN.icon,
   DATE: MODULES.DATE.icon,
+  DATETIME: MODULES.DATETIME.icon,
+  TIME: MODULES.TIME.icon,
   SELECT: MODULES.SELECT.icon,
   RELATION: MODULES.RELATION.icon,
 }
@@ -166,6 +186,8 @@ const FIELD_CELL_ALIGN: Record<TFieldType, TCellAlign> = {
   DURATION: MODULES.DURATION.align,
   BOOLEAN: MODULES.BOOLEAN.align,
   DATE: MODULES.DATE.align,
+  DATETIME: MODULES.DATETIME.align,
+  TIME: MODULES.TIME.align,
   SELECT: MODULES.SELECT.align,
   RELATION: MODULES.RELATION.align,
 }
@@ -180,6 +202,8 @@ export const FIELD_CONFIG_SUMMARIES: Record<TFieldType, TFieldConfigSummary> = {
   DURATION: MODULES.DURATION.configSummary,
   BOOLEAN: MODULES.BOOLEAN.configSummary,
   DATE: MODULES.DATE.configSummary,
+  DATETIME: MODULES.DATETIME.configSummary,
+  TIME: MODULES.TIME.configSummary,
   SELECT: MODULES.SELECT.configSummary,
   RELATION: MODULES.RELATION.configSummary,
 }
@@ -194,6 +218,8 @@ export const FIELD_CONFIG_EDITORS: Record<TFieldType, Component | null> = {
   DURATION: MODULES.DURATION.configEditor,
   BOOLEAN: MODULES.BOOLEAN.configEditor,
   DATE: MODULES.DATE.configEditor,
+  DATETIME: MODULES.DATETIME.configEditor,
+  TIME: MODULES.TIME.configEditor,
   SELECT: MODULES.SELECT.configEditor,
   RELATION: MODULES.RELATION.configEditor,
 }
@@ -208,6 +234,8 @@ export const FIELD_CONFIG_CONTROLS: Record<TFieldType, IFieldConfigControl[]> = 
   DURATION: MODULES.DURATION.configControls,
   BOOLEAN: MODULES.BOOLEAN.configControls,
   DATE: MODULES.DATE.configControls,
+  DATETIME: MODULES.DATETIME.configControls,
+  TIME: MODULES.TIME.configControls,
   SELECT: MODULES.SELECT.configControls,
   RELATION: MODULES.RELATION.configControls,
 }
