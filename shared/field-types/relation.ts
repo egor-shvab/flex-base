@@ -29,7 +29,7 @@ export const RELATION_FIELD_TYPE: IFieldTypeModule<
   value: {
     base: relationReference,
     listBase: relationReference,
-    blank: null,
+    blank: () => null,
     fromQuery: (raw) => raw,
   },
   options: {

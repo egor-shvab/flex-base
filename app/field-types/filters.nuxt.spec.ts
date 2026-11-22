@@ -68,7 +68,9 @@ describe('filterFor', () => {
 
   it('leaves every other type on its flat entry when widened', () => {
     for (const type of ['TEXT', 'NUMBER', 'BOOLEAN', 'DATE', 'SELECT'] as const) {
-      expect(filterFor(asMultiple(ALL_TYPE_FIELDS[type]))).toBe(FIELD_FILTERS[type])
+      const field = ALL_TYPE_FIELDS[type]
+
+      expect(filterFor(asMultiple(field))).toBe(filterFor(field))
     }
   })
 })
@@ -77,7 +79,7 @@ describe('adapters', () => {
   it.each(['TEXT', 'NUMBER', 'DATE', 'SELECT', 'RELATION'] as const)(
     'leaves %s unadapted, because its model is already the filter value',
     (type) => {
-      const control = FIELD_FILTERS[type]
+      const control = filterFor(ALL_TYPE_FIELDS[type])
 
       expect(control.toControl).toBeUndefined()
       expect(control.fromControl).toBeUndefined()
@@ -85,12 +87,12 @@ describe('adapters', () => {
   )
 
   it('adapts BOOLEAN, the one control whose model is a different shape', () => {
-    expect(FIELD_FILTERS.BOOLEAN.toControl).toBeTypeOf('function')
-    expect(FIELD_FILTERS.BOOLEAN.fromControl).toBeTypeOf('function')
+    expect(filterFor(booleanField()).toControl).toBeTypeOf('function')
+    expect(filterFor(booleanField()).fromControl).toBeTypeOf('function')
   })
 
   describe('BOOLEAN', () => {
-    const { toControl, fromControl } = FIELD_FILTERS.BOOLEAN
+    const { toControl, fromControl } = filterFor(booleanField())
 
     it('shows a filtered value as the control’s string', () => {
       expect(toControl!(true)).toBe('true')
@@ -116,6 +118,45 @@ describe('adapters', () => {
       for (const value of [true, false, null] as const) {
         expect(fromControl!(toControl!(value))).toBe(value)
       }
+    })
+  })
+})
+
+describe('DATE by precision', () => {
+  const monthField = dateField('billed_in', { options: { datePrecision: 'month' } })
+  const yearField = dateField('founded', { options: { datePrecision: 'year' } })
+
+  it('ranges a month field by month and a year field by number', () => {
+    expect(filterFor(monthField).props(monthField).type).toBe('month')
+    expect(filterFor(yearField).props(yearField).type).toBe('number')
+  })
+
+  it('shows the stored bounds as the period they fall in', () => {
+    const range = { from: '2024-03-01', to: '2024-05-31' }
+
+    expect(filterFor(monthField).toControl!(range)).toEqual({ from: '2024-03', to: '2024-05' })
+    expect(filterFor(yearField).toControl!(range)).toEqual({ from: 2024, to: 2024 })
+  })
+
+  it('runs a range from the first day of its first period to the last of its last', () => {
+    expect(filterFor(monthField).fromControl!({ from: '2024-02', to: '2024-02' })).toEqual({
+      from: '2024-02-01',
+      to: '2024-02-29',
+    })
+    expect(filterFor(yearField).fromControl!({ from: 2023, to: 2024 })).toEqual({
+      from: '2023-01-01',
+      to: '2024-12-31',
+    })
+  })
+
+  it('drops a bound that names no period rather than send it', () => {
+    expect(filterFor(monthField).fromControl!({ from: '2024-13', to: '2024-0' })).toEqual({
+      from: null,
+      to: null,
+    })
+    expect(filterFor(yearField).fromControl!({ from: 24, to: null })).toEqual({
+      from: null,
+      to: null,
     })
   })
 })

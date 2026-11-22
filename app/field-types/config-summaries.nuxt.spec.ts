@@ -19,10 +19,7 @@ const ctx: IFieldConfigSummaryContext = { tableName: (tableId) => TABLE_NAMES[ta
 const emptyCtx: IFieldConfigSummaryContext = { tableName: () => undefined }
 
 function summarise(field: IField, context = ctx): string {
-  const entry = FIELD_CONFIG_SUMMARIES[field.type]
-  if (entry === null) throw new Error(`${field.type} declares no config summary`)
-
-  return entry(field, context)
+  return FIELD_CONFIG_SUMMARIES[field.type](field, context)
 }
 
 describe('SELECT', () => {
@@ -57,13 +54,41 @@ describe('RELATION', () => {
   })
 })
 
-describe('the types that configure nothing', () => {
+describe('the types whose options are all display', () => {
   it.each([
     ['TEXT', textField()],
     ['NUMBER', numberField()],
     ['BOOLEAN', booleanField()],
     ['DATE', dateField()],
-  ])('%s declares no config summary', (_label, field) => {
-    expect(FIELD_CONFIG_SUMMARIES[field.type]).toBeNull()
+  ])('%s says nothing at its defaults', (_label, field) => {
+    expect(summarise(field)).toBe('')
+  })
+
+  it('names a multi-line TEXT', () => {
+    expect(summarise(textField('notes', { options: { multiline: true } }))).toBe('multiple lines')
+  })
+
+  it('names a NUMBER’s currency or percent', () => {
+    const price = numberField('price', { options: { numberFormat: 'currency', currency: 'EUR' } })
+
+    expect(summarise(price)).toBe('in EUR')
+    expect(summarise(numberField('share', { options: { numberFormat: 'percent' } }))).toBe(
+      'percent',
+    )
+  })
+
+  it('names a coarser DATE precision', () => {
+    expect(summarise(dateField('billed_in', { options: { datePrecision: 'month' } }))).toBe(
+      'month only',
+    )
+    expect(summarise(dateField('founded', { options: { datePrecision: 'year' } }))).toBe(
+      'year only',
+    )
+  })
+
+  it('names a BOOLEAN that can be left unset', () => {
+    expect(summarise(booleanField('signed', { options: { canBeUnset: true } }))).toBe(
+      'can be left unset',
+    )
   })
 })

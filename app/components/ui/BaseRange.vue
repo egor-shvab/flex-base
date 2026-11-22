@@ -37,7 +37,7 @@ import type { IDateRange, INumberRange } from '#shared/types/range'
 const props = withDefaults(
   defineProps<{
     id: string
-    type: 'number' | 'date'
+    type: 'number' | 'date' | 'month'
     label?: string
     debounce?: number
   }>(),
@@ -55,7 +55,7 @@ const toText = ref('')
 
 function toBound(raw: string): number | string | null {
   if (raw.trim() === '') return null
-  if (props.type === 'date') return raw
+  if (props.type !== 'number') return raw
 
   const parsed = Number(raw)
   return Number.isFinite(parsed) ? parsed : null

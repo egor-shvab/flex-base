@@ -53,5 +53,6 @@ export const SELECT_APP_FIELD_TYPE: IAppFieldType<'SELECT'> = {
 
     return `${count} ${count === 1 ? 'choice' : 'choices'}`
   },
+  configControls: [],
   configEditor: markRaw(SelectChoicesEditor),
 }

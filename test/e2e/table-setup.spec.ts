@@ -34,6 +34,30 @@ test('a table, its fields and its first record, start to finish', async ({ page,
   await expect(page.getByText('#1')).toBeVisible()
 })
 
+test('a field saved with a display option shows its values that way', async ({
+  page,
+  seedTable,
+}) => {
+  const table = await seedTable('Deals', [{ key: 'company', type: 'TEXT', name: 'Company' }])
+
+  await page.goto(table.settingsUrl)
+  await addField(page, 'Share', 'Number')
+  await page
+    .getByRole('radiogroup', { name: 'Show as' })
+    .getByRole('radio', { name: 'Percent' })
+    .click()
+  await page.getByRole('button', { name: 'Create field' }).click()
+  await expect(page.getByText('percent', { exact: true })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Records' }).click()
+  await page.getByRole('button', { name: 'Add record' }).first().click()
+  await page.getByLabel('Company').fill('Acme')
+  await page.getByLabel('Share').fill('15')
+  await page.getByRole('button', { name: 'Create record' }).click()
+
+  await expect(page.getByRole('row').filter({ hasText: 'Acme' })).toContainText('15%')
+})
+
 test.describe('allow multiple values', () => {
   test('is offered for SELECT and RELATION only', async ({ page, seedTable }) => {
     const table = await seedTable('Deals', [{ key: 'company', type: 'TEXT', name: 'Company' }])

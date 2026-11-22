@@ -28,6 +28,13 @@ describe('buildFieldIndexes — what a field asks for', () => {
     expect(sortDesc?.isDescending).toBe(true)
   })
 
+  it('sorts TEXT through a B-tree over its first 255 characters, the query’s own sort', () => {
+    const [, sortAsc, sortDesc] = buildFieldIndexes(TABLE_ID, indexed(textField('company')))
+
+    expect(sortAsc?.expression).toBe("left(data ->> 'company'::text, 255)")
+    expect(sortDesc?.expression).toBe(sortAsc?.expression)
+  })
+
   it('reuses a range type’s filter B-tree for the ascending sort, and adds only the descending one', () => {
     const indexes = buildFieldIndexes(TABLE_ID, indexed(numberField()))
 
@@ -57,7 +64,7 @@ describe('buildFieldIndexes — what a field asks for', () => {
     expect(multi[0]?.kind).toBe('gin')
     expect(multi[0]?.expression).toBe("data -> 'stage'::text")
     expect(multi.slice(1).map((index) => index.kind)).toEqual(['btree', 'btree'])
-    expect(multi[1]?.expression).toBe("data -> 'stage' ->> 0")
+    expect(multi[1]?.expression).toBe("data -> 'stage'::text ->> 0")
   })
 
   it('gives RELATION a filter index and no sort index', () => {

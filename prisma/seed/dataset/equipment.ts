@@ -15,10 +15,10 @@ const FIELDS: ISeedField[] = [
     ],
   },
   { name: 'Purchased', type: 'DATE' },
-  { name: 'Cost', type: 'NUMBER' },
+  { name: 'Cost', type: 'NUMBER', numberFormat: 'currency', currency: 'EUR' },
   { name: 'Assigned to', type: 'RELATION', target: 'people', labelField: 'Full name' },
-  { name: 'Warranty until', type: 'DATE' },
-  { name: 'In service', type: 'BOOLEAN' },
+  { name: 'Warranty until', type: 'DATE', datePrecision: 'month' },
+  { name: 'In service', type: 'BOOLEAN', canBeUnset: true },
 ]
 
 // prettier-ignore
@@ -28,6 +28,6 @@ export const EQUIPMENT: ISeedTable = {
   fields: FIELDS,
   records: rowsFrom(FIELDS, [
     // ref, item, category, purchased, cost, assigned to, warranty until, in service
-    ['equipment:studio-plotter', 'Large-format plotter', 'Other', '2024-10-02', 3480.75, 'people:oscar', null, true],
+    ['equipment:studio-plotter', 'Large-format plotter', 'Other', '2024-10-02', 3480.75, 'people:oscar', '2026-10-01', null],
   ]),
 }

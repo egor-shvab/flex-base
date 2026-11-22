@@ -79,8 +79,8 @@ is `null` for RELATION, which orders by a value in another row.
 **Cardinality** — each control registry has a total `MULTI_*` override (`X | null`) and one resolver
 every consumer calls instead of indexing. `null` means "no list form", which `canBeMultiValue` already
 refuses to configure. `MULTI_FILTERS` and `MULTI_SUMMARIES` leave SELECT `null` because a SELECT
-filter is list-shaped already. `FIELD_CONFIG_SUMMARIES` has no override and its `null` means
-"described by its own word" (TEXT); callers index it directly.
+filter is list-shaped already. `FIELD_CONFIG_SUMMARIES` has no override and its `''` means "nothing
+beyond the type's label"; callers index it directly.
 
 **Options** — a type's `Field.options` keys are declared by its module (`options`), never by the
 validation, the service or the form. The body stays flat, so `FIELD_OPTION_INPUT_SHAPE` merges every
@@ -88,8 +88,12 @@ module's `input` into `fieldInputSchema` (each key owned by one module, with a d
 `FIELD_OPTION_STORED_SHAPE` into `storedFieldOptionsSchema`; `shared/field-types/options.ts` holds the
 resolvers the schema, `FieldService` and the seed call (`refineFieldOptions`,
 `toStoredFieldOptions`, `findOptionChangeError`) and `toFieldOptionsInput`, which fills the form.
-`multiple` stays common to all of them. The form mounts `FIELD_CONFIG_EDITORS[type]`, which reads the
-whole form and emits `update` with only its own keys. `canLabelRecords` and `reference` are the
+`multiple` stays common to all of them. The form renders `FIELD_CONFIG_CONTROLS[type]` — one kit
+control per key, `isVisible` deciding from the form — then mounts `FIELD_CONFIG_EDITORS[type]`, which
+reads the whole form and emits `update` with only its own keys. An option that changes how values are
+entered picks the control: `input` and `filter` may be a function of the field
+(`TFieldControlChoice`), resolved by `inputFor`/`filterFor` after the multi override, and `blank` is
+always one. `canLabelRecords` and `reference` are the
 module flags read instead of a type check (`canLabelRecords()`, `isRecordReference()`).
 
 **Cells** — `cellComponent` and `readCellValue` live in **`cell-resolver.ts`**, consulting
@@ -264,7 +268,8 @@ exact predicates, not a replacement for them_).
 
 - `expr` — the JSONB projection a **filter** compares; NUMBER and BOOLEAN cast through `jsonCast`,
   which reads a value of any other JSON type as NULL rather than raising;
-- `sortExpr` — how it **orders**, where that differs;
+- `sortExpr` — how it **orders**, where that differs; TEXT orders by its first 255 characters
+  (`jsonTextPrefix`), what its sort B-tree can hold;
 - `sortJoin` — ordering by a value in **another row** (RELATION only); it beats `sortExpr`, and
   `buildRecordOrderBy` hands the join back (`IRecordOrder`) because only the caller owns `FROM`;
 - `filter` — `matchesPartially` (`ILIKE`, escaped wildcards), `matchesExactly`, `withinRange`
@@ -329,7 +334,7 @@ name, whatever its type, which would inherit the old values or fail to cast them
 in a migration; Prisma cannot express them and ignores them (`migrate diff` reports nothing).
 
 **Per-field indexes are opt-in** (`Field.indexed`); `server/db/field-indexes.ts` owns the wanted set
-(from `filterIndex`/`sortIndex`), the DDL, creation, dropping and reaping. Six rules not guessable
+(from `filterIndex`/`sortIndex`), the DDL, creation, dropping and reaping. The rules not guessable
 from the code:
 
 - **Each index is partial on its field's table** (`WHERE "tableId" = '…'`). PostgreSQL evaluates an
@@ -338,6 +343,9 @@ from the code:
 - **A built index is stamped with `INDEX_SHAPE`** (its comment); one without the current stamp
   counts as invalid and is rebuilt. Names cannot tell an older shape apart, so **any change to the
   DDL or an index expression bumps the stamp**, or existing indexes keep the old shape for good.
+- **A B-tree row is capped at ~2.7 kB**, and a value past it fails the **write**, not the index.
+  An expression a B-tree indexes must be bounded — hence TEXT's prefix; its sort index is built over
+  `sortExpr`.
 - **Sorting needs one index per direction.** Order is always `NULLS LAST`; a B-tree read backwards
   gives `DESC NULLS FIRST`, which PostgreSQL will not use. `_sa` and `_sd` are separate; `_f`
   doubles as `_sa` when the filter is an ascending B-tree on the same expression.

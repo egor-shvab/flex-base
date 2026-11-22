@@ -453,17 +453,27 @@ nosniff`, `Content-Disposition: attachment` для FILE (имя по RFC 5987), 
 
 ### Фаза 1. Опции существующих типов
 
-- [ ] 1.1 `BaseTextarea` в `ui/` + specimen `/ui-test` + спека.
-- [ ] 1.0 Слот `configControls` (2.A) + его рендер в `FieldFormModal`.
-- [ ] 1.2 TEXT `multiline` (4.1): схема, ввод, ячейка/диалог, `configControls`, `findChangeError`,
+- [x] 1.1 `BaseTextarea` в `ui/` + specimen `/ui-test` + спека.
+- [x] 1.0 Слот `configControls` (2.A) + его рендер в `FieldFormModal`.
+- [x] 1.2 TEXT `multiline` (4.1): схема, ввод, ячейка/диалог, `configControls`, `findChangeError`,
       тесты.
-- [ ] 1.3 NUMBER `numberFormat` / `currency`: `CURRENCY_CODES`, `formatNumberValue`, ячейка, сводка,
+- [x] 1.3 NUMBER `numberFormat` / `currency`: `CURRENCY_CODES`, `formatNumberValue`, ячейка, сводка,
       ввод, тесты `format.spec.ts`.
-- [ ] 1.4 DATE `datePrecision`: нормализация, `BaseInput`/`BaseRange type="month"`, адаптеры, ячейка,
+- [x] 1.4 DATE `datePrecision`: нормализация, `BaseInput`/`BaseRange type="month"`, адаптеры, ячейка,
       тесты (включая диапазон по месяцу в `record-sql.integration.spec.ts`).
-- [ ] 1.5 BOOLEAN `canBeUnset`: `blank(field)` (2.B — `buildValueSchema`, `blankValueFor`, required), `BaseSegmented` во вводе, ячейка, тесты required.
-- [ ] 1.6 Сид: по одному полю с каждой опцией; e2e — создание поля с опцией и записи.
-- [ ] 1.7 `limitations.md`: `type="month"` в Firefox/Safari; фильтр «Not set» (Q7).
+- [x] 1.5 BOOLEAN `canBeUnset`: `blank(field)` (2.B — `buildValueSchema`, `blankValueFor`, required), `BaseSegmented` во вводе, ячейка, тесты required.
+- [x] 1.6 Сид: по одному полю с каждой опцией; e2e — создание поля с опцией и записи.
+- [x] 1.7 `limitations.md`: `type="month"` в Firefox/Safari; фильтр «Not set» (Q7); сортировка TEXT
+      по первым 255 символам.
+
+Отступления фазы 1 от 4.1:
+
+- Сортировка и её B-tree-индекс у **всех** TEXT — по `left(…, 255)`: строка B-tree ограничена
+  ~2,7 КБ, и длинное значение роняло запись индексированного поля (раньше — на 1000 иероглифах).
+  `INDEX_SHAPE` → v3.
+- DATE: схема принимает любой день при любой точности (огрублённое поле хранит дни до правки),
+  нормализует только адаптер ввода; верхняя граница фильтра — **конец** периода, а не начало.
+- NUMBER: подсказка ввода — `hint` поля («In EUR»), без префикса/суффикса в `BaseInput`.
 
 ### Фаза 2. EMAIL, PHONE, URL
 

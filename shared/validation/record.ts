@@ -23,7 +23,7 @@ import type {
 import { buildFilterParamClaims, filterShapeFor, buildQueryColumns } from '#shared/utils/filter'
 
 export function blankValueFor(field: IField): TRecordValue {
-  return isMultiValue(field) ? [] : VALUE_SCHEMA_BY_TYPE[field.type].blank
+  return isMultiValue(field) ? [] : VALUE_SCHEMA_BY_TYPE[field.type].blank(field)
 }
 
 function buildMultiValueSchema(
@@ -53,11 +53,12 @@ function buildValueSchema(field: IField): z.ZodType<TRecordValue> {
   if (isMultiValue(field) && rules.listBase) return buildMultiValueSchema(field, rules.listBase)
 
   const nullable = rules.base(field).nullable()
+  const blank = rules.blank(field)
 
-  const shouldEnforceRequired = field.required && rules.blank === null
+  const shouldEnforceRequired = field.required && blank === null
 
   return z.preprocess(
-    (value) => (value === '' || value === undefined ? rules.blank : value),
+    (value) => (value === '' || value === undefined ? blank : value),
     shouldEnforceRequired
       ? nullable.refine((value) => value !== null, { error: `${field.name} is required` })
       : nullable,

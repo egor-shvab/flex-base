@@ -10,6 +10,16 @@ export function jsonText(key: string): Prisma.Sql {
   return Prisma.sql`data ->> ${key}::text`
 }
 
+/**
+ * A B-tree refuses a row over ~2.7 kB, failing the write that stored it; 255 characters stay under
+ * that at four bytes each. A sort index covers this, never the whole text.
+ */
+const TEXT_SORT_PREFIX_LENGTH = Prisma.raw('255')
+
+export function jsonTextPrefix(field: IField): Prisma.Sql {
+  return Prisma.sql`left(${jsonText(field.key)}, ${TEXT_SORT_PREFIX_LENGTH})`
+}
+
 export function jsonArray(key: string): Prisma.Sql {
   return Prisma.sql`data -> ${key}::text`
 }

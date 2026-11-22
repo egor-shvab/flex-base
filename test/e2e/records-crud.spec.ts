@@ -126,6 +126,42 @@ test.describe('every field type', () => {
   })
 })
 
+test.describe('display options', () => {
+  test('a record goes through each option’s own control', async ({ page, seedTable }) => {
+    const table = await seedTable('Deals', [
+      { key: 'company', type: 'TEXT', name: 'Company' },
+      { key: 'notes', type: 'TEXT', name: 'Notes', options: { multiline: true } },
+      {
+        key: 'price',
+        type: 'NUMBER',
+        name: 'Price',
+        options: { numberFormat: 'currency', currency: 'EUR' },
+      },
+      { key: 'billed_in', type: 'DATE', name: 'Billed in', options: { datePrecision: 'month' } },
+      { key: 'signed', type: 'BOOLEAN', name: 'Signed', options: { canBeUnset: true } },
+    ])
+
+    await page.goto(table.url)
+    await page.getByRole('button', { name: 'Add record' }).first().click()
+
+    await page.getByLabel('Company').fill('Acme')
+    await page.getByLabel('Notes').fill('First line\nSecond line')
+    await page.getByLabel('Price').fill('1250.5')
+    await page.getByLabel('Billed in').fill('2026-03')
+    const signed = page.getByRole('radiogroup', { name: 'Signed' })
+    await expect(signed.getByRole('radio', { name: 'Not set' })).toBeChecked()
+    await signed.getByRole('radio', { name: 'No', exact: true }).click()
+
+    await page.getByRole('button', { name: 'Create record' }).click()
+
+    const row = page.getByRole('row').filter({ hasText: 'Acme' })
+    await expect(row).toContainText('€1,250.50')
+    await expect(row).toContainText('Mar 2026')
+    await expect(row).toContainText('No')
+    await expect(row).toContainText('First line Second line')
+  })
+})
+
 test.describe('a required field', () => {
   test('blocks the form until it is filled, naming the field', async ({ page, seedTable }) => {
     const table = await seedTable('Deals', [

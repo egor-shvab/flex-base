@@ -26,7 +26,7 @@
         :aria-invalid="error || invalid ? true : undefined"
         :aria-describedby="describedBy"
         @input="onInput"
-        @compositionstart="isComposing = true"
+        @compositionstart="onCompositionStart"
         @compositionend="onCompositionEnd"
       />
     </div>
@@ -34,14 +34,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
 import { useDebouncedModel } from '~/composables/useDebouncedModel'
+import { useTextInputEvents } from '~/composables/useTextInputEvents'
 
 const props = withDefaults(
   defineProps<{
     id: string
     label?: string
-    type?: 'text' | 'email' | 'password' | 'number' | 'date'
+    type?: 'text' | 'email' | 'password' | 'number' | 'date' | 'month'
     autocomplete?: string
     placeholder?: string
     error?: string
@@ -76,19 +76,7 @@ const draft = useDebouncedModel(model, {
   normalize: (value) => (props.trim || modifiers.trim ? value.trim() : value),
 })
 
-// Not `v-model`, which would rewrite `1.50` as `1.5` mid-typing; its composition guard is kept
-// by hand below
-const isComposing = ref(false)
-
-function onInput(event: Event) {
-  if (isComposing.value) return
-  draft.value = (event.target as HTMLInputElement).value
-}
-
-function onCompositionEnd(event: CompositionEvent) {
-  isComposing.value = false
-  onInput(event)
-}
+const { onInput, onCompositionStart, onCompositionEnd } = useTextInputEvents(draft)
 </script>
 
 <style lang="scss" scoped>

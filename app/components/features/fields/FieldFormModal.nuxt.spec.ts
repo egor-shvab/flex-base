@@ -9,7 +9,14 @@ import type { IField } from '#shared/types/field'
 import { createError } from 'h3'
 import FieldFormModal from '~/components/features/fields/FieldFormModal.vue'
 import { useTablesStore } from '~/stores/tables'
-import { asMultiple, relationField, selectField, textField } from '~~/test/fixtures'
+import {
+  asMultiple,
+  booleanField,
+  numberField,
+  relationField,
+  selectField,
+  textField,
+} from '~~/test/fixtures'
 import { mountTracked, unmountAll } from '~~/test/mount'
 
 mockNuxtImport('useRoute', () => () => ({ params: { workspaceAddress: 'k3f9x2m8qa' }, query: {} }))
@@ -158,6 +165,66 @@ describe('FieldFormModal', () => {
       await nextTick()
 
       expect(controlFor('Allow multiple values')?.disabled).toBe(false)
+    })
+  })
+
+  describe('a type’s own option controls', () => {
+    it('shows only the controls of the type chosen', async () => {
+      await mountForm({ mode: 'edit', field: textField() })
+
+      expect(labelled('Multiple lines')).toBeDefined()
+      expect(text()).not.toContain('Show as')
+      expect(text()).not.toContain('Allow “Not set”')
+    })
+
+    it('fills each control from what the field stores', async () => {
+      await mountForm({
+        mode: 'edit',
+        field: booleanField('signed', { options: { canBeUnset: true } }),
+      })
+
+      expect(controlFor('Allow “Not set”')?.checked).toBe(true)
+    })
+
+    it('shows the currency only once the format asks for one', async () => {
+      await mountForm({ mode: 'edit', field: numberField() })
+      expect(text()).not.toContain('Currency ')
+
+      const currency = [...dialog()!.querySelectorAll('[role="radio"]')].find(
+        (radio) => radio.textContent?.trim() === 'Currency',
+      ) as HTMLElement
+      currency.click()
+      await nextTick()
+
+      expect(dialog()?.querySelector('[role="radio"][aria-checked="true"]')?.textContent).toContain(
+        'Currency',
+      )
+      expect(
+        [...dialog()!.querySelectorAll('.base-field__label')].map((label) =>
+          label.textContent?.trim(),
+        ),
+      ).toContain('Currency')
+    })
+
+    it('locks “Multiple lines” once saved that way, and says why', async () => {
+      await mountForm({ mode: 'edit', field: textField('notes', { options: { multiline: true } }) })
+
+      expect(controlFor('Multiple lines')?.disabled).toBe(true)
+      expect(text()).toContain('cannot be changed back to a single line')
+    })
+
+    it('submits the option with the rest of the form', async () => {
+      const submitHandler = vi.fn(async () => {})
+      await mountForm({ mode: 'edit', field: textField(), submitHandler })
+
+      const checkbox = controlFor('Multiple lines')!
+      checkbox.checked = true
+      checkbox.dispatchEvent(new Event('change', { bubbles: true }))
+      await nextTick()
+      dialog()!.querySelector('form')!.dispatchEvent(new Event('submit'))
+      await vi.waitFor(() => expect(submitHandler).toHaveBeenCalled())
+
+      expect(submitHandler).toHaveBeenCalledWith(expect.objectContaining({ multiline: true }))
     })
   })
 
