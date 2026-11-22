@@ -15,7 +15,9 @@ import {
   asMultiple,
   booleanField,
   dateField,
+  durationField,
   numberField,
+  ratingField,
   relationField,
   selectField,
   textField,
@@ -88,6 +90,20 @@ describe('buildRecordWhere — per type', () => {
 
     for (const type of ['EMAIL', 'PHONE', 'URL'] as const) {
       expect(asText(ALL_TYPE_FIELDS[type])).toEqual(asText(textField()))
+    }
+  })
+
+  it('filters and sorts RATING and DURATION exactly as NUMBER', () => {
+    const asNumber = (field: (typeof ALL_TYPE_FIELDS)['NUMBER']) => ({
+      where: sqlText(whereFor({ ...field, key: 'amount' }, { from: 3, to: 5 })),
+      orderBy: sqlText(
+        buildRecordOrderBy([{ ...field, key: 'amount' }], { key: 'amount', direction: 'asc' })
+          .orderBy,
+      ),
+    })
+
+    for (const type of ['RATING', 'DURATION'] as const) {
+      expect(asNumber(ALL_TYPE_FIELDS[type])).toEqual(asNumber(numberField()))
     }
   })
 
@@ -267,6 +283,14 @@ describe('buildRecordWhere — free-text search', () => {
 
   it('leaves BOOLEAN, RELATION and the timestamps out of the search', () => {
     const text = sqlText(buildRecordWhere(READ_ALL, [booleanField(), relationField()], {}, 'acme'))
+
+    expect(text).toBe(
+      'WHERE "tableId" = $1 AND record_search_text(data, "number") ILIKE $2 AND ("number"::text ILIKE $3)',
+    )
+  })
+
+  it('leaves RATING and DURATION out, where a digit would match any text', () => {
+    const text = sqlText(buildRecordWhere(READ_ALL, [ratingField(), durationField()], {}, '4'))
 
     expect(text).toBe(
       'WHERE "tableId" = $1 AND record_search_text(data, "number") ILIKE $2 AND ("number"::text ILIKE $3)',

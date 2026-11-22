@@ -497,10 +497,23 @@ nosniff`, `Content-Disposition: attachment` для FILE (имя по RFC 5987), 
 
 ### Фаза 3. RATING, DURATION
 
-- [ ] 3.1 `BaseRating` в `ui/` + specimen + спека клавиатуры (стрелки, очистка, фокус).
-- [ ] 3.2 RATING (опция `ratingMax`, только вверх).
-- [ ] 3.3 `parseDuration` / `formatDuration` + `format.spec.ts`.
-- [ ] 3.4 DURATION (ввод, фильтр-диапазон с адаптерами, ячейка).
+- [x] 3.1 `BaseRating` в `ui/` + specimen + спека клавиатуры (стрелки, очистка, фокус).
+- [x] 3.2 RATING (опция `ratingMax`, только вверх).
+- [x] 3.3 `parseDuration` / `formatDuration` + `format.spec.ts`.
+- [x] 3.4 DURATION (ввод, фильтр-диапазон с адаптерами, ячейка).
+
+Отступления фазы 3 от 4.3:
+
+- Текстовый контрол в фокусе не принимает модель снаружи до blur (`useDebouncedModel` →
+  `editedIn`, запись в `decisions.md`): иначе `90`, вернувшись как `1h 30m`, переписывал бы поле
+  под курсором. Каноническая форма показывается, когда фокус уходит.
+- `parseDuration` / `formatDuration` — в своём `app/utils/duration.ts`; голое число — минуты
+  (`90`, `2h 30`).
+- `IFieldConfigControl` получил `toControl` / `fromControl`: `ratingMax` — число, `BaseSelect`
+  говорит строками. Выбор предлагает только значения от сохранённого вверх.
+- `configSummary` RATING — «out of 5» и при значении по умолчанию: шкала — суть поля.
+- SQL: `MEASURE_SQL` (как NUMBER, без поиска) у RATING и DURATION; сводка диапазона чисел —
+  общий `summariseAmountRange`.
 
 ### Фаза 4. DATETIME, TIME
 

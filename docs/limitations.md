@@ -145,6 +145,12 @@ libphonenumber and a stored E.164 form._
 value under the caret would move it, and the record form has no step between typing and saving.
 _Reopen if the refusal is reported as friction; completing it on blur is the likely shape._
 
+### A rating's highest score cannot be lowered
+
+A stored score above the new highest would stop passing the schema on its next edit, so the field
+form offers only the stored highest and up, and the server refuses a lower one (400). _Reopen if
+lowering is asked for; it needs a check of the stored scores first._
+
 ### Sorting a text orders by its first 255 characters
 
 The sort index is a B-tree over that prefix, the most a B-tree row holds; two texts alike for that

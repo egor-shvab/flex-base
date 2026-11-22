@@ -227,7 +227,7 @@ dashed `<span>` with no `#`.
 ```
 
 - A **scalar** (TEXT, BOOLEAN, single RELATION) takes the bare key; a **list** (SELECT, any
-  multi-value field) repeats the key once per value; a **range** (NUMBER, DATE) uses `_from` /
+  multi-value field) repeats the key once per value; a **range** (NUMBER, RATING, DURATION, DATE) uses `_from` /
   `_to`. **A multi-value field always filters as a list** (`filterShapeFor`).
 - Record columns share the namespace: `?recordNumber=4`, `?createdAt_from=…`; all three are `?sort=`
   keys.
@@ -266,8 +266,8 @@ exact predicates, not a replacement for them_).
 `buildRecordOrderBy` — raw because Prisma cannot `orderBy` a JSON path. Per type,
 `FIELD_SQL_BY_TYPE` gives:
 
-- `expr` — the JSONB projection a **filter** compares; NUMBER and BOOLEAN cast through `jsonCast`,
-  which reads a value of any other JSON type as NULL rather than raising;
+- `expr` — the JSONB projection a **filter** compares; NUMBER, RATING, DURATION and BOOLEAN cast
+  through `jsonCast`, which reads a value of any other JSON type as NULL rather than raising;
 - `sortExpr` — how it **orders**, where that differs; TEXT orders by its first 255 characters
   (`jsonTextPrefix`), what its sort B-tree can hold. A type stored as typed text (EMAIL, PHONE, URL)
   takes TEXT's rules whole (`TEXT_SQL`), never a copy;
@@ -542,7 +542,7 @@ _(unit)_ logic a component spec pins. Four clauses are approximated rather than 
 - **Record columns:** `#9` before `#10`; number filter partial _(integration)_; numbers never reused
   _(integration)_; a same-day `Created at` range matches later that day _(integration)_.
 - **Search:** a one-character term is rejected; NUMBER text matches; BOOLEAN and RELATION do not
-  _(integration)_.
+  _(integration)_, nor RATING and DURATION _(unit)_.
 - **Relations:** number + label in cell and picker; sort by label; a deleted target degrades to a
   dashed "Unknown record"; deleting a targeted table is refused.
 - **Record dialog:** opened from View and from a relation without refetching the list; Back/Forward

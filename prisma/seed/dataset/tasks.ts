@@ -46,7 +46,7 @@ const FIELDS: ISeedField[] = [
       { value: 'research', color: 'purple' },
     ],
   },
-  { name: 'Estimate (h)', type: 'NUMBER' },
+  { name: 'Estimate', type: 'DURATION' },
   { name: 'Due', type: 'DATE' },
   { name: 'Done', type: 'BOOLEAN' },
 ]
@@ -84,7 +84,10 @@ const STATUSES = ['Backlog', 'In progress', 'In review', 'Blocked', 'Done']
 const PRIORITIES = ['Low', 'Normal', 'High', 'Urgent']
 const LABELS = ['bug', 'chore', 'design', 'docs', 'infra', 'research']
 
-const ESTIMATES = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24]
+// In seconds: half an hour up to three days of work
+const ESTIMATES = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24].map(
+  (hours) => hours * 3600,
+)
 
 const DUE_WINDOW_START = Date.UTC(2026, 5, 1)
 const DUE_WINDOW_DAYS = 270

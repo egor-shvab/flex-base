@@ -26,6 +26,7 @@ export interface IFieldOptions {
   currency?: TCurrencyCode
   datePrecision?: TDatePrecision
   canBeUnset?: boolean
+  ratingMax?: number
   multiple?: boolean
 }
 

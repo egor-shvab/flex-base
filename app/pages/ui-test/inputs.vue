@@ -232,9 +232,39 @@
         <BaseRange id="range-month" v-model="ranges.month" type="month" label="Billing month" />
         <template #readout>{{ JSON.stringify(ranges.month) }}</template>
       </UiTestSpecimen>
+      <UiTestSpecimen label="text (a caller parses the bounds)">
+        <BaseRange id="range-text" v-model="ranges.text" type="text" label="Time spent" />
+        <template #readout>{{ JSON.stringify(ranges.text) }}</template>
+      </UiTestSpecimen>
       <UiTestSpecimen label="no label">
         <BaseRange id="range-unlabelled" v-model="ranges.unlabelled" type="number" />
         <template #readout>{{ JSON.stringify(ranges.unlabelled) }}</template>
+      </UiTestSpecimen>
+    </UiTestSection>
+
+    <UiTestSection title="Rating" component="BaseRating">
+      <template #description>
+        Arrows move the score, Home and End jump, Delete or Backspace clears; choosing the current
+        star again clears it too.
+      </template>
+      <UiTestSpecimen label="unrated · five stars">
+        <BaseRating id="rating-empty" v-model="ratings.empty" label="Score" />
+        <template #readout>{{ JSON.stringify(ratings.empty) }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="rated · ten stars">
+        <BaseRating id="rating-ten" v-model="ratings.ten" :max="10" label="Score" />
+        <template #readout>{{ JSON.stringify(ratings.ten) }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="error">
+        <BaseRating
+          id="rating-error"
+          v-model="ratings.error"
+          label="Score"
+          error="Score is required"
+        />
+      </UiTestSpecimen>
+      <UiTestSpecimen label="read-only (a table cell)">
+        <BaseRating :model-value="4" readonly />
       </UiTestSpecimen>
     </UiTestSection>
 
@@ -396,13 +426,21 @@ const ranges = reactive<{
   numberFilled: INumberRange
   date: IDateRange
   month: IDateRange
+  text: IDateRange
   unlabelled: INumberRange
 }>({
   numberEmpty: { from: null, to: null },
   numberFilled: { from: 100, to: 2500.5 },
   date: { from: '2026-01-01', to: null },
   month: { from: '2026-01', to: '2026-03' },
+  text: { from: '1h 30m', to: null },
   unlabelled: { from: null, to: 10 },
+})
+
+const ratings = reactive<Record<'empty' | 'ten' | 'error', number | null>>({
+  empty: null,
+  ten: 7,
+  error: null,
 })
 
 const TWO_OPTIONS: ISelectOption[] = [

@@ -5,10 +5,12 @@ import type { IFieldConfigSummaryContext } from '~/field-types/types'
 import {
   booleanField,
   dateField,
+  durationField,
   emailField,
   field,
   numberField,
   phoneField,
+  ratingField,
   relationField,
   selectField,
   textField,
@@ -71,6 +73,7 @@ describe('the types whose options are all display', () => {
     ['EMAIL', emailField()],
     ['PHONE', phoneField()],
     ['URL', urlField()],
+    ['DURATION', durationField()],
   ])('%s, which takes no options, says nothing', (_label, field) => {
     expect(summarise(field)).toBe('')
   })
@@ -101,5 +104,12 @@ describe('the types whose options are all display', () => {
     expect(summarise(booleanField('signed', { options: { canBeUnset: true } }))).toBe(
       'can be left unset',
     )
+  })
+})
+
+describe('RATING', () => {
+  it('names its highest score, five or not', () => {
+    expect(summarise(ratingField())).toBe('out of 5')
+    expect(summarise(ratingField('score', { options: { ratingMax: 10 } }))).toBe('out of 10')
   })
 })

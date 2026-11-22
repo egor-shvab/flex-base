@@ -812,6 +812,10 @@ and stays operable. Declare native form attributes and bind them to the **inner 
 composition guard is kept by hand. `BaseRange` resyncs **only a bound that disagrees with the
 screen**, which separates an outside change from an echo.
 
+**While a text control has focus, its draft is the user's** (`useDebouncedModel`'s `editedIn`): a
+model arriving then waits for blur. An adapter that rewrites what it stores — a duration typed `90`
+comes back `1h 30m` — would otherwise overwrite the field under the caret on every keystroke.
+
 ### `BaseSelect` is an ARIA listbox **or** a combobox, never a `<select>`
 
 A native `<select>` cannot colour options, search, load asynchronously, or state

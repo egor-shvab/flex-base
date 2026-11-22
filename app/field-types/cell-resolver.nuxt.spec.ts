@@ -73,10 +73,10 @@ describe('cellComponent', () => {
 })
 
 describe('alignFor', () => {
-  it('puts only NUMBER against the end', () => {
+  it('puts only NUMBER and DURATION against the end', () => {
     const ends = FIELD_TYPES.filter((type) => alignFor(ALL_TYPE_FIELDS[type]) === 'end')
 
-    expect(ends).toEqual(['NUMBER'])
+    expect(ends).toEqual(['NUMBER', 'DURATION'])
   })
 
   it('leaves the record’s own columns at the start', () => {

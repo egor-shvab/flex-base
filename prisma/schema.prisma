@@ -13,6 +13,8 @@ enum FieldType {
   PHONE
   URL
   NUMBER
+  RATING
+  DURATION
   BOOLEAN
   DATE
   SELECT

@@ -14,7 +14,7 @@ const FIELDS: ISeedField[] = [
       { value: 'Abandoned', color: 'red' },
     ],
   },
-  { name: 'Rating', type: 'NUMBER' },
+  { name: 'Rating', type: 'RATING' },
   { name: 'Finished on', type: 'DATE' },
   {
     name: 'Genres',
