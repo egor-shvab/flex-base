@@ -116,6 +116,28 @@ focus zoom). _Revisit if touch becomes primary._
 The reference's calendar panel would be a new component with a keyboard grid and locale rules for a
 look. _Reopen when a date field needs a blocked day or a range drawn as one span._
 
+### A month field is a text box in Firefox and Safari
+
+`type="month"` has no picker there; the box takes `YYYY-MM`, which the control's adapter reads like
+the picker's value, and anything else is reported by the schema. _Reopen if a month field draws a
+report from those browsers._
+
+### A checkbox that can be left unset filters by Yes or No only
+
+The filter has no _Not set_ segment, so an unanswered record is reachable only unfiltered. _Reopen
+when a filter for blanks lands for every type, not for this one alone._
+
+### A multi-line text cannot go back to one line
+
+Values past the single-line limit would stop passing the schema on their next edit, so the switch
+is refused (400) and the checkbox locks once saved. _Reopen if the way back is asked for; it needs a
+check of the stored lengths first._
+
+### Sorting a text orders by its first 255 characters
+
+The sort index is a B-tree over that prefix, the most a B-tree row holds; two texts alike for that
+long fall back to the newest-first tie-break. _Revisit only if such texts become common._
+
 ### A select no longer opens the OS-native picker on touch
 
 The price of a listbox that colours, searches and loads asynchronously; a searchable one also raises

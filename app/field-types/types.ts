@@ -1,4 +1,5 @@
 import type { Component } from 'vue'
+import type { TFieldOptionKey } from '#shared/field-types/options'
 import type { IField, TFieldType } from '#shared/types/field'
 import type { IFilterValueByType, TFilterValue } from '#shared/types/filter'
 import type { ILinkedRecord, TRecordSingleValue, TRecordValue } from '#shared/types/record'
@@ -12,6 +13,9 @@ export interface IFieldControl<TValue extends TFilterValue> {
 }
 
 export type TRecordFieldControl = Required<IFieldControl<TRecordValue>>
+
+/** A control the type fixes, or one picked by the field's options. */
+export type TFieldControlChoice<TControl> = TControl | ((field: IField) => TControl)
 
 /**
  * `TRecordSingleValue`, not `TRecordValue`: `defineProps<T>()` compiles to a runtime check, and
@@ -64,16 +68,31 @@ export interface IFieldConfigEditorEmits {
   update: [change: Partial<TFieldInput>]
 }
 
+/** `field` is what an edit started from, `undefined` while creating. */
+export interface IFieldConfigContext {
+  form: TFieldInput
+  field: IField | undefined
+}
+
+/** One option key edited by a kit control, with no data beyond the form. */
+export interface IFieldConfigControl {
+  key: TFieldOptionKey
+  component: Component
+  props: (ctx: IFieldConfigContext) => Record<string, unknown>
+  isVisible?: (form: TFieldInput) => boolean
+}
+
 export interface IAppFieldType<K extends TFieldType> {
-  input: TRecordFieldControl
+  input: TFieldControlChoice<TRecordFieldControl>
   multiInput: TRecordFieldControl | null
-  filter: IFieldControl<IFilterValueByType[K]>
+  filter: TFieldControlChoice<IFieldControl<IFilterValueByType[K]>>
   multiFilter: IFieldControl<TFilterValue> | null
   cell: Component
   summary: TFilterSummary
   multiSummary: TFilterSummary | null
   icon: string
   align: TCellAlign
-  configSummary: TFieldConfigSummary | null
+  configSummary: TFieldConfigSummary
+  configControls: IFieldConfigControl[]
   configEditor: Component | null
 }

@@ -8,7 +8,7 @@ const EMPTY: INumberRange = { from: null, to: null }
 
 function range(
   props: {
-    type?: 'number' | 'date'
+    type?: 'number' | 'date' | 'month'
     modelValue?: INumberRange | IDateRange
     label?: string
     debounce?: number
@@ -117,6 +117,14 @@ describe('BaseRange', () => {
       await from(wrapper).setValue('2026-01-05')
 
       expect(lastModel(wrapper)).toEqual({ from: '2026-01-05', to: null })
+    })
+
+    it('passes a month through as its own string', async () => {
+      const wrapper = await range({ type: 'month' })
+
+      await from(wrapper).setValue('2026-01')
+
+      expect(lastModel(wrapper)).toEqual({ from: '2026-01', to: null })
     })
   })
 

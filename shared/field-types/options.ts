@@ -6,6 +6,8 @@ import {
 } from '#shared/field-types/registry'
 import type { IFieldOptions, TFieldType } from '#shared/types/field'
 
+export type TFieldOptionKey = keyof typeof FIELD_OPTION_INPUT_SHAPE
+
 /** What `fieldInputSchema` reads, as far as options go. */
 export type TFieldOptionsInput = z.output<z.ZodObject<typeof FIELD_OPTION_INPUT_SHAPE>> & {
   type: TFieldType
@@ -13,7 +15,7 @@ export type TFieldOptionsInput = z.output<z.ZodObject<typeof FIELD_OPTION_INPUT_
 }
 
 export function refineFieldOptions(input: TFieldOptionsInput, ctx: z.RefinementCtx): void {
-  FIELD_OPTION_RULES[input.type]?.refine(input, ctx)
+  FIELD_OPTION_RULES[input.type]?.refine?.(input, ctx)
 }
 
 /** `null` for a type that keeps no options, which is what `Field.options` stores for it. */

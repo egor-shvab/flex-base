@@ -10,8 +10,10 @@ import { SELECT_APP_FIELD_TYPE } from '~/field-types/select'
 import { TEXT_APP_FIELD_TYPE } from '~/field-types/text'
 import type {
   IAppFieldType,
+  IFieldConfigControl,
   IFieldControl,
   TCellAlign,
+  TFieldControlChoice,
   TFieldConfigSummary,
   TFilterSummary,
   TRecordFieldControl,
@@ -30,7 +32,7 @@ const MODULES: { [K in TFieldType]: IAppFieldType<K> } = {
   RELATION: RELATION_APP_FIELD_TYPE,
 }
 
-export const FIELD_INPUTS: Record<TFieldType, TRecordFieldControl> = {
+export const FIELD_INPUTS: Record<TFieldType, TFieldControlChoice<TRecordFieldControl>> = {
   TEXT: MODULES.TEXT.input,
   NUMBER: MODULES.NUMBER.input,
   BOOLEAN: MODULES.BOOLEAN.input,
@@ -48,7 +50,9 @@ const MULTI_INPUTS: Record<TFieldType, TRecordFieldControl | null> = {
   RELATION: MODULES.RELATION.multiInput,
 }
 
-export const FIELD_FILTERS: { [K in TFieldType]: IFieldControl<IFilterValueByType[K]> } = {
+export const FIELD_FILTERS: {
+  [K in TFieldType]: TFieldControlChoice<IFieldControl<IFilterValueByType[K]>>
+} = {
   TEXT: MODULES.TEXT.filter,
   NUMBER: MODULES.NUMBER.filter,
   BOOLEAN: MODULES.BOOLEAN.filter,
@@ -111,7 +115,7 @@ const FIELD_CELL_ALIGN: Record<TFieldType, TCellAlign> = {
   RELATION: MODULES.RELATION.align,
 }
 
-export const FIELD_CONFIG_SUMMARIES: Record<TFieldType, TFieldConfigSummary | null> = {
+export const FIELD_CONFIG_SUMMARIES: Record<TFieldType, TFieldConfigSummary> = {
   TEXT: MODULES.TEXT.configSummary,
   NUMBER: MODULES.NUMBER.configSummary,
   BOOLEAN: MODULES.BOOLEAN.configSummary,
@@ -129,12 +133,31 @@ export const FIELD_CONFIG_EDITORS: Record<TFieldType, Component | null> = {
   RELATION: MODULES.RELATION.configEditor,
 }
 
+export const FIELD_CONFIG_CONTROLS: Record<TFieldType, IFieldConfigControl[]> = {
+  TEXT: MODULES.TEXT.configControls,
+  NUMBER: MODULES.NUMBER.configControls,
+  BOOLEAN: MODULES.BOOLEAN.configControls,
+  DATE: MODULES.DATE.configControls,
+  SELECT: MODULES.SELECT.configControls,
+  RELATION: MODULES.RELATION.configControls,
+}
+
+function toFieldControl<TControl>(choice: TFieldControlChoice<TControl>, field: IField): TControl {
+  return typeof choice === 'function' ? (choice as (field: IField) => TControl)(field) : choice
+}
+
 export function inputFor(field: IField): TRecordFieldControl {
-  return (isMultiValue(field) ? MULTI_INPUTS[field.type] : null) ?? FIELD_INPUTS[field.type]
+  return (
+    (isMultiValue(field) ? MULTI_INPUTS[field.type] : null) ??
+    toFieldControl(FIELD_INPUTS[field.type], field)
+  )
 }
 
 export function filterFor(field: IField): IFieldControl<TFilterValue> {
-  return (isMultiValue(field) ? MULTI_FILTERS[field.type] : null) ?? FIELD_FILTERS[field.type]
+  return (
+    (isMultiValue(field) ? MULTI_FILTERS[field.type] : null) ??
+    toFieldControl<IFieldControl<TFilterValue>>(FIELD_FILTERS[field.type], field)
+  )
 }
 
 export function alignFor(field: IField): TCellAlign {

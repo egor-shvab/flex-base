@@ -6,7 +6,8 @@ import type { TRecordSingleValue } from '#shared/types/record'
 export interface IValueSchemaRules {
   base: (field: IField) => z.ZodType<TRecordSingleValue>
   listBase: ((field: IField) => z.ZodType<string>) | null
-  blank: TRecordSingleValue
+  /** What an empty control stores; `null` is the one blank `required` can refuse. */
+  blank: (field: IField) => TRecordSingleValue
   fromQuery: (raw: string) => unknown
 }
 
@@ -20,7 +21,8 @@ export interface IFieldOptionRules<TInput extends z.ZodRawShape, TStored extends
   input: TInput
   /** Optional keys: `Field.options` is untyped JSON, read back through this. */
   stored: TStored
-  refine(input: z.output<z.ZodObject<TInput>>, ctx: z.RefinementCtx): void
+  /** Checks across keys, or of one key against the type; left out where the shape says it all. */
+  refine?(input: z.output<z.ZodObject<TInput>>, ctx: z.RefinementCtx): void
   toStored(input: z.output<z.ZodObject<TInput>>): IFieldOptions
   /** Why an edit may not move the stored options to these; `undefined` when it may. */
   findChangeError(stored: IFieldOptions, next: IFieldOptions): string | undefined

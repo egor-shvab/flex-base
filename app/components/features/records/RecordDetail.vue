@@ -42,6 +42,11 @@ const authors = computed(() => [
     line-height: 2;
   }
 
+  // Not in the cell: a table row truncates to one line, where breaks would be lost anyway
+  :deep(.text-cell) {
+    white-space: pre-wrap;
+  }
+
   // `relative` keeps the absolutely positioned `.g-visually-hidden` inside the drawer's scroller
   &__unknown {
     position: relative;

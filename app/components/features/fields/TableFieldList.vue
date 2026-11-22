@@ -98,7 +98,7 @@ const metaByFieldId = computed(
   () =>
     new Map(
       props.fields.map((field) => {
-        const configSummary = FIELD_CONFIG_SUMMARIES[field.type]?.(field, props.summaryContext)
+        const configSummary = FIELD_CONFIG_SUMMARIES[field.type](field, props.summaryContext)
         const meta: TListRowMetaItem[] = [
           { text: FIELD_TYPE_LABELS[field.type], tone: 'strong' },
           ...(configSummary ? [configSummary] : []),

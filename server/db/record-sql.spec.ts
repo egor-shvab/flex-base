@@ -307,7 +307,15 @@ describe('buildRecordOrderBy', () => {
 
   it('sorts blanks last and breaks ties newest-first, which is what keeps paging stable', () => {
     expect(sqlText(buildRecordOrderBy(table, { key: 'company', direction: 'asc' }).orderBy)).toBe(
-      'data ->> $1::text ASC NULLS LAST, "createdAt" DESC, "number" DESC',
+      'left(data ->> $1::text, 255) ASC NULLS LAST, "createdAt" DESC, "number" DESC',
+    )
+  })
+
+  it('orders a TEXT by its first 255 characters, all a B-tree row can hold', () => {
+    const notes = textField('notes', { options: { multiline: true } })
+
+    expect(sqlText(buildRecordOrderBy([notes], { key: 'notes', direction: 'desc' }).orderBy)).toBe(
+      'left(data ->> $1::text, 255) DESC NULLS LAST, "createdAt" DESC, "number" DESC',
     )
   })
 

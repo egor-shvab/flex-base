@@ -65,7 +65,7 @@ export const SELECT_FIELD_TYPE: IFieldTypeModule<
   value: {
     base: choiceEnum,
     listBase: choiceEnum,
-    blank: null,
+    blank: () => null,
     fromQuery: (raw) => raw,
   },
   options: {

@@ -1,7 +1,16 @@
+import type { DATE_PRECISIONS } from '#shared/field-types/date'
+import type { NUMBER_FORMATS } from '#shared/field-types/number'
 import type { FIELD_TYPES } from '#shared/field-types/registry'
+import type { CURRENCY_CODES } from '#shared/constants/field'
 import type { TBadgeColor } from '#shared/types/color'
 
 export type TFieldType = (typeof FIELD_TYPES)[number]
+
+export type TNumberFormat = (typeof NUMBER_FORMATS)[number]
+
+export type TCurrencyCode = (typeof CURRENCY_CODES)[number]
+
+export type TDatePrecision = (typeof DATE_PRECISIONS)[number]
 
 export interface IFieldChoice {
   value: string
@@ -12,6 +21,11 @@ export interface IFieldOptions {
   choices?: IFieldChoice[]
   targetTableId?: string
   labelFieldKey?: string
+  multiline?: boolean
+  numberFormat?: TNumberFormat
+  currency?: TCurrencyCode
+  datePrecision?: TDatePrecision
+  canBeUnset?: boolean
   multiple?: boolean
 }
 

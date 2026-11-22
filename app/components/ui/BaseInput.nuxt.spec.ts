@@ -49,6 +49,7 @@ describe('BaseInput', () => {
       expect(field(await input()).attributes('type')).toBe('text')
       expect(field(await input({ type: 'number' })).attributes('type')).toBe('number')
       expect(field(await input({ type: 'date' })).attributes('type')).toBe('date')
+      expect(field(await input({ type: 'month' })).attributes('type')).toBe('month')
     })
 
     it('forwards placeholder and autocomplete', async () => {

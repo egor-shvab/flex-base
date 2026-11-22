@@ -41,6 +41,18 @@
         :disabled="isMultipleLocked"
       />
 
+      <template v-for="control in configControls" :key="control.key">
+        <component
+          :is="control.component"
+          v-if="control.isVisible?.(form) ?? true"
+          :id="`${formId}-${control.key}`"
+          v-bind="control.props(configContext)"
+          :error="errors[control.key]"
+          :model-value="form[control.key]"
+          @update:model-value="applyConfigChange({ [control.key]: $event })"
+        />
+      </template>
+
       <component
         :is="configEditor"
         v-if="configEditor"
@@ -65,7 +77,8 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
 import { useForm } from '~/composables/useForm'
-import { FIELD_CONFIG_EDITORS } from '~/field-types/registry'
+import { FIELD_CONFIG_CONTROLS, FIELD_CONFIG_EDITORS } from '~/field-types/registry'
+import type { IFieldConfigContext } from '~/field-types/types'
 import { toFieldOptionsInput } from '#shared/field-types/options'
 import { FIELD_TYPES, FIELD_TYPE_LABELS, MULTI_VALUE_BY_TYPE } from '#shared/field-types/registry'
 import { fieldInputSchema, type TFieldInput } from '#shared/validation/field'
@@ -108,6 +121,10 @@ const { form, errors, serverError, isSubmitting, submit } = useForm({
 })
 
 const isMultipleLocked = computed(() => props.field?.options?.multiple === true)
+
+const configControls = computed(() => FIELD_CONFIG_CONTROLS[form.type])
+
+const configContext = computed<IFieldConfigContext>(() => ({ form, field: props.field }))
 
 const configEditor = computed(() => FIELD_CONFIG_EDITORS[form.type])
 

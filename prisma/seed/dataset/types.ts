@@ -1,9 +1,14 @@
 import type { TBadgeColor } from '#shared/types/color'
-import type { TFieldType } from '#shared/types/field'
+import type { IFieldOptions, TFieldType } from '#shared/types/field'
 
 export type TSeedValue = string | number | boolean | null | string[]
 
-export interface ISeedField {
+type TSeedDisplayOptions = Pick<
+  IFieldOptions,
+  'multiline' | 'numberFormat' | 'currency' | 'datePrecision' | 'canBeUnset'
+>
+
+export interface ISeedField extends TSeedDisplayOptions {
   name: string
   type: TFieldType
   required?: boolean

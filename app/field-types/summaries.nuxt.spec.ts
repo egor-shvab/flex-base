@@ -86,6 +86,27 @@ describe('DATE', () => {
   it('says nothing for an unset range', () => {
     expect(summarise(field, { from: null, to: null })).toBe('')
   })
+
+  it('names a range that starts and ends on one day as that day', () => {
+    expect(summarise(field, { from: '2026-01-05', to: '2026-01-05' })).toBe('on 5 Jan 2026')
+  })
+
+  it('states the bounds as periods under a coarser precision', () => {
+    const billedIn = dateField('billed_in', { options: { datePrecision: 'month' } })
+
+    expect(summarise(billedIn, { from: '2026-01-01', to: '2026-03-31' })).toBe(
+      'between Jan 2026 and Mar 2026',
+    )
+    expect(summarise(billedIn, { from: '2026-03-01', to: '2026-03-31' })).toBe('in Mar 2026')
+  })
+})
+
+describe('NUMBER by format', () => {
+  it('states the bounds in the field’s currency', () => {
+    const price = numberField('price', { options: { numberFormat: 'currency', currency: 'EUR' } })
+
+    expect(summarise(price, { from: 1000, to: null })).toBe('€1,000.00 or more')
+  })
 })
 
 describe('BOOLEAN', () => {

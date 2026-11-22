@@ -54,5 +54,6 @@ export const RELATION_APP_FIELD_TYPE: IAppFieldType<'RELATION'> = {
 
     return `links to ${name ?? 'another table'}`
   },
+  configControls: [],
   configEditor: markRaw(RelationTargetEditor),
 }

@@ -1,5 +1,5 @@
 <template>
-  <span>{{ value }}</span>
+  <span class="text-cell">{{ value }}</span>
 </template>
 
 <script setup lang="ts">

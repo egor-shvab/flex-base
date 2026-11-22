@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import BaseCheckbox from '~/components/ui/BaseCheckbox.vue'
 import BaseInput from '~/components/ui/BaseInput.vue'
+import BaseSegmented from '~/components/ui/BaseSegmented.vue'
+import BaseTextarea from '~/components/ui/BaseTextarea.vue'
 import BaseSelect from '~/components/ui/BaseSelect/BaseSelect.vue'
 import { FIELD_TYPES, MULTI_VALUE_BY_TYPE } from '#shared/field-types/registry'
 import type { TFieldType } from '#shared/types/field'
 import type { TFilterValue } from '#shared/types/filter'
 import RelationFieldSelect from '~/field-types/relation/RelationFieldSelect.vue'
-import { FIELD_INPUTS, inputFor } from '~/field-types/registry'
+import { inputFor } from '~/field-types/registry'
 import { shouldSearch } from '~/utils/select'
 import {
   ALL_TYPE_FIELDS,
@@ -19,7 +21,7 @@ import {
   textField,
 } from '~~/test/fixtures'
 
-describe('FIELD_INPUTS', () => {
+describe('inputFor by type', () => {
   it.each([
     ['TEXT', BaseInput],
     ['NUMBER', BaseInput],
@@ -52,7 +54,7 @@ describe('inputFor', () => {
   it('ignores multiple on a type that cannot hold several', () => {
     const field = asMultiple(textField())
 
-    expect(inputFor(field)).toBe(FIELD_INPUTS.TEXT)
+    expect(inputFor(field)).toBe(inputFor(textField()))
     expect(inputFor(field).props(field).multiple).toBeUndefined()
   })
 
@@ -63,10 +65,75 @@ describe('inputFor', () => {
   it('offers a list control for exactly the types that may hold a list', () => {
     for (const type of FIELD_TYPES) {
       const field = asMultiple(ALL_TYPE_FIELDS[type])
-      const isDifferent = inputFor(field) !== FIELD_INPUTS[type]
+      const isDifferent = inputFor(field) !== inputFor(ALL_TYPE_FIELDS[type])
 
       expect(isDifferent).toBe(MULTI_VALUE_BY_TYPE[type])
     }
+  })
+})
+
+describe('controls picked by the field’s options', () => {
+  it('edits a multi-line TEXT in a textarea, trimmed like the single line', () => {
+    const field = textField('notes', { options: { multiline: true } })
+
+    expect(inputFor(field).component).toBe(BaseTextarea)
+    expect(inputFor(field).props(field).trim).toBe(true)
+  })
+
+  it('hints a NUMBER’s currency or percent next to the bare number', () => {
+    const price = numberField('price', { options: { numberFormat: 'currency', currency: 'EUR' } })
+    const share = numberField('share', { options: { numberFormat: 'percent' } })
+
+    expect(inputFor(price).props(price).hint).toBe('In EUR')
+    expect(inputFor(share).props(share).hint).toBe('In percent: 15 means 15%')
+    expect(inputFor(numberField()).props(numberField()).hint).toBeUndefined()
+  })
+
+  describe('DATE by precision', () => {
+    const monthField = dateField('billed_in', { options: { datePrecision: 'month' } })
+    const yearField = dateField('founded', { options: { datePrecision: 'year' } })
+
+    it('enters a month as a month and a year as a number', () => {
+      expect(inputFor(monthField).props(monthField).type).toBe('month')
+      expect(inputFor(yearField).props(yearField).type).toBe('number')
+    })
+
+    it('shows a stored day as the period it falls in', () => {
+      expect(inputFor(monthField).toControl('2024-03-15')).toBe('2024-03')
+      expect(inputFor(yearField).toControl('2024-03-15')).toBe('2024')
+      expect(inputFor(monthField).toControl(null)).toBe('')
+    })
+
+    it('stores a period as the day it starts on', () => {
+      expect(inputFor(monthField).fromControl('2024-03')).toBe('2024-03-01')
+      expect(inputFor(yearField).fromControl('2024')).toBe('2024-01-01')
+      expect(inputFor(yearField).fromControl('')).toBeNull()
+    })
+
+    it('keeps what names no period, so the schema reports it', () => {
+      expect(inputFor(monthField).fromControl('2024-3')).toBe('2024-3')
+      expect(inputFor(yearField).fromControl('24')).toBe('24')
+    })
+  })
+
+  describe('BOOLEAN that can be unset', () => {
+    const field = booleanField('signed', { options: { canBeUnset: true } })
+    const { toControl, fromControl } = inputFor(field)
+
+    it('answers Yes, No or Not set on a segmented control', () => {
+      expect(inputFor(field).component).toBe(BaseSegmented)
+      expect(inputFor(field).props(field).options).toEqual([
+        { value: 'true', label: 'Yes' },
+        { value: 'false', label: 'No' },
+        { value: '', label: 'Not set' },
+      ])
+    })
+
+    it('round-trips each of the three answers', () => {
+      for (const value of [true, false, null] as const) {
+        expect(fromControl(toControl(value))).toBe(value)
+      }
+    })
   })
 })
 

@@ -71,6 +71,10 @@
         <BaseInput id="input-date" v-model="text.date" type="date" label="Signed on" />
         <template #readout>{{ JSON.stringify(text.date) }}</template>
       </UiTestSpecimen>
+      <UiTestSpecimen label="type · month">
+        <BaseInput id="input-month" v-model="text.month" type="month" label="Billing month" />
+        <template #readout>{{ JSON.stringify(text.month) }}</template>
+      </UiTestSpecimen>
       <UiTestSpecimen label="no visible label (aria-label)">
         <BaseInput
           id="input-aria"
@@ -89,6 +93,45 @@
       <UiTestSpecimen label="trim">
         <BaseInput id="input-trim" v-model="text.trimmed" label="Trimmed" trim />
         <template #readout>model: {{ JSON.stringify(text.trimmed) }}</template>
+      </UiTestSpecimen>
+    </UiTestSection>
+
+    <UiTestSection title="Text area" component="BaseTextarea">
+      <UiTestSpecimen label="label + placeholder">
+        <BaseTextarea
+          id="textarea-empty"
+          v-model="longText.empty"
+          label="Notes"
+          placeholder="Anything worth remembering"
+        />
+      </UiTestSpecimen>
+      <UiTestSpecimen label="filled · several lines">
+        <BaseTextarea id="textarea-filled" v-model="longText.filled" label="Notes" />
+        <template #readout>{{ JSON.stringify(longText.filled) }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="hint">
+        <BaseTextarea
+          id="textarea-hint"
+          v-model="longText.hint"
+          label="Notes"
+          hint="Line breaks are kept."
+        />
+      </UiTestSpecimen>
+      <UiTestSpecimen label="error (replaces the hint)">
+        <BaseTextarea
+          id="textarea-error"
+          v-model="longText.error"
+          label="Notes"
+          hint="Line breaks are kept."
+          error="Must be at most 10000 characters"
+        />
+      </UiTestSpecimen>
+      <UiTestSpecimen label="rows · 2">
+        <BaseTextarea id="textarea-rows" v-model="longText.rows" label="Summary" :rows="2" />
+      </UiTestSpecimen>
+      <UiTestSpecimen label="trim">
+        <BaseTextarea id="textarea-trim" v-model="longText.trimmed" label="Trimmed" trim />
+        <template #readout>model: {{ JSON.stringify(longText.trimmed) }}</template>
       </UiTestSpecimen>
     </UiTestSection>
 
@@ -171,6 +214,10 @@
         <BaseRange id="range-date" v-model="ranges.date" type="date" label="Signed on" />
         <template #readout>{{ JSON.stringify(ranges.date) }}</template>
       </UiTestSpecimen>
+      <UiTestSpecimen label="month">
+        <BaseRange id="range-month" v-model="ranges.month" type="month" label="Billing month" />
+        <template #readout>{{ JSON.stringify(ranges.month) }}</template>
+      </UiTestSpecimen>
       <UiTestSpecimen label="no label">
         <BaseRange id="range-unlabelled" v-model="ranges.unlabelled" type="number" />
         <template #readout>{{ JSON.stringify(ranges.unlabelled) }}</template>
@@ -213,6 +260,16 @@
           :options="TWO_OPTIONS"
         />
         <template #readout>{{ JSON.stringify(segments.none) }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="error">
+        <BaseSegmented
+          id="segmented-error"
+          v-model="segments.error"
+          label="Signed"
+          :options="UNSET_OPTIONS"
+          error="Signed is required"
+        />
+        <template #readout>{{ JSON.stringify(segments.error) }}</template>
       </UiTestSpecimen>
       <UiTestSpecimen label="links · current page chosen">
         <BaseSegmented
@@ -290,9 +347,20 @@ const text = reactive({
   password: 'hunter2',
   number: '1250.50',
   date: '2026-09-30',
+  month: '2026-09',
   aria: '',
   long: 'Renewal pending legal review; the customer asked for a revised quote covering three additional regions and a longer support window.',
   debounced: '',
+  trimmed: '',
+})
+
+const longText = reactive({
+  empty: '',
+  filled:
+    'Renewal pending legal review.\nThe customer asked for a revised quote covering three regions.',
+  hint: '',
+  error: '',
+  rows: '',
   trimmed: '',
 })
 
@@ -311,11 +379,13 @@ const ranges = reactive<{
   numberEmpty: INumberRange
   numberFilled: INumberRange
   date: IDateRange
+  month: IDateRange
   unlabelled: INumberRange
 }>({
   numberEmpty: { from: null, to: null },
   numberFilled: { from: 100, to: 2500.5 },
   date: { from: '2026-01-01', to: null },
+  month: { from: '2026-01', to: '2026-03' },
   unlabelled: { from: null, to: 10 },
 })
 
@@ -336,7 +406,13 @@ const FIVE_OPTIONS: ISelectOption[] = [
   { value: '5', label: 'P5' },
 ]
 
-const segments = reactive({ two: 'all', three: 'desc', five: '3', none: 'missing' })
+const UNSET_OPTIONS: ISelectOption[] = [
+  { value: 'true', label: 'Yes' },
+  { value: 'false', label: 'No' },
+  { value: '', label: 'Not set' },
+]
+
+const segments = reactive({ two: 'all', three: 'desc', five: '3', none: 'missing', error: '' })
 
 const retryCount = ref(0)
 
