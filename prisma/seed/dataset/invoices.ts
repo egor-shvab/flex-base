@@ -29,7 +29,7 @@ const FIELDS: ISeedField[] = [
   { name: 'Issued on', type: 'DATE', indexed: true },
   { name: 'Paid on', type: 'DATE' },
   { name: 'Paid', type: 'BOOLEAN' },
-  { name: 'Notes', type: 'TEXT' },
+  { name: 'Notes', type: 'TEXT', multiline: true },
 ]
 
 const ISSUE_WINDOW_START = Date.UTC(2025, 8, 1)

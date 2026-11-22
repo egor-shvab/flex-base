@@ -292,6 +292,47 @@ test.describe('a file', () => {
   })
 })
 
+test.describe('an image', () => {
+  test('is shown as a thumbnail once uploaded, and refuses what is not an image', async ({
+    page,
+    seedTable,
+  }) => {
+    const table = await seedTable('Deals', [
+      { key: 'company', type: 'TEXT', name: 'Company' },
+      { key: 'photo', type: 'IMAGE', name: 'Photo' },
+    ])
+    const PNG = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+      'base64',
+    )
+
+    await page.goto(table.url)
+    await page.getByRole('button', { name: 'Add record' }).first().click()
+    await page.getByLabel('Company').fill('Acme')
+    const fileInput = page.getByRole('dialog').locator('input[type="file"]')
+
+    await fileInput.setInputFiles({
+      name: 'logo.svg',
+      mimeType: 'image/svg+xml',
+      buffer: Buffer.from('<svg/>'),
+    })
+    await expect(page.getByText('logo.svg: Upload a PNG, JPEG, GIF or WebP image')).toBeVisible()
+
+    await fileInput.setInputFiles({ name: 'dot.png', mimeType: 'image/png', buffer: PNG })
+    await expect(page.getByRole('button', { name: 'Remove dot.png' })).toBeVisible()
+    await page.getByRole('button', { name: 'Create record' }).click()
+
+    const thumbnail = page
+      .getByRole('row')
+      .filter({ hasText: 'Acme' })
+      .getByRole('img', { name: 'dot.png' })
+    await expect(thumbnail).toBeVisible()
+    await expect
+      .poll(() => thumbnail.evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBe(1)
+  })
+})
+
 test.describe('a required field', () => {
   test('blocks the form until it is filled, naming the field', async ({ page, seedTable }) => {
     const table = await seedTable('Deals', [

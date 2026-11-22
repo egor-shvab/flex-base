@@ -630,6 +630,18 @@ _(unit)_ logic a component spec pins. Four clauses are approximated rather than 
 - **Relation search:** one character searches; `%` is literal; a bare number finds `#42`; fast
   typing then clearing ends on the seed; offline shows "Could not load options." with a Retry
   reachable by Tab, Shift+Tab, Enter, and Tab past it to the next control.
+- **Field types and options:** a record filled through every type's own control — an email,
+  phone and URL as links, a URL only http(s); a rating by its stars and the keyboard; a duration
+  typed `90` reading `1h 30m`; a date and time and a time as typed; a barcode drawn in the dialog;
+  a display option shown its way (currency, percent, month, three-state, multi-line). A field is
+  created with each kind of option — a rating's highest score, an author's source, a barcode's
+  format, a date's precision — and its row names it; an author offers no Required.
+- **People:** a member picked by name from the workspace; an author filled in on save; both
+  filter and sort by the member's name _(integration)_; an outsider refused, a departed member kept
+  _(integration)_.
+- **Files:** a file uploaded in the form, attached on save and downloaded from its row as an
+  attachment; an image shown as a thumbnail, an SVG refused; another table's, a hidden field's or
+  an unreadable record's file is a 404, and the reaper removes what nothing holds _(integration)_.
 - **Colours:** a choice's hue in trigger, options and cell.
 - **Table settings:** rows state type, configuration and key; icon actions named after the field;
   rename moves heading and sidebar together; delete lands on the dashboard; a targeted table refuses
@@ -637,8 +649,9 @@ _(unit)_ logic a component spec pins. Four clauses are approximated rather than 
 - **Sign-out:** logging out on one device signs the user out on another.
 - **Server guards:** a page and a successful API response carry the framing, `nosniff` and referrer
   headers; an error keeps Nitro's stricter `DENY`; an oversized body is a 413.
-- **Accessibility:** no serious/critical axe violation on dashboard, table settings, records, record
-  form, filter drawer, the workspace switcher, every workspace settings section and its dialogs, a
+- **Accessibility:** no serious/critical axe violation on dashboard, table settings, records (with
+  a field of every new kind), record form, a record's detail, the field form for a number and for a
+  rating, filter drawer, the workspace switcher, every workspace settings section and its dialogs, a
   role with a table opened and changed, a new role,
   incoming invitations, and at 375px; nothing below 24×24, with the chip remove asserted at exactly 24.
 - **Mobile shell (375×812):** sidebar `visibility: hidden` until opened; `aria-expanded` tracks;

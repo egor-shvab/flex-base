@@ -38,11 +38,11 @@ const FIELDS: ISeedField[] = [
       { value: 'SEO', color: 'yellow' },
     ],
   },
-  { name: 'Budget', type: 'NUMBER', indexed: true },
+  { name: 'Budget', type: 'NUMBER', indexed: true, numberFormat: 'currency', currency: 'EUR' },
   { name: 'Start date', type: 'DATE', indexed: true },
   { name: 'Due date', type: 'DATE' },
   { name: 'Billable', type: 'BOOLEAN' },
-  { name: 'Brief', type: 'TEXT' },
+  { name: 'Brief', type: 'TEXT', multiline: true },
 ]
 
 // prettier-ignore

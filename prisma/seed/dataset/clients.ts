@@ -43,7 +43,13 @@ const FIELDS: ISeedField[] = [
   { name: 'Website', type: 'URL' },
   { name: 'Client since', type: 'DATE', indexed: true },
   { name: 'Active', type: 'BOOLEAN' },
-  { name: 'Annual budget', type: 'NUMBER', indexed: true },
+  {
+    name: 'Annual budget',
+    type: 'NUMBER',
+    indexed: true,
+    numberFormat: 'currency',
+    currency: 'EUR',
+  },
   {
     name: 'Tags',
     type: 'SELECT',

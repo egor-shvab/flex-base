@@ -515,9 +515,18 @@ must never import `MultiValueCell`.**
 A cell carries markup and scoped styles, so it is a component; an input or filter names a `Base*`
 control plus adapters, so it is a row; a config summary is a function returning a string, with its
 context supplied by the caller — a registry entry reading a store itself would use Pinia's
-module-global instance, a cross-request hazard under SSR. `RelationFieldSelect` is the one exception
-(its candidates come from another table), and a type's `configEditor` the other (its part of the
-field form has markup and state of its own).
+module-global instance, a cross-request hazard under SSR. A control that talks to the server is
+the exception — `RelationFieldSelect` and `MemberFieldSelect` (their candidates come from the
+server), `FileFieldInput` (it uploads) — and so is a type's `configEditor` (its part of the field
+form has markup and state of its own).
+
+### Authorship is a field type, and the barcode encoder loads on demand
+
+Who created or last saved a record is an AUTHOR field a table adds when it wants one — a computed
+type (`computed`), never stored in `data` — rather than fixed `Created by` / `Updated by` columns
+every table carries. `bwip-js` is imported only by the barcode cell, in the browser, when a detail
+opens: it is the largest dependency, and nothing else needs it. Rejected: drawing barcodes on the
+server — an SVG per row for a value most pages never show.
 
 ### A type's options live in its module, and the body stays flat
 

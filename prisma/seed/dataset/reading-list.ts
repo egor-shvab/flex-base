@@ -30,7 +30,7 @@ const FIELDS: ISeedField[] = [
     ],
   },
   { name: 'Owned', type: 'BOOLEAN' },
-  { name: 'Notes', type: 'TEXT' },
+  { name: 'Notes', type: 'TEXT', multiline: true },
 ]
 
 // prettier-ignore
