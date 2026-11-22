@@ -5,6 +5,7 @@ import BaseSegmented from '~/components/ui/BaseSegmented.vue'
 import BaseSelect from '~/components/ui/BaseSelect/BaseSelect.vue'
 import { FIELD_TYPES } from '#shared/field-types/registry'
 import type { TFieldType } from '#shared/types/field'
+import MemberFieldSelect from '~/field-types/member/MemberFieldSelect.vue'
 import RelationFieldSelect from '~/field-types/relation/RelationFieldSelect.vue'
 import { FIELD_FILTERS, filterFor } from '~/field-types/registry'
 import { QUERY_DEBOUNCE_MS } from '~/composables/useDebouncedModel'
@@ -38,6 +39,8 @@ describe('FIELD_FILTERS', () => {
     ['TIME', BaseRange],
     ['SELECT', BaseSelect],
     ['RELATION', RelationFieldSelect],
+    ['MEMBER', MemberFieldSelect],
+    ['AUTHOR', MemberFieldSelect],
   ] as const)('filters a %s with the right control', (type, component) => {
     expect(filterFor(ALL_TYPE_FIELDS[type as TFieldType]).component).toBe(component)
   })

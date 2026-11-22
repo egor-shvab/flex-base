@@ -36,6 +36,7 @@ export const TEXT_FIELD_TYPE: IFieldTypeModule<
   canBeMultiValue: false,
   canLabelRecords: true,
   reference: null,
+  computed: null,
   filter: TEXT_FILTER_VALUE,
   value: {
     base: (field) => buildTextSchema(isMultiline(field) ? TEXT_LONG_MAX_LENGTH : TEXT_MAX_LENGTH),

@@ -11,6 +11,7 @@ import { toUserRef, userRefSelect } from '#server/db/users'
  */
 export interface IRecordActor {
   userId: string
+  workspaceId: string
   access: ITableAccess
   targetScopes: ReadonlyMap<string, TRecordScope>
 }
@@ -42,6 +43,7 @@ export const recordSelect = {
   id: true,
   number: true,
   createdById: true,
+  updatedById: true,
   data: true,
   createdAt: true,
   updatedAt: true,
@@ -75,6 +77,7 @@ export function toSharedRecord(record: TRecordRow, fields: readonly IField[]): I
     id: record.id,
     number: record.number,
     createdById: record.createdById,
+    updatedById: record.updatedById,
     data: toVisibleData(record.data, fields),
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),

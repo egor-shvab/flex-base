@@ -1,5 +1,6 @@
 import type { Component } from 'vue'
 import type { TFieldOptionKey } from '#shared/field-types/options'
+import type { IUserRef } from '#shared/types/auth'
 import type { IField, TFieldType } from '#shared/types/field'
 import type { IFilterValueByType, TFilterValue } from '#shared/types/filter'
 import type { ILinkedRecord, TRecordSingleValue, TRecordValue } from '#shared/types/record'
@@ -38,6 +39,7 @@ export interface IMultiValueCellProps {
 export interface IFilterSummaryContext {
   findLinkedRecordByNumber: (fieldId: string, number: number) => ILinkedRecord | undefined
   findLinkedRecord: (fieldId: string, recordId: string) => ILinkedRecord | undefined
+  findUser: (userId: string) => IUserRef | undefined
 }
 
 /**

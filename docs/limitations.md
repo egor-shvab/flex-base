@@ -170,6 +170,12 @@ Every value fits a QR code; one format's value can fail another's check, so any 
 refused (400) and the form offers only the stored format and QR. _Reopen if the switch is asked
 for; it needs a check of the stored values first._
 
+### A member picker offers only current members
+
+A member who left stays on the records that name them and keeps their name there, but cannot be
+chosen again — nor filtered for in an author field, whose filter is the same picker. _Reopen if
+former members must be findable; it needs a lookup of every user the table's records name._
+
 ### Sorting a text orders by its first 255 characters
 
 The sort index is a B-tree over that prefix, the most a B-tree row holds; two texts alike for that

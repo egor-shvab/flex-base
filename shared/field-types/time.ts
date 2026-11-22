@@ -6,6 +6,7 @@ export const TIME_FIELD_TYPE: IFieldTypeModule<'TIME'> = {
   canBeMultiValue: false,
   canLabelRecords: true,
   reference: null,
+  computed: null,
   filter: { shape: 'range', empty: { from: null, to: null } },
   value: {
     base: () => z.iso.time({ precision: -1, error: 'Enter a time' }),

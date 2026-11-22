@@ -1,7 +1,7 @@
 import type { z } from 'zod'
 import type { IField, IFieldOptions, TFieldType } from '#shared/types/field'
 import type { IFilterValueByType, IFilterValueRules } from '#shared/types/filter'
-import type { TRecordSingleValue } from '#shared/types/record'
+import type { IRecord, TRecordSingleValue } from '#shared/types/record'
 
 export interface IValueSchemaRules {
   base: (field: IField) => z.ZodType<TRecordSingleValue>
@@ -30,6 +30,13 @@ export interface IFieldOptionRules<TInput extends z.ZodRawShape, TStored extends
 
 export type TFieldOptionShape = Record<never, never>
 
+export type TFieldReference = 'record' | 'user' | null
+
+/** The record columns a computed value may come from. */
+export type TComputedSource = Pick<IRecord, 'createdById' | 'updatedById'>
+
+export type TComputedValue = (record: TComputedSource, field: IField) => TRecordSingleValue
+
 export interface IFieldTypeModule<
   K extends TFieldType,
   TInput extends z.ZodRawShape = TFieldOptionShape,
@@ -40,7 +47,12 @@ export interface IFieldTypeModule<
   /** Whether a relation may show this field for each linked record — the type alone decides. */
   canLabelRecords: boolean
   /** What a stored value points at, in place of the value itself. */
-  reference: 'record' | null
+  reference: TFieldReference
+  /**
+   * Where a computed type reads its value — a column of the record, never `data` — or `null` for
+   * a type stored under its key. A computed field is never written, so never required or edited.
+   */
+  computed: TComputedValue | null
   filter: IFilterValueRules<IFilterValueByType[K]>
   value: IValueSchemaRules
   options: IFieldOptionRules<TInput, TStored> | null

@@ -11,6 +11,7 @@ import type { ILinkedRecord, IRecordOption, TRecordData } from '#shared/types/re
 import { parseAddressNumber } from '#shared/utils/address'
 import { isListFilterValue } from '#shared/utils/filter'
 import { buildRecordLabel } from '#shared/utils/record-label'
+import { toReferenceIds } from '#shared/utils/reference-ids'
 
 export interface IRelationTarget {
   field: IField
@@ -56,13 +57,7 @@ function buildRelationTargets(
     const targetTableId = isRecordReference(field) ? field.options?.targetTableId : undefined
     if (targetTableId === undefined) continue
 
-    const ids = new Set<string>()
-    for (const data of rows) {
-      const stored = data[field.key]
-      for (const id of Array.isArray(stored) ? stored : [stored]) {
-        if (typeof id === 'string' && id !== '') ids.add(id)
-      }
-    }
+    const ids = new Set(rows.flatMap((data) => toReferenceIds(data[field.key])))
 
     if (ids.size > 0) targets.push({ field, targetTableId, ids })
   }

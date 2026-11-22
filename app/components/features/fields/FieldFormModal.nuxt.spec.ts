@@ -11,6 +11,7 @@ import FieldFormModal from '~/components/features/fields/FieldFormModal.vue'
 import { useTablesStore } from '~/stores/tables'
 import {
   asMultiple,
+  authorField,
   booleanField,
   numberField,
   ratingField,
@@ -248,6 +249,13 @@ describe('FieldFormModal', () => {
       await vi.waitFor(() => expect(submitHandler).toHaveBeenCalled())
 
       expect(submitHandler).toHaveBeenCalledWith(expect.objectContaining({ ratingMax: 9 }))
+    })
+
+    it('offers no Required for a field that fills itself in', async () => {
+      await mountForm({ mode: 'edit', field: authorField() })
+
+      expect(labelled('Required')).toBeUndefined()
+      expect(text()).toContain('Shows')
     })
 
     it('submits the option with the rest of the form', async () => {

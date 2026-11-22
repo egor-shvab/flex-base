@@ -555,19 +555,32 @@ nosniff`, `Content-Disposition: attachment` для FILE (имя по RFC 5987), 
 
 ### Фаза 6. Пользователи: MEMBER, AUTHOR
 
-- [ ] 6.1 `updatedById` в `recordSelect`, `listPageRows`, `IRecord`.
-- [ ] 6.2 `referencedUsers` в `IRecordPage` / `IRecordDetail`; резолв в `MemberService` одним запросом
+- [x] 6.1 `updatedById` в `recordSelect`, `listPageRows`, `IRecord`.
+- [x] 6.2 `referencedUsers` в `IRecordPage` / `IRecordDetail`; резолв в `MemberService` одним запросом
       (значения, авторские колонки, фильтры); спека проверяет количество запросов.
-- [ ] 6.3 Маршрут `…/fields/:fieldId/members` + схема `q` + `app/api/` + тип ответа в
+- [x] 6.3 Маршрут `…/fields/:fieldId/members` + схема `q` + `app/api/` + тип ответа в
       `shared/types/api.ts`; спеки доступа (чужое/скрытое поле → 404).
-- [ ] 6.4 `MemberService.assertMemberReferences` в `createRecord` / `updateRecord`; integration:
+- [x] 6.4 `MemberService.assertMemberReferences` в `createRecord` / `updateRecord`; integration:
       не-участник → 400, ушедший участник в сохранённой записи остаётся.
-- [ ] 6.5 Клиент: `referencedUsers` в сторах, `MemberFieldSelect`, `MemberFieldCell`.
-- [ ] 6.6 MEMBER по шаблону (SQL `sortJoin` по имени — integration-тест сортировки).
-- [ ] 6.7 Вычисляемые поля: флаг `isComputed` (2.C) в `buildRecordSchema`, `editableFields`, `RecordForm`,
+- [x] 6.5 Клиент: `referencedUsers` в сторах, `MemberFieldSelect`, `MemberFieldCell`.
+- [x] 6.6 MEMBER по шаблону (SQL `sortJoin` по имени — integration-тест сортировки).
+- [x] 6.7 Вычисляемые поля: флаг `isComputed` (2.C) в `buildRecordSchema`, `editableFields`, `RecordForm`,
       `FieldFormModal` (нет Required), редакторе ролей (только Hidden/Read); слот
       `readComputedValue`.
-- [ ] 6.8 `expr(field)` (2.D, бывший 0.8); AUTHOR по шаблону; integration: фильтр и сортировка по автору, OWN-scope не обходится.
+- [x] 6.8 `expr(field)` (2.D, бывший 0.8); AUTHOR по шаблону; integration: фильтр и сортировка по автору, OWN-scope не обходится.
+
+Отступления фазы 6 от 2.C–2.E и 4.5:
+
+- Вместо флага `isComputed` — слот `computed: (record, field) => value | null`: где лежит значение.
+  `isComputedField` и `readFieldValue` (shared) — единственные читатели; их зовут и сервер (резолв
+  имён), и `readCellValue`. Отдельного слота `readComputedValue` в app-слое нет.
+- У AUTHOR `reference: 'user'`, как у MEMBER: резолв имён, маршрут выбора и фильтр — общие.
+- `editableFields` (сервер) исключает вычисляемые поля; `resolveFieldAccess` не тронут — алгебра
+  ролей прежняя, редактор ролей лишь не предлагает «Editable» и показывает его как «Read only».
+- Фильтр с id не участника не резолвит имя (иначе по id читалось бы имя любого аккаунта).
+- `relationOptionsQuerySchema` переименован в `optionSearchQuerySchema` (общий для двух пикеров);
+  кэш вариантов вынесен в `useFieldOptionCache`, запросы — в `useFieldOptionsApi`.
+- `IRecordActor` получил `workspaceId`.
 
 ### Фаза 7. Файлы: FILE, IMAGE
 

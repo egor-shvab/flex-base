@@ -33,6 +33,7 @@ export const NUMBER_FIELD_TYPE: IFieldTypeModule<
   canBeMultiValue: false,
   canLabelRecords: true,
   reference: null,
+  computed: null,
   filter: { shape: 'range', empty: { from: null, to: null } },
   value: {
     base: () => z.number('Enter a number').finite('Enter a number'),

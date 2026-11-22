@@ -380,8 +380,9 @@ replaces the keyboard walk.
 
 - **`prisma/schema.prisma`** — the `FieldType` member (+ migration)
 - **`shared/field-types/<type>.ts`** — `IFieldTypeModule`: `label`, `canBeMultiValue`,
-  `canLabelRecords`, `reference`, `filter` (shape + empty), `value` (`base`, `listBase`, `blank`,
-  `fromQuery`), `options` (`input` · `stored` · `refine` · `toStored` · `findChangeError`) or `null`
+  `canLabelRecords`, `reference`, `computed`, `filter` (shape + empty), `value` (`base`, `listBase`,
+  `blank`, `fromQuery`), `options` (`input` · `stored` · `refine` · `toStored` · `findChangeError`)
+  or `null`
 - **`server/db/field-types/<type>.ts`** — `IFieldSqlModule`: `sql` (`expr` · `filter` ·
   `searchPredicate` or `null` · `sortExpr` only if it orders differently · `sortJoin` only for a
   value in another row · **`filterIndex` and `sortIndex`**) and `multi`

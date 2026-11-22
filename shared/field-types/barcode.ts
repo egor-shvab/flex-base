@@ -60,6 +60,7 @@ export const BARCODE_FIELD_TYPE: IFieldTypeModule<
   canBeMultiValue: false,
   canLabelRecords: true,
   reference: null,
+  computed: null,
   filter: TEXT_FILTER_VALUE,
   value: {
     base: (field) => VALUE_SCHEMA_BY_FORMAT[readBarcodeFormat(field)](),

@@ -58,7 +58,7 @@ function toIndexExpression(field: IField, purpose: TIndexPurpose): string {
 
   const rules = sqlFor(field)
   const projected =
-    purpose !== 'filter' && rules.sortExpr ? rules.sortExpr(field) : rules.expr(field.key)
+    purpose !== 'filter' && rules.sortExpr ? rules.sortExpr(field) : rules.expr(field)
 
   return projected.text.replace(/\$\d+::text/g, `'${field.key}'::text`)
 }

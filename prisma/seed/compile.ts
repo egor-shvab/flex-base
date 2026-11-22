@@ -1,5 +1,6 @@
+import { isComputedField } from '#shared/field-types/computed'
 import { toStoredFieldOptions } from '#shared/field-types/options'
-import { isRecordReference } from '#shared/field-types/reference'
+import { isRecordReference, isUserReference } from '#shared/field-types/reference'
 import { buildFieldKey } from '#server/utils/field-key'
 import { fieldInputSchema } from '#shared/validation/field'
 import { buildRecordSchema } from '#shared/validation/record'
@@ -60,7 +61,14 @@ function resolveValue(
   value: TSeedValue,
   recordIdByRef: Map<string, string>,
 ): TRecordValue {
-  if (!isRecordReference(field) || value === null) return value
+  if (value === null) return value
+
+  // A member is named `user:<email>`, the same seed a demo account's id is derived from
+  if (isUserReference(field)) {
+    const toUserId = (ref: TSeedValue) => idFor(String(ref))
+    return Array.isArray(value) ? value.map(toUserId) : toUserId(value)
+  }
+  if (!isRecordReference(field)) return value
 
   const resolve = (ref: TSeedValue) =>
     requirePresent(
@@ -107,6 +115,7 @@ export function compileDataset(tables: ISeedTable[]): ICompiledTable[] {
         datePrecision: seed.datePrecision,
         canBeUnset: seed.canBeUnset,
         barcodeFormat: seed.barcodeFormat,
+        authorSource: seed.authorSource,
         choices: seed.choices ?? [],
         targetTableId: targetTableId ?? '',
         labelFieldKey: labelFieldKey ?? '',
@@ -129,14 +138,17 @@ export function compileDataset(tables: ISeedTable[]): ICompiledTable[] {
     const schema = buildRecordSchema(fields)
 
     const records = table.records.map((record, recordIndex): ICompiledRecord => {
+      // A computed field holds nothing: its value is the record's own column
       const data = Object.fromEntries(
-        fields.map((field, fieldIndex) => {
+        fields.flatMap((field, fieldIndex) => {
+          if (isComputedField(field)) return []
+
           const name = requirePresent(
             table.fields[fieldIndex]?.name,
             `${table.name}: field ${fieldIndex} has no declaration`,
           )
 
-          return [field.key, resolveValue(field, record.values[name] ?? null, recordIdByRef)]
+          return [[field.key, resolveValue(field, record.values[name] ?? null, recordIdByRef)]]
         }),
       )
 

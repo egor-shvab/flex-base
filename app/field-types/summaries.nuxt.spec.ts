@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { IUserRef } from '#shared/types/auth'
 import type { IField } from '#shared/types/field'
 import type { TFilterValue } from '#shared/types/filter'
 import type { ILinkedRecord } from '#shared/types/record'
@@ -6,6 +7,7 @@ import { FILTER_SUMMARIES, summaryFor } from '~/field-types/registry'
 import type { IFilterSummaryContext } from '~/field-types/types'
 import {
   asMultiple,
+  authorField,
   barcodeField,
   booleanField,
   dateField,
@@ -13,6 +15,7 @@ import {
   durationField,
   emailField,
   jsonField,
+  memberField,
   numberField,
   phoneField,
   ratingField,
@@ -29,11 +32,14 @@ const REFS: Record<number, ILinkedRecord> = {
   11: { number: 11, label: null },
 }
 
+const USERS: Record<string, IUserRef> = { usr_anna: { id: 'usr_anna', name: 'Anna Petrova' } }
+
 const BY_ID: Record<string, ILinkedRecord> = { rec_ada: REFS[7] as ILinkedRecord }
 
 const ctx: IFilterSummaryContext = {
   findLinkedRecordByNumber: (_fieldId, number) => REFS[number],
   findLinkedRecord: (_fieldId, recordId) => BY_ID[recordId],
+  findUser: (userId) => USERS[userId],
 }
 
 function summarise(field: IField, value: TFilterValue): string {
@@ -71,6 +77,19 @@ describe('DATETIME and TIME', () => {
     )
     expect(summarise(timeField(), { from: '09:00', to: '17:30' })).toBe('between 09:00 and 17:30')
     expect(summarise(timeField(), { from: null, to: '12:00' })).toBe('until 12:00')
+  })
+})
+
+describe('MEMBER and AUTHOR', () => {
+  it('name the member a filter is set to', () => {
+    expect(summarise(memberField(), 'usr_anna')).toBe('is Anna Petrova')
+    expect(summarise(authorField(), 'usr_anna')).toBe('is Anna Petrova')
+  })
+
+  it('list several for a multi-value member field, unknown ones as such', () => {
+    expect(summarise(asMultiple(memberField()), ['usr_anna', 'usr_gone'])).toBe(
+      'is any of Anna Petrova, Unknown user',
+    )
   })
 })
 

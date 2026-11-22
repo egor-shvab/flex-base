@@ -5,3 +5,8 @@ import type { IField } from '#shared/types/field'
 export function isRecordReference(field: Pick<IField, 'type'>): boolean {
   return REFERENCE_BY_TYPE[field.type] === 'record'
 }
+
+/** Whether the field shows users by their id — stored, or read from the record. */
+export function isUserReference(field: Pick<IField, 'type'>): boolean {
+  return REFERENCE_BY_TYPE[field.type] === 'user'
+}

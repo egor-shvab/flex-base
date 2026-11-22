@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isComputedField } from '#shared/field-types/computed'
 import { refineFieldOptions } from '#shared/field-types/options'
 import {
   FIELD_OPTION_INPUT_SHAPE,
@@ -23,6 +24,14 @@ export const fieldInputSchema = z
         code: 'custom',
         path: ['multiple'],
         message: 'This field type holds a single value',
+      })
+    }
+
+    if (value.required && isComputedField(value)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['required'],
+        message: 'This field type fills itself in',
       })
     }
 

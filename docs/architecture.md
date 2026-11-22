@@ -94,7 +94,16 @@ reads the whole form and emits `update` with only its own keys. An option that c
 entered picks the control: `input` and `filter` may be a function of the field
 (`TFieldControlChoice`), resolved by `inputFor`/`filterFor` after the multi override, and `blank` is
 always one. `canLabelRecords` and `reference` are the
-module flags read instead of a type check (`canLabelRecords()`, `isRecordReference()`).
+module flags read instead of a type check (`canLabelRecords()`, `isRecordReference()`,
+`isUserReference()`).
+
+**A computed type** (AUTHOR) declares `computed` — where its value comes from, a record column —
+and stores nothing in `data`. `isComputedField` is its only reader of record: `buildRecordSchema`
+leaves it out (a value sent for it is dropped), `fieldInputSchema` refuses it `required`, the
+server's `editableFields` never includes it, and the role editor offers it Hidden or Read only.
+`readFieldValue(record, field)` is the one way to read a field's value, stored or computed — the
+cell resolver and the user lookup both call it — and its SQL `expr` takes the field, not the key,
+for the same reason.
 
 **Cells** — `cellComponent` and `readCellValue` live in **`cell-resolver.ts`**, consulting
 `RECORD_COLUMNS` first (§5) and falling through to `FIELD_CELLS`. A multi-value field always gets
@@ -210,6 +219,16 @@ offers only those and `requireFieldTarget` refuses the rest. Cardinality is one-
 a target they may not read hides the field; a hidden label field, or a target read only in part,
 drops `labelFieldKey` from the field they are handed, so labels, the label sort join and the
 picker's search all fall back to record numbers without knowing why.
+
+**A user reference** (MEMBER, AUTHOR) is the same arrangement for users, in `MemberService`:
+`resolveReferencedUsers` returns `referencedUsers` beside `linkedRecords` — every id a visible field
+shows on the page, plus a filter's ids **only where they are current members** (a typed id must not
+read back an outsider's name) — in one query, `id` and `name` alone. `assertMemberReferences`
+refuses a member named anew who does not belong to the workspace (400); one already stored stays
+after they leave. `GET …/fields/:fieldId/members` is the picker's source — current members by
+name, for a visible field that names users — never the member list, which carries roles and email.
+Client side, `stores/referenced-users.ts` holds the names; both pickers' option caches are
+`useFieldOptionCache`.
 
 Client side, `app/stores/relations.ts` keeps `linkedByFieldNumber` beside `linkedByField`, keyed the
 way a filter addresses. `RelationFieldCell` takes the target table's **number** from the tables

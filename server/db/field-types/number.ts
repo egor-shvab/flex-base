@@ -2,7 +2,7 @@ import { jsonCast, matchesText, notSearchable, withinRange } from '#server/db/fi
 import type { IFieldSqlModule, IFieldSqlRules } from '#server/db/field-types/types'
 
 const NUMBER_SQL: IFieldSqlRules = {
-  expr: (key) => jsonCast(key, 'number'),
+  expr: (field) => jsonCast(field.key, 'number'),
   searchPredicate: matchesText,
   filter: withinRange,
   sortJoin: null,

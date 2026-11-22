@@ -21,6 +21,7 @@ import {
   buildRecordWhere,
   type IRecordOrder,
 } from '#server/db/record-sql'
+import { MemberService } from '#server/services/members'
 import { RelationService } from '#server/services/relations'
 import type { IField } from '#shared/types/field'
 import type {
@@ -62,7 +63,7 @@ function findReadableRecord(
 function listPageRows(where: Prisma.Sql, order: IRecordOrder, query: IRecordQuery) {
   const { page, pageSize } = query
   const offset = (page - 1) * pageSize
-  const columns = Prisma.sql`id, "number", "createdById", data, "createdAt", "updatedAt"`
+  const columns = Prisma.sql`id, "number", "createdById", "updatedById", data, "createdAt", "updatedAt"`
 
   return prisma.$queryRaw<TRecordRow[]>`
     SELECT ${columns} FROM "Record"
@@ -101,16 +102,22 @@ async function listRecords(
   const records = rows.map((row) => toSharedRecord(row, fields))
   const counted = counts[0]?.count ?? 0
 
+  const [linkedRecords, referencedUsers] = await Promise.all([
+    RelationService.resolveLinkedRecords(fields, [
+      ...records.map((record) => record.data),
+      resolvedFilters,
+    ]),
+    MemberService.resolveReferencedUsers(fields, records, filters, actor.workspaceId),
+  ])
+
   return {
     records,
     total: Math.min(counted, RECORD_COUNT_CAP),
     totalCapped: counted > RECORD_COUNT_CAP,
     page,
     pageSize,
-    linkedRecords: await RelationService.resolveLinkedRecords(fields, [
-      ...records.map((record) => record.data),
-      resolvedFilters,
-    ]),
+    linkedRecords,
+    referencedUsers,
   }
 }
 
@@ -134,13 +141,12 @@ async function getRecordDetail(
   }
 
   const record = toRecordWithAuthors(row, fields)
+  const [linkedRecords, referencedUsers] = await Promise.all([
+    RelationService.resolveLinkedRecords(fields, [record.data]),
+    MemberService.resolveReferencedUsers(fields, [record], {}, actor.workspaceId),
+  ])
 
-  return {
-    table,
-    fields,
-    record,
-    linkedRecords: await RelationService.resolveLinkedRecords(fields, [record.data]),
-  }
+  return { table, fields, record, linkedRecords, referencedUsers }
 }
 
 /** `fields` are the caller's visible ones; `data` holds only those they may write. */
@@ -151,6 +157,7 @@ async function createRecord(
   actor: IRecordActor,
 ): Promise<IRecord> {
   await RelationService.assertRelationTargets(fields, data, actor)
+  await MemberService.assertMemberReferences(fields, data, actor.workspaceId)
 
   try {
     const record = await prisma.$transaction(async (tx) => {
@@ -193,13 +200,14 @@ async function updateRecord(
   actor: IRecordActor,
   expectedUpdatedAt?: Date,
 ): Promise<IRecord> {
-  await RelationService.assertRelationTargets(fields, data, actor, async () => {
-    const stored = await prisma.record.findUnique({
-      where: buildRecordAddressWhere(tableId, address),
-      select: { data: true },
-    })
-    return (stored?.data as TRecordData | null | undefined) ?? null
-  })
+  let storedData: Promise<TRecordData | null> | undefined
+  const findStoredData = () =>
+    (storedData ??= prisma.record
+      .findUnique({ where: buildRecordAddressWhere(tableId, address), select: { data: true } })
+      .then((stored) => (stored?.data as TRecordData | null | undefined) ?? null))
+
+  await RelationService.assertRelationTargets(fields, data, actor, findStoredData)
+  await MemberService.assertMemberReferences(fields, data, actor.workspaceId, findStoredData)
 
   let rows: TRecordRow[]
   try {

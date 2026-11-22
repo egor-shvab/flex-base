@@ -11,6 +11,7 @@ export const DATETIME_FIELD_TYPE: IFieldTypeModule<'DATETIME'> = {
   canBeMultiValue: false,
   canLabelRecords: true,
   reference: null,
+  computed: null,
   filter: { shape: 'range', empty: { from: null, to: null } },
   value: {
     base: () =>

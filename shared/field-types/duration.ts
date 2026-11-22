@@ -15,6 +15,7 @@ export const DURATION_FIELD_TYPE: IFieldTypeModule<'DURATION'> = {
   // A label would show the stored seconds
   canLabelRecords: false,
   reference: null,
+  computed: null,
   filter: { shape: 'range', empty: { from: null, to: null } },
   value: {
     base: () =>

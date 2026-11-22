@@ -23,6 +23,8 @@ enum FieldType {
   TIME
   SELECT
   RELATION
+  MEMBER
+  AUTHOR
 }
 
 enum WorkspacePermission {

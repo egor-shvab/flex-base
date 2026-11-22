@@ -15,6 +15,7 @@ import {
   toSharedTable,
   toTableAccess,
 } from '#server/db/tables'
+import { isComputedField } from '#shared/field-types/computed'
 import { isRecordReference } from '#shared/field-types/reference'
 import type { IField } from '#shared/types/field'
 import type { ITable } from '#shared/types/table'
@@ -214,7 +215,9 @@ async function resolveFieldScope(
 
   return {
     fields,
-    editableFields: fields.filter((field) => accessByField.get(field.id) === 'EDIT'),
+    editableFields: fields.filter(
+      (field) => accessByField.get(field.id) === 'EDIT' && !isComputedField(field),
+    ),
     targetScopes,
   }
 }
@@ -258,9 +261,15 @@ export async function requireWorkspaceTableWithFields(
 
 /** The caller as `RecordService` and `RelationService` take them. */
 export function toRecordActor(
-  context: { user: IAuthUser } & ITableScope & Pick<IFieldScope, 'targetScopes'>,
+  context: { user: IAuthUser; membership: IWorkspaceMembership } & ITableScope &
+    Pick<IFieldScope, 'targetScopes'>,
 ): IRecordActor {
-  return { userId: context.user.id, access: context.access, targetScopes: context.targetScopes }
+  return {
+    userId: context.user.id,
+    workspaceId: context.membership.workspace.id,
+    access: context.access,
+    targetScopes: context.targetScopes,
+  }
 }
 
 export async function requireFieldTarget(

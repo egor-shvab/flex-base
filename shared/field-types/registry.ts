@@ -1,3 +1,4 @@
+import { AUTHOR_FIELD_TYPE } from '#shared/field-types/author'
 import { BARCODE_FIELD_TYPE } from '#shared/field-types/barcode'
 import { BOOLEAN_FIELD_TYPE } from '#shared/field-types/boolean'
 import { DATE_FIELD_TYPE } from '#shared/field-types/date'
@@ -5,6 +6,7 @@ import { DATETIME_FIELD_TYPE } from '#shared/field-types/datetime'
 import { DURATION_FIELD_TYPE } from '#shared/field-types/duration'
 import { EMAIL_FIELD_TYPE } from '#shared/field-types/email'
 import { JSON_FIELD_TYPE } from '#shared/field-types/json'
+import { MEMBER_FIELD_TYPE } from '#shared/field-types/member'
 import { NUMBER_FIELD_TYPE } from '#shared/field-types/number'
 import { PHONE_FIELD_TYPE } from '#shared/field-types/phone'
 import { RATING_FIELD_TYPE } from '#shared/field-types/rating'
@@ -18,6 +20,8 @@ import type {
   IFieldOptionRules,
   IFieldTypeModule,
   IValueSchemaRules,
+  TComputedValue,
+  TFieldReference,
 } from '#shared/field-types/types'
 import type { TFieldType } from '#shared/types/field'
 import type { IFilterValueByType, IFilterValueRules } from '#shared/types/filter'
@@ -38,6 +42,8 @@ export const FIELD_TYPES = [
   'TIME',
   'SELECT',
   'RELATION',
+  'MEMBER',
+  'AUTHOR',
 ] as const
 
 // `satisfies`, not an annotation: the option shapes below are read from each module's own type
@@ -57,6 +63,8 @@ const MODULES = {
   TIME: TIME_FIELD_TYPE,
   SELECT: SELECT_FIELD_TYPE,
   RELATION: RELATION_FIELD_TYPE,
+  MEMBER: MEMBER_FIELD_TYPE,
+  AUTHOR: AUTHOR_FIELD_TYPE,
 } satisfies { [K in TFieldType]: IFieldTypeModule<K, z.ZodRawShape, z.ZodRawShape> }
 
 export const FIELD_TYPE_LABELS: Record<TFieldType, string> = {
@@ -75,6 +83,8 @@ export const FIELD_TYPE_LABELS: Record<TFieldType, string> = {
   TIME: MODULES.TIME.label,
   SELECT: MODULES.SELECT.label,
   RELATION: MODULES.RELATION.label,
+  MEMBER: MODULES.MEMBER.label,
+  AUTHOR: MODULES.AUTHOR.label,
 }
 
 export const MULTI_VALUE_BY_TYPE: Record<TFieldType, boolean> = {
@@ -93,6 +103,8 @@ export const MULTI_VALUE_BY_TYPE: Record<TFieldType, boolean> = {
   TIME: MODULES.TIME.canBeMultiValue,
   SELECT: MODULES.SELECT.canBeMultiValue,
   RELATION: MODULES.RELATION.canBeMultiValue,
+  MEMBER: MODULES.MEMBER.canBeMultiValue,
+  AUTHOR: MODULES.AUTHOR.canBeMultiValue,
 }
 
 export const FILTER_VALUE_BY_TYPE: {
@@ -113,6 +125,8 @@ export const FILTER_VALUE_BY_TYPE: {
   TIME: MODULES.TIME.filter,
   SELECT: MODULES.SELECT.filter,
   RELATION: MODULES.RELATION.filter,
+  MEMBER: MODULES.MEMBER.filter,
+  AUTHOR: MODULES.AUTHOR.filter,
 }
 
 export const VALUE_SCHEMA_BY_TYPE: Record<TFieldType, IValueSchemaRules> = {
@@ -131,6 +145,8 @@ export const VALUE_SCHEMA_BY_TYPE: Record<TFieldType, IValueSchemaRules> = {
   TIME: MODULES.TIME.value,
   SELECT: MODULES.SELECT.value,
   RELATION: MODULES.RELATION.value,
+  MEMBER: MODULES.MEMBER.value,
+  AUTHOR: MODULES.AUTHOR.value,
 }
 
 export const CAN_LABEL_RECORDS_BY_TYPE: Record<TFieldType, boolean> = {
@@ -149,9 +165,11 @@ export const CAN_LABEL_RECORDS_BY_TYPE: Record<TFieldType, boolean> = {
   TIME: MODULES.TIME.canLabelRecords,
   SELECT: MODULES.SELECT.canLabelRecords,
   RELATION: MODULES.RELATION.canLabelRecords,
+  MEMBER: MODULES.MEMBER.canLabelRecords,
+  AUTHOR: MODULES.AUTHOR.canLabelRecords,
 }
 
-export const REFERENCE_BY_TYPE: Record<TFieldType, 'record' | null> = {
+export const REFERENCE_BY_TYPE: Record<TFieldType, TFieldReference> = {
   TEXT: MODULES.TEXT.reference,
   EMAIL: MODULES.EMAIL.reference,
   PHONE: MODULES.PHONE.reference,
@@ -167,6 +185,28 @@ export const REFERENCE_BY_TYPE: Record<TFieldType, 'record' | null> = {
   TIME: MODULES.TIME.reference,
   SELECT: MODULES.SELECT.reference,
   RELATION: MODULES.RELATION.reference,
+  MEMBER: MODULES.MEMBER.reference,
+  AUTHOR: MODULES.AUTHOR.reference,
+}
+
+export const COMPUTED_BY_TYPE: Record<TFieldType, TComputedValue | null> = {
+  TEXT: MODULES.TEXT.computed,
+  EMAIL: MODULES.EMAIL.computed,
+  PHONE: MODULES.PHONE.computed,
+  URL: MODULES.URL.computed,
+  JSON: MODULES.JSON.computed,
+  BARCODE: MODULES.BARCODE.computed,
+  NUMBER: MODULES.NUMBER.computed,
+  RATING: MODULES.RATING.computed,
+  DURATION: MODULES.DURATION.computed,
+  BOOLEAN: MODULES.BOOLEAN.computed,
+  DATE: MODULES.DATE.computed,
+  DATETIME: MODULES.DATETIME.computed,
+  TIME: MODULES.TIME.computed,
+  SELECT: MODULES.SELECT.computed,
+  RELATION: MODULES.RELATION.computed,
+  MEMBER: MODULES.MEMBER.computed,
+  AUTHOR: MODULES.AUTHOR.computed,
 }
 
 export const FIELD_OPTION_RULES: Record<
@@ -188,6 +228,8 @@ export const FIELD_OPTION_RULES: Record<
   TIME: MODULES.TIME.options,
   SELECT: MODULES.SELECT.options,
   RELATION: MODULES.RELATION.options,
+  MEMBER: MODULES.MEMBER.options,
+  AUTHOR: MODULES.AUTHOR.options,
 }
 
 type TIntersection<U> = (U extends unknown ? (arg: U) => void : never) extends (

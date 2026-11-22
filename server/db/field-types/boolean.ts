@@ -3,7 +3,7 @@ import type { IFieldSqlModule } from '#server/db/field-types/types'
 
 export const BOOLEAN_FIELD_SQL: IFieldSqlModule = {
   sql: {
-    expr: (key) => jsonCast(key, 'boolean'),
+    expr: (field) => jsonCast(field.key, 'boolean'),
     searchPredicate: notSearchable,
     filter: matchesExactly,
     sortJoin: null,

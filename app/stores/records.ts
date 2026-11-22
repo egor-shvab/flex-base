@@ -1,6 +1,7 @@
 import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { useRecordsApi } from '~/api/records'
+import { useReferencedUsersStore } from '~/stores/referenced-users'
 import { useRelationsStore } from '~/stores/relations'
 import { useTablesStore } from '~/stores/tables'
 import type { TLoadStatus } from '~/types/load-status'
@@ -23,6 +24,7 @@ function isDefaultView(query: IRecordQueryState): boolean {
 export const useRecordsStore = defineStore('records', () => {
   const api = useRecordsApi()
   const relations = useRelationsStore()
+  const referencedUsers = useReferencedUsersStore()
   const tables = useTablesStore()
 
   const records = shallowRef<IRecord[]>([])
@@ -55,6 +57,7 @@ export const useRecordsStore = defineStore('records', () => {
     ) {
       clearState()
       relations.clearState()
+      referencedUsers.clearState()
     }
     const { signal, isCurrent } = listRequest.start()
     status.value = 'loading'
@@ -71,6 +74,7 @@ export const useRecordsStore = defineStore('records', () => {
       loadedWorkspaceAddress.value = workspaceAddress
       loadedTableAddress.value = tableAddress
       relations.cacheLinkedRecords(response.linkedRecords)
+      referencedUsers.cacheUsers(response.referencedUsers)
       status.value = 'ready'
     } catch (error) {
       if (!isCurrent()) return

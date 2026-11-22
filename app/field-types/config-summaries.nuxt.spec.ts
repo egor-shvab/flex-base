@@ -3,6 +3,7 @@ import type { IField } from '#shared/types/field'
 import { FIELD_CONFIG_SUMMARIES } from '~/field-types/registry'
 import type { IFieldConfigSummaryContext } from '~/field-types/types'
 import {
+  authorField,
   barcodeField,
   booleanField,
   dateField,
@@ -11,6 +12,7 @@ import {
   emailField,
   field,
   jsonField,
+  memberField,
   numberField,
   phoneField,
   ratingField,
@@ -81,6 +83,7 @@ describe('the types whose options are all display', () => {
     ['DATETIME', dateTimeField()],
     ['TIME', timeField()],
     ['JSON', jsonField()],
+    ['MEMBER', memberField()],
   ])('%s, which takes no options, says nothing', (_label, field) => {
     expect(summarise(field)).toBe('')
   })
@@ -125,5 +128,14 @@ describe('BARCODE', () => {
   it('names its format, a QR code included', () => {
     expect(summarise(barcodeField())).toBe('QR code')
     expect(summarise(barcodeField('tag', { options: { barcodeFormat: 'ean13' } }))).toBe('EAN-13')
+  })
+})
+
+describe('AUTHOR', () => {
+  it('names whose hand it shows', () => {
+    expect(summarise(authorField())).toBe('created by')
+    expect(summarise(authorField('by', { options: { authorSource: 'updatedBy' } }))).toBe(
+      'last edited by',
+    )
   })
 })

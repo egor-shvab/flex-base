@@ -20,6 +20,7 @@ export const PHONE_FIELD_TYPE: IFieldTypeModule<'PHONE'> = {
   canBeMultiValue: false,
   canLabelRecords: true,
   reference: null,
+  computed: null,
   filter: TEXT_FILTER_VALUE,
   value: {
     // Kept as typed: a loose shape check, never a numbering plan

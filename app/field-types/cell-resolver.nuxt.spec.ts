@@ -7,6 +7,7 @@ import MultiValueCell from '~/field-types/cells/MultiValueCell.vue'
 import {
   ALL_TYPE_FIELDS,
   asMultiple,
+  authorField,
   createdAtColumn,
   record,
   recordNumberColumn,
@@ -35,6 +36,12 @@ describe('readCellValue', () => {
     const row = record({ number: 42, data: { [RECORD_NUMBER_KEY]: 'from data' } })
 
     expect(readCellValue(row, recordNumberColumn)).toBe(42)
+  })
+
+  it('reads a computed field from the record’s own column, not its data', () => {
+    const written = record({ createdById: 'usr_anna', data: { added_by: 'usr_forged' } })
+
+    expect(readCellValue(written, authorField())).toBe('usr_anna')
   })
 
   it('answers null for a key the record does not carry', () => {

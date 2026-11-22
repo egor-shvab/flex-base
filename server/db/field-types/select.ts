@@ -1,8 +1,8 @@
 import {
   containsAny,
+  fieldArray,
+  fieldText,
   firstElement,
-  jsonArray,
-  jsonText,
   matchesAny,
   matchesAnyElement,
   matchesText,
@@ -11,7 +11,7 @@ import type { IFieldSqlModule } from '#server/db/field-types/types'
 
 export const SELECT_FIELD_SQL: IFieldSqlModule = {
   sql: {
-    expr: jsonText,
+    expr: fieldText,
     searchPredicate: matchesText,
     filter: matchesAny,
     sortJoin: null,
@@ -19,7 +19,7 @@ export const SELECT_FIELD_SQL: IFieldSqlModule = {
     sortIndex: 'btree',
   },
   multi: {
-    expr: jsonArray,
+    expr: fieldArray,
     sortExpr: firstElement,
     searchPredicate: matchesAnyElement,
     filter: containsAny,

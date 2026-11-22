@@ -16,7 +16,8 @@ export interface IJoinedSort {
 }
 
 export interface IFieldSqlRules {
-  expr: (key: string) => Prisma.Sql
+  /** The field, not its key: a computed type reads a record column, not `data`. */
+  expr: (field: IField) => Prisma.Sql
   sortExpr?: (field: IField) => Prisma.Sql
   sortJoin: ((field: IField, alias: string) => IJoinedSort) | null
   searchPredicate: (key: string, pattern: string) => Prisma.Sql | null

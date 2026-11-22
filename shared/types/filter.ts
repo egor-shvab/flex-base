@@ -26,6 +26,8 @@ export interface IFilterValueByType extends Record<TFieldType, TFilterValue> {
   TIME: IDateRange
   SELECT: string[]
   RELATION: string
+  MEMBER: string
+  AUTHOR: string
 }
 
 export type TRecordFilterValues = Record<string, TFilterValue>

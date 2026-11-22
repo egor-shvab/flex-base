@@ -9,6 +9,7 @@ import {
 } from '~/utils/record-detail'
 import { useRecordsApi } from '~/api/records'
 import { useActiveWorkspace } from '~/composables/useActiveWorkspace'
+import { useReferencedUsersStore } from '~/stores/referenced-users'
 import { useRelationsStore } from '~/stores/relations'
 import { getApiErrorMessage } from '~/utils/api-error'
 
@@ -20,6 +21,7 @@ export function useRecordDetail() {
   const route = useRoute()
   const api = useRecordsApi()
   const relations = useRelationsStore()
+  const referencedUsers = useReferencedUsersStore()
   const { workspaceAddress } = useActiveWorkspace()
 
   const chain = computed(() => parseDetailChain(route.query))
@@ -46,6 +48,7 @@ export function useRecordDetail() {
         openRecord.recordAddress,
       )
       relations.cacheLinkedRecords(detail.linkedRecords)
+      referencedUsers.cacheUsers(detail.referencedUsers)
       return detail
     },
     { default: () => null },
