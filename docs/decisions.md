@@ -753,6 +753,13 @@ between server and browser (hydration mismatch), and UTC keeps the displayed day
 `::date` filter matches. `DateFieldCell` needs no zone because a date-only value parses to local
 midnight.
 
+### A date and time is wall-clock minutes, with no zone
+
+DATETIME stores `YYYY-MM-DDTHH:mm` as typed and TIME `HH:mm`, both shown as stored: everyone reads
+the same digits, SSR and the browser agree, and range and sort stay a comparison of fixed-width
+text (`DATE_SQL`). Rejected: a UTC instant shown in the reader's zone — it would need the zone
+this app does not know (the locale entry above) and would make an inclusive `to` depend on it.
+
 ### The active-table check compares `route.params.tableId`, not the path
 
 `/w/:ws/tables/:id` is a prefix of `/w/:ws/tables/:id/settings`; the param marks the table active

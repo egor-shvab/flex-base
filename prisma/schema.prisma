@@ -17,6 +17,8 @@ enum FieldType {
   DURATION
   BOOLEAN
   DATE
+  DATETIME
+  TIME
   SELECT
   RELATION
 }

@@ -9,7 +9,7 @@ import type { IDateRange, INumberRange } from '#shared/types/range'
 import { isRangeFilterValue } from '#shared/utils/filter'
 import { blankIsNull } from '~/field-types/adapters'
 import DateFieldCell from '~/field-types/date/DateFieldCell.vue'
-import { summariseRange } from '~/field-types/prose'
+import { summariseMomentRange } from '~/field-types/prose'
 import type { IAppFieldType, IFieldControl, TRecordFieldControl } from '~/field-types/types'
 import { QUERY_DEBOUNCE_MS } from '~/composables/useDebouncedModel'
 import { formatDateProse } from '~/utils/format'
@@ -127,7 +127,7 @@ export const DATE_APP_FIELD_TYPE: IAppFieldType<'DATE'> = {
   multiFilter: null,
   cell: markRaw(DateFieldCell),
   summary: (value, field) =>
-    summariseRange(
+    summariseMomentRange(
       value,
       (bound) => formatDateProse(String(bound), readDatePrecision(field)),
       (from, to) => {
@@ -135,8 +135,6 @@ export const DATE_APP_FIELD_TYPE: IAppFieldType<'DATE'> = {
 
         return `${readDatePrecision(field) === 'day' ? 'on' : 'in'} ${from}`
       },
-      (from) => `from ${from}`,
-      (to) => `until ${to}`,
     ),
   multiSummary: null,
   icon: 'material-symbols:calendar-today-outline-rounded',

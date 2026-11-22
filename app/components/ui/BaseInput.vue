@@ -43,7 +43,17 @@ const props = withDefaults(
   defineProps<{
     id: string
     label?: string
-    type?: 'text' | 'email' | 'tel' | 'url' | 'password' | 'number' | 'date' | 'month'
+    type?:
+      | 'text'
+      | 'email'
+      | 'tel'
+      | 'url'
+      | 'password'
+      | 'number'
+      | 'date'
+      | 'month'
+      | 'time'
+      | 'datetime-local'
     autocomplete?: string
     placeholder?: string
     error?: string

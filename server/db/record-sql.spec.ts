@@ -107,6 +107,20 @@ describe('buildRecordWhere — per type', () => {
     }
   })
 
+  it('filters and sorts DATETIME and TIME exactly as DATE', () => {
+    const asDate = (field: (typeof ALL_TYPE_FIELDS)['DATE']) => ({
+      where: sqlText(whereFor({ ...field, key: 'moment' }, { from: 'a', to: 'b' })),
+      orderBy: sqlText(
+        buildRecordOrderBy([{ ...field, key: 'moment' }], { key: 'moment', direction: 'asc' })
+          .orderBy,
+      ),
+    })
+
+    for (const type of ['DATETIME', 'TIME'] as const) {
+      expect(asDate(ALL_TYPE_FIELDS[type])).toEqual(asDate(dateField()))
+    }
+  })
+
   it('casts NUMBER so 10 does not sort or compare below 9', () => {
     const where = whereFor(numberField(), { from: 100, to: 500 })
 

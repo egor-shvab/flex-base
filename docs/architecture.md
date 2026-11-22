@@ -227,7 +227,7 @@ dashed `<span>` with no `#`.
 ```
 
 - A **scalar** (TEXT, BOOLEAN, single RELATION) takes the bare key; a **list** (SELECT, any
-  multi-value field) repeats the key once per value; a **range** (NUMBER, RATING, DURATION, DATE) uses `_from` /
+  multi-value field) repeats the key once per value; a **range** (NUMBER, RATING, DURATION, DATE, DATETIME, TIME) uses `_from` /
   `_to`. **A multi-value field always filters as a list** (`filterShapeFor`).
 - Record columns share the namespace: `?recordNumber=4`, `?createdAt_from=…`; all three are `?sort=`
   keys.
@@ -270,7 +270,8 @@ exact predicates, not a replacement for them_).
   through `jsonCast`, which reads a value of any other JSON type as NULL rather than raising;
 - `sortExpr` — how it **orders**, where that differs; TEXT orders by its first 255 characters
   (`jsonTextPrefix`), what its sort B-tree can hold. A type stored as typed text (EMAIL, PHONE, URL)
-  takes TEXT's rules whole (`TEXT_SQL`), never a copy;
+  takes TEXT's rules whole (`TEXT_SQL`), never a copy, as DATETIME and TIME take DATE's
+  (`DATE_SQL`);
 - `sortJoin` — ordering by a value in **another row** (RELATION only); it beats `sortExpr`, and
   `buildRecordOrderBy` hands the join back (`IRecordOrder`) because only the caller owns `FROM`;
 - `filter` — `matchesPartially` (`ILIKE`, escaped wildcards), `matchesExactly`, `withinRange`

@@ -37,7 +37,7 @@ import type { IDateRange, INumberRange } from '#shared/types/range'
 const props = withDefaults(
   defineProps<{
     id: string
-    type: 'number' | 'date' | 'month' | 'text'
+    type: 'number' | 'date' | 'month' | 'time' | 'datetime-local' | 'text'
     label?: string
     debounce?: number
   }>(),

@@ -8,6 +8,7 @@ import {
   asMultiple,
   booleanField,
   dateField,
+  dateTimeField,
   durationField,
   emailField,
   numberField,
@@ -16,6 +17,7 @@ import {
   relationField,
   selectField,
   textField,
+  timeField,
   urlField,
 } from '~~/test/fixtures'
 
@@ -57,6 +59,16 @@ describe('RATING and DURATION', () => {
     expect(summarise(ratingField(), { from: 3, to: null })).toBe('3 or more')
     expect(summarise(durationField(), { from: 3600, to: 9000 })).toBe('between 1h and 2h 30m')
     expect(summarise(durationField(), { from: null, to: 1800 })).toBe('30m or less')
+  })
+})
+
+describe('DATETIME and TIME', () => {
+  it('state their bounds as from, until and between', () => {
+    expect(summarise(dateTimeField(), { from: '2026-03-04T09:00', to: null })).toMatch(
+      /^from 4 Mar 2026, 09:00$/,
+    )
+    expect(summarise(timeField(), { from: '09:00', to: '17:30' })).toBe('between 09:00 and 17:30')
+    expect(summarise(timeField(), { from: null, to: '12:00' })).toBe('until 12:00')
   })
 })
 

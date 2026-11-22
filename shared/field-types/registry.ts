@@ -1,5 +1,6 @@
 import { BOOLEAN_FIELD_TYPE } from '#shared/field-types/boolean'
 import { DATE_FIELD_TYPE } from '#shared/field-types/date'
+import { DATETIME_FIELD_TYPE } from '#shared/field-types/datetime'
 import { DURATION_FIELD_TYPE } from '#shared/field-types/duration'
 import { EMAIL_FIELD_TYPE } from '#shared/field-types/email'
 import { NUMBER_FIELD_TYPE } from '#shared/field-types/number'
@@ -8,6 +9,7 @@ import { RATING_FIELD_TYPE } from '#shared/field-types/rating'
 import { RELATION_FIELD_TYPE } from '#shared/field-types/relation'
 import { SELECT_FIELD_TYPE } from '#shared/field-types/select'
 import { TEXT_FIELD_TYPE } from '#shared/field-types/text'
+import { TIME_FIELD_TYPE } from '#shared/field-types/time'
 import { URL_FIELD_TYPE } from '#shared/field-types/url'
 import type { z } from 'zod'
 import type {
@@ -28,6 +30,8 @@ export const FIELD_TYPES = [
   'DURATION',
   'BOOLEAN',
   'DATE',
+  'DATETIME',
+  'TIME',
   'SELECT',
   'RELATION',
 ] as const
@@ -43,6 +47,8 @@ const MODULES = {
   DURATION: DURATION_FIELD_TYPE,
   BOOLEAN: BOOLEAN_FIELD_TYPE,
   DATE: DATE_FIELD_TYPE,
+  DATETIME: DATETIME_FIELD_TYPE,
+  TIME: TIME_FIELD_TYPE,
   SELECT: SELECT_FIELD_TYPE,
   RELATION: RELATION_FIELD_TYPE,
 } satisfies { [K in TFieldType]: IFieldTypeModule<K, z.ZodRawShape, z.ZodRawShape> }
@@ -57,6 +63,8 @@ export const FIELD_TYPE_LABELS: Record<TFieldType, string> = {
   DURATION: MODULES.DURATION.label,
   BOOLEAN: MODULES.BOOLEAN.label,
   DATE: MODULES.DATE.label,
+  DATETIME: MODULES.DATETIME.label,
+  TIME: MODULES.TIME.label,
   SELECT: MODULES.SELECT.label,
   RELATION: MODULES.RELATION.label,
 }
@@ -71,6 +79,8 @@ export const MULTI_VALUE_BY_TYPE: Record<TFieldType, boolean> = {
   DURATION: MODULES.DURATION.canBeMultiValue,
   BOOLEAN: MODULES.BOOLEAN.canBeMultiValue,
   DATE: MODULES.DATE.canBeMultiValue,
+  DATETIME: MODULES.DATETIME.canBeMultiValue,
+  TIME: MODULES.TIME.canBeMultiValue,
   SELECT: MODULES.SELECT.canBeMultiValue,
   RELATION: MODULES.RELATION.canBeMultiValue,
 }
@@ -87,6 +97,8 @@ export const FILTER_VALUE_BY_TYPE: {
   DURATION: MODULES.DURATION.filter,
   BOOLEAN: MODULES.BOOLEAN.filter,
   DATE: MODULES.DATE.filter,
+  DATETIME: MODULES.DATETIME.filter,
+  TIME: MODULES.TIME.filter,
   SELECT: MODULES.SELECT.filter,
   RELATION: MODULES.RELATION.filter,
 }
@@ -101,6 +113,8 @@ export const VALUE_SCHEMA_BY_TYPE: Record<TFieldType, IValueSchemaRules> = {
   DURATION: MODULES.DURATION.value,
   BOOLEAN: MODULES.BOOLEAN.value,
   DATE: MODULES.DATE.value,
+  DATETIME: MODULES.DATETIME.value,
+  TIME: MODULES.TIME.value,
   SELECT: MODULES.SELECT.value,
   RELATION: MODULES.RELATION.value,
 }
@@ -115,6 +129,8 @@ export const CAN_LABEL_RECORDS_BY_TYPE: Record<TFieldType, boolean> = {
   DURATION: MODULES.DURATION.canLabelRecords,
   BOOLEAN: MODULES.BOOLEAN.canLabelRecords,
   DATE: MODULES.DATE.canLabelRecords,
+  DATETIME: MODULES.DATETIME.canLabelRecords,
+  TIME: MODULES.TIME.canLabelRecords,
   SELECT: MODULES.SELECT.canLabelRecords,
   RELATION: MODULES.RELATION.canLabelRecords,
 }
@@ -129,6 +145,8 @@ export const REFERENCE_BY_TYPE: Record<TFieldType, 'record' | null> = {
   DURATION: MODULES.DURATION.reference,
   BOOLEAN: MODULES.BOOLEAN.reference,
   DATE: MODULES.DATE.reference,
+  DATETIME: MODULES.DATETIME.reference,
+  TIME: MODULES.TIME.reference,
   SELECT: MODULES.SELECT.reference,
   RELATION: MODULES.RELATION.reference,
 }
@@ -146,6 +164,8 @@ export const FIELD_OPTION_RULES: Record<
   DURATION: MODULES.DURATION.options,
   BOOLEAN: MODULES.BOOLEAN.options,
   DATE: MODULES.DATE.options,
+  DATETIME: MODULES.DATETIME.options,
+  TIME: MODULES.TIME.options,
   SELECT: MODULES.SELECT.options,
   RELATION: MODULES.RELATION.options,
 }

@@ -3,6 +3,8 @@ import {
   formatCount,
   formatDate,
   formatDateProse,
+  formatDateTime,
+  formatDateTimeProse,
   formatMatchingRecords,
   formatNumber,
   formatNumberValue,
@@ -137,5 +139,17 @@ describe('formatMatchingRecords', () => {
 
   it('leaves a large count unseparated', () => {
     expect(formatMatchingRecords(1284)).toBe('1284 matching records')
+  })
+})
+
+describe('formatDateTime', () => {
+  it('writes the day as a date cell does and the minutes as stored, with no zone shift', () => {
+    expect(spaces(formatDateTime('2026-03-04T14:30'))).toBe('04 Mar 2026, 14:30')
+    expect(spaces(formatDateTimeProse('2026-03-04T00:05'))).toBe('4 Mar 2026, 00:05')
+  })
+
+  it('shows anything else as it is', () => {
+    expect(formatDateTime('soon')).toBe('soon')
+    expect(formatDateTime('2026-03-04T14:30Z')).toBe('2026-03-04T14:30Z')
   })
 })

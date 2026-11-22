@@ -32,6 +32,8 @@ describe('FIELD_FILTERS', () => {
     ['DURATION', BaseRange],
     ['BOOLEAN', BaseSegmented],
     ['DATE', BaseRange],
+    ['DATETIME', BaseRange],
+    ['TIME', BaseRange],
     ['SELECT', BaseSelect],
     ['RELATION', RelationFieldSelect],
   ] as const)('filters a %s with the right control', (type, component) => {

@@ -97,6 +97,25 @@ export function formatDateProse(value: string, precision: TDatePrecision = 'day'
   return formatDatePeriod(date, precision) ?? DATE_PROSE_FORMAT.format(date)
 }
 
+const WALL_CLOCK_PATTERN = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/
+
+/** A zone-less date and time, its day as `formatDay` writes it and its minutes as stored. */
+function formatWallClock(value: string, formatDay: (day: string) => string): string {
+  const parts = WALL_CLOCK_PATTERN.exec(value)
+  if (!parts) return value
+
+  const [, day = '', time = ''] = parts
+  return `${formatDay(day)}, ${time}`
+}
+
+export function formatDateTime(value: string): string {
+  return formatWallClock(value, (day) => formatDate(day))
+}
+
+export function formatDateTimeProse(value: string): string {
+  return formatWallClock(value, (day) => formatDateProse(day))
+}
+
 export function formatTimestamp(value: string): string {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? value : TIMESTAMP_FORMAT.format(date)

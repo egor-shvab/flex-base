@@ -122,6 +122,12 @@ look. _Reopen when a date field needs a blocked day or a range drawn as one span
 the picker's value, and anything else is reported by the schema. _Reopen if a month field draws a
 report from those browsers._
 
+### A date and time carries no time zone
+
+`14:30` is the same digits for every reader; two people in different zones planning one meeting
+must agree which zone it means. _Reopen if a workspace spans zones and a field must be an instant;
+it needs a stored zone or UTC plus the reader's zone._
+
 ### A checkbox that can be left unset filters by Yes or No only
 
 The filter has no _Not set_ segment, so an unanswered record is reachable only unfiltered. _Reopen
