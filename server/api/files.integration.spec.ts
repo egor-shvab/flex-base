@@ -93,10 +93,18 @@ describe('file storage on disk', () => {
     await expect(stat(join(STORAGE_DIR, key))).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
-  it('refuses a key it did not make, so no path can climb out', () => {
-    expect(() => createFileStorage(STORAGE_DIR).openRead('../../etc/passwd')).toThrow(
+  it('refuses a key it did not make, so no path can climb out', async () => {
+    await expect(createFileStorage(STORAGE_DIR).openRead('../../etc/passwd')).rejects.toThrow(
       'Malformed storage key',
     )
+  })
+
+  it('opens nothing, and says so, for a key whose bytes are gone', async () => {
+    const storage = createFileStorage(STORAGE_DIR)
+    const key = await storage.put(Buffer.from('bytes'))
+    await storage.remove(key)
+
+    expect(await storage.openRead(key)).toBeNull()
   })
 })
 
@@ -188,6 +196,14 @@ describe('attaching and downloading', () => {
 
     expect(getResponseHeader(event, 'content-type')).toBe('image/png')
     expect(String(getResponseHeader(event, 'content-disposition'))).toMatch(/^inline; /)
+  })
+
+  it('404s a file whose bytes are gone, sending no headers for it', async () => {
+    const { file } = await upload(ada, attachmentsFieldId)
+    const { storageKey } = await prisma.fileAsset.findUniqueOrThrow({ where: { id: file.id } })
+    await useFileStorage().remove(storageKey)
+
+    await expect(download(ada, file.id)).rejects.toMatchObject({ statusCode: 404 })
   })
 
   it('404s an unattached file to anyone but its uploader', async () => {

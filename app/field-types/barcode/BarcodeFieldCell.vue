@@ -74,7 +74,8 @@ async function drawSymbol() {
 
 onMounted(drawSymbol)
 
-watch([format, () => props.value], drawSymbol)
+// After the patch: a value arriving can be what renders the element the symbol is drawn into
+watch([format, () => props.value], drawSymbol, { flush: 'post' })
 </script>
 
 <style lang="scss" scoped>

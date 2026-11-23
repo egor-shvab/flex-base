@@ -74,208 +74,39 @@ const MODULES = {
   IMAGE: IMAGE_FIELD_TYPE,
 } satisfies { [K in TFieldType]: IFieldTypeModule<K, z.ZodRawShape, z.ZodRawShape> }
 
-export const FIELD_TYPE_LABELS: Record<TFieldType, string> = {
-  TEXT: MODULES.TEXT.label,
-  EMAIL: MODULES.EMAIL.label,
-  PHONE: MODULES.PHONE.label,
-  URL: MODULES.URL.label,
-  JSON: MODULES.JSON.label,
-  BARCODE: MODULES.BARCODE.label,
-  NUMBER: MODULES.NUMBER.label,
-  RATING: MODULES.RATING.label,
-  DURATION: MODULES.DURATION.label,
-  BOOLEAN: MODULES.BOOLEAN.label,
-  DATE: MODULES.DATE.label,
-  DATETIME: MODULES.DATETIME.label,
-  TIME: MODULES.TIME.label,
-  SELECT: MODULES.SELECT.label,
-  RELATION: MODULES.RELATION.label,
-  MEMBER: MODULES.MEMBER.label,
-  AUTHOR: MODULES.AUTHOR.label,
-  FILE: MODULES.FILE.label,
-  IMAGE: MODULES.IMAGE.label,
+type TModules = typeof MODULES
+
+/** One slot of every module, keyed by its type: how each map below is built. */
+function pickSlot<S extends keyof TModules[TFieldType]>(
+  slot: S,
+): { [K in TFieldType]: TModules[K][S] } {
+  return Object.fromEntries(FIELD_TYPES.map((type) => [type, MODULES[type][slot]])) as {
+    [K in TFieldType]: TModules[K][S]
+  }
 }
 
-export const MULTI_VALUE_BY_TYPE: Record<TFieldType, boolean> = {
-  TEXT: MODULES.TEXT.canBeMultiValue,
-  EMAIL: MODULES.EMAIL.canBeMultiValue,
-  PHONE: MODULES.PHONE.canBeMultiValue,
-  URL: MODULES.URL.canBeMultiValue,
-  JSON: MODULES.JSON.canBeMultiValue,
-  BARCODE: MODULES.BARCODE.canBeMultiValue,
-  NUMBER: MODULES.NUMBER.canBeMultiValue,
-  RATING: MODULES.RATING.canBeMultiValue,
-  DURATION: MODULES.DURATION.canBeMultiValue,
-  BOOLEAN: MODULES.BOOLEAN.canBeMultiValue,
-  DATE: MODULES.DATE.canBeMultiValue,
-  DATETIME: MODULES.DATETIME.canBeMultiValue,
-  TIME: MODULES.TIME.canBeMultiValue,
-  SELECT: MODULES.SELECT.canBeMultiValue,
-  RELATION: MODULES.RELATION.canBeMultiValue,
-  MEMBER: MODULES.MEMBER.canBeMultiValue,
-  AUTHOR: MODULES.AUTHOR.canBeMultiValue,
-  FILE: MODULES.FILE.canBeMultiValue,
-  IMAGE: MODULES.IMAGE.canBeMultiValue,
-}
+export const FIELD_TYPE_LABELS: Record<TFieldType, string> = pickSlot('label')
+
+export const MULTI_VALUE_BY_TYPE: Record<TFieldType, boolean> = pickSlot('canBeMultiValue')
 
 export const FILTER_VALUE_BY_TYPE: {
   [K in TFieldType]: IFilterValueRules<IFilterValueByType[K]> | null
-} = {
-  TEXT: MODULES.TEXT.filter,
-  EMAIL: MODULES.EMAIL.filter,
-  PHONE: MODULES.PHONE.filter,
-  URL: MODULES.URL.filter,
-  JSON: MODULES.JSON.filter,
-  BARCODE: MODULES.BARCODE.filter,
-  NUMBER: MODULES.NUMBER.filter,
-  RATING: MODULES.RATING.filter,
-  DURATION: MODULES.DURATION.filter,
-  BOOLEAN: MODULES.BOOLEAN.filter,
-  DATE: MODULES.DATE.filter,
-  DATETIME: MODULES.DATETIME.filter,
-  TIME: MODULES.TIME.filter,
-  SELECT: MODULES.SELECT.filter,
-  RELATION: MODULES.RELATION.filter,
-  MEMBER: MODULES.MEMBER.filter,
-  AUTHOR: MODULES.AUTHOR.filter,
-  FILE: MODULES.FILE.filter,
-  IMAGE: MODULES.IMAGE.filter,
-}
+} = pickSlot('filter')
 
-export const VALUE_SCHEMA_BY_TYPE: Record<TFieldType, IValueSchemaRules> = {
-  TEXT: MODULES.TEXT.value,
-  EMAIL: MODULES.EMAIL.value,
-  PHONE: MODULES.PHONE.value,
-  URL: MODULES.URL.value,
-  JSON: MODULES.JSON.value,
-  BARCODE: MODULES.BARCODE.value,
-  NUMBER: MODULES.NUMBER.value,
-  RATING: MODULES.RATING.value,
-  DURATION: MODULES.DURATION.value,
-  BOOLEAN: MODULES.BOOLEAN.value,
-  DATE: MODULES.DATE.value,
-  DATETIME: MODULES.DATETIME.value,
-  TIME: MODULES.TIME.value,
-  SELECT: MODULES.SELECT.value,
-  RELATION: MODULES.RELATION.value,
-  MEMBER: MODULES.MEMBER.value,
-  AUTHOR: MODULES.AUTHOR.value,
-  FILE: MODULES.FILE.value,
-  IMAGE: MODULES.IMAGE.value,
-}
+export const VALUE_SCHEMA_BY_TYPE: Record<TFieldType, IValueSchemaRules> = pickSlot('value')
 
-export const CAN_LABEL_RECORDS_BY_TYPE: Record<TFieldType, boolean> = {
-  TEXT: MODULES.TEXT.canLabelRecords,
-  EMAIL: MODULES.EMAIL.canLabelRecords,
-  PHONE: MODULES.PHONE.canLabelRecords,
-  URL: MODULES.URL.canLabelRecords,
-  JSON: MODULES.JSON.canLabelRecords,
-  BARCODE: MODULES.BARCODE.canLabelRecords,
-  NUMBER: MODULES.NUMBER.canLabelRecords,
-  RATING: MODULES.RATING.canLabelRecords,
-  DURATION: MODULES.DURATION.canLabelRecords,
-  BOOLEAN: MODULES.BOOLEAN.canLabelRecords,
-  DATE: MODULES.DATE.canLabelRecords,
-  DATETIME: MODULES.DATETIME.canLabelRecords,
-  TIME: MODULES.TIME.canLabelRecords,
-  SELECT: MODULES.SELECT.canLabelRecords,
-  RELATION: MODULES.RELATION.canLabelRecords,
-  MEMBER: MODULES.MEMBER.canLabelRecords,
-  AUTHOR: MODULES.AUTHOR.canLabelRecords,
-  FILE: MODULES.FILE.canLabelRecords,
-  IMAGE: MODULES.IMAGE.canLabelRecords,
-}
+export const CAN_LABEL_RECORDS_BY_TYPE: Record<TFieldType, boolean> = pickSlot('canLabelRecords')
 
-export const REFERENCE_BY_TYPE: Record<TFieldType, TFieldReference> = {
-  TEXT: MODULES.TEXT.reference,
-  EMAIL: MODULES.EMAIL.reference,
-  PHONE: MODULES.PHONE.reference,
-  URL: MODULES.URL.reference,
-  JSON: MODULES.JSON.reference,
-  BARCODE: MODULES.BARCODE.reference,
-  NUMBER: MODULES.NUMBER.reference,
-  RATING: MODULES.RATING.reference,
-  DURATION: MODULES.DURATION.reference,
-  BOOLEAN: MODULES.BOOLEAN.reference,
-  DATE: MODULES.DATE.reference,
-  DATETIME: MODULES.DATETIME.reference,
-  TIME: MODULES.TIME.reference,
-  SELECT: MODULES.SELECT.reference,
-  RELATION: MODULES.RELATION.reference,
-  MEMBER: MODULES.MEMBER.reference,
-  AUTHOR: MODULES.AUTHOR.reference,
-  FILE: MODULES.FILE.reference,
-  IMAGE: MODULES.IMAGE.reference,
-}
+export const REFERENCE_BY_TYPE: Record<TFieldType, TFieldReference> = pickSlot('reference')
 
-export const COMPUTED_BY_TYPE: Record<TFieldType, TComputedValue | null> = {
-  TEXT: MODULES.TEXT.computed,
-  EMAIL: MODULES.EMAIL.computed,
-  PHONE: MODULES.PHONE.computed,
-  URL: MODULES.URL.computed,
-  JSON: MODULES.JSON.computed,
-  BARCODE: MODULES.BARCODE.computed,
-  NUMBER: MODULES.NUMBER.computed,
-  RATING: MODULES.RATING.computed,
-  DURATION: MODULES.DURATION.computed,
-  BOOLEAN: MODULES.BOOLEAN.computed,
-  DATE: MODULES.DATE.computed,
-  DATETIME: MODULES.DATETIME.computed,
-  TIME: MODULES.TIME.computed,
-  SELECT: MODULES.SELECT.computed,
-  RELATION: MODULES.RELATION.computed,
-  MEMBER: MODULES.MEMBER.computed,
-  AUTHOR: MODULES.AUTHOR.computed,
-  FILE: MODULES.FILE.computed,
-  IMAGE: MODULES.IMAGE.computed,
-}
+export const COMPUTED_BY_TYPE: Record<TFieldType, TComputedValue | null> = pickSlot('computed')
 
-export const UPLOAD_BY_TYPE: Record<TFieldType, IFileUploadRules | null> = {
-  TEXT: MODULES.TEXT.upload,
-  EMAIL: MODULES.EMAIL.upload,
-  PHONE: MODULES.PHONE.upload,
-  URL: MODULES.URL.upload,
-  JSON: MODULES.JSON.upload,
-  BARCODE: MODULES.BARCODE.upload,
-  NUMBER: MODULES.NUMBER.upload,
-  RATING: MODULES.RATING.upload,
-  DURATION: MODULES.DURATION.upload,
-  BOOLEAN: MODULES.BOOLEAN.upload,
-  DATE: MODULES.DATE.upload,
-  DATETIME: MODULES.DATETIME.upload,
-  TIME: MODULES.TIME.upload,
-  SELECT: MODULES.SELECT.upload,
-  RELATION: MODULES.RELATION.upload,
-  MEMBER: MODULES.MEMBER.upload,
-  AUTHOR: MODULES.AUTHOR.upload,
-  FILE: MODULES.FILE.upload,
-  IMAGE: MODULES.IMAGE.upload,
-}
+export const UPLOAD_BY_TYPE: Record<TFieldType, IFileUploadRules | null> = pickSlot('upload')
 
 export const FIELD_OPTION_RULES: Record<
   TFieldType,
   IFieldOptionRules<z.ZodRawShape, z.ZodRawShape> | null
-> = {
-  TEXT: MODULES.TEXT.options,
-  EMAIL: MODULES.EMAIL.options,
-  PHONE: MODULES.PHONE.options,
-  URL: MODULES.URL.options,
-  JSON: MODULES.JSON.options,
-  BARCODE: MODULES.BARCODE.options,
-  NUMBER: MODULES.NUMBER.options,
-  RATING: MODULES.RATING.options,
-  DURATION: MODULES.DURATION.options,
-  BOOLEAN: MODULES.BOOLEAN.options,
-  DATE: MODULES.DATE.options,
-  DATETIME: MODULES.DATETIME.options,
-  TIME: MODULES.TIME.options,
-  SELECT: MODULES.SELECT.options,
-  RELATION: MODULES.RELATION.options,
-  MEMBER: MODULES.MEMBER.options,
-  AUTHOR: MODULES.AUTHOR.options,
-  FILE: MODULES.FILE.options,
-  IMAGE: MODULES.IMAGE.options,
-}
+> = pickSlot('options')
 
 type TIntersection<U> = (U extends unknown ? (arg: U) => void : never) extends (
   arg: infer I,
@@ -285,7 +116,7 @@ type TIntersection<U> = (U extends unknown ? (arg: U) => void : never) extends (
 
 type TModuleOptionRules = NonNullable<(typeof MODULES)[TFieldType]['options']>
 
-function mergeOptionShapes(
+function buildOptionShape(
   pick: (rules: IFieldOptionRules<z.ZodRawShape, z.ZodRawShape>) => z.ZodRawShape,
 ) {
   return Object.fromEntries(
@@ -296,10 +127,10 @@ function mergeOptionShapes(
 }
 
 /** Every type's option keys as one flat body shape; no two modules may declare the same key. */
-export const FIELD_OPTION_INPUT_SHAPE = mergeOptionShapes((rules) => rules.input) as TIntersection<
+export const FIELD_OPTION_INPUT_SHAPE = buildOptionShape((rules) => rules.input) as TIntersection<
   TModuleOptionRules['input']
 >
 
-export const FIELD_OPTION_STORED_SHAPE = mergeOptionShapes(
-  (rules) => rules.stored,
-) as TIntersection<TModuleOptionRules['stored']>
+export const FIELD_OPTION_STORED_SHAPE = buildOptionShape((rules) => rules.stored) as TIntersection<
+  TModuleOptionRules['stored']
+>

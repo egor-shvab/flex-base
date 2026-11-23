@@ -4,7 +4,7 @@ import type { TCellLayout } from '~/field-types/types'
 import { barcodeField } from '~~/test/fixtures'
 import { mountTracked, unmountAll } from '~~/test/mount'
 
-const cell = (value: string, layout?: TCellLayout, field = barcodeField()) =>
+const cell = (value: string | null, layout?: TCellLayout, field = barcodeField()) =>
   mountTracked(BarcodeFieldCell, { props: { field, value, layout } })
 
 describe('BarcodeFieldCell', () => {
@@ -25,6 +25,16 @@ describe('BarcodeFieldCell', () => {
     )
     expect(wrapper.find('[role="img"] svg').attributes('aria-hidden')).toBe('true')
     expect(wrapper.text()).toContain('FB-PLT-0042')
+  })
+
+  it('draws the symbol once a detail that showed no value is given one', async () => {
+    const wrapper = await cell(null, 'detail')
+
+    await wrapper.setProps({ value: 'FB-PLT-0042' })
+
+    await vi.waitFor(() =>
+      expect(wrapper.find('[role="img"]').attributes('aria-label')).toBe('QR code for FB-PLT-0042'),
+    )
   })
 
   it('draws nothing, and claims no image, for a value its encoder refuses', async () => {

@@ -5,6 +5,7 @@ import BaseRating from '~/components/ui/BaseRating.vue'
 import BaseSegmented from '~/components/ui/BaseSegmented.vue'
 import BaseTextarea from '~/components/ui/BaseTextarea.vue'
 import BaseSelect from '~/components/ui/BaseSelect/BaseSelect.vue'
+import { isComputedField } from '#shared/field-types/computed'
 import { FIELD_TYPES, MULTI_VALUE_BY_TYPE } from '#shared/field-types/registry'
 import type { TFieldType } from '#shared/types/field'
 import type { TFilterValue } from '#shared/types/filter'
@@ -16,6 +17,7 @@ import { shouldSearch } from '~/utils/select'
 import {
   ALL_TYPE_FIELDS,
   asMultiple,
+  authorField,
   barcodeField,
   booleanField,
   dateField,
@@ -34,6 +36,9 @@ import {
   timeField,
   urlField,
 } from '~~/test/fixtures'
+
+/** The types a form edits: a computed one has no input. */
+const EDITED_TYPES = FIELD_TYPES.filter((type) => !isComputedField({ type }))
 
 describe('inputFor by type', () => {
   it.each([
@@ -77,6 +82,10 @@ describe('inputFor', () => {
     expect(inputFor(relation).props(relation).multiple).toBe(true)
   })
 
+  it('refuses a computed type, which no form edits', () => {
+    expect(() => inputFor(authorField())).toThrow('AUTHOR fields are not edited')
+  })
+
   it('ignores multiple on a type that cannot hold several', () => {
     const field = asMultiple(textField())
 
@@ -89,7 +98,7 @@ describe('inputFor', () => {
    * field falls back to the scalar input and silently drops every value but the first.
    */
   it('offers a list control for exactly the types that may hold a list', () => {
-    for (const type of FIELD_TYPES) {
+    for (const type of EDITED_TYPES) {
       const field = asMultiple(ALL_TYPE_FIELDS[type])
       const isDifferent = inputFor(field) !== inputFor(ALL_TYPE_FIELDS[type])
 
@@ -165,7 +174,7 @@ describe('controls picked by the field’s options', () => {
 
 describe('the props each control is handed', () => {
   it('always labels the control with the field name', () => {
-    for (const type of FIELD_TYPES) {
+    for (const type of EDITED_TYPES) {
       const field = ALL_TYPE_FIELDS[type]
 
       expect(inputFor(field).props(field).label).toBe(field.name)

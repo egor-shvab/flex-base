@@ -1,3 +1,4 @@
+import { Readable } from 'node:stream'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FileService, FILE_PENDING_TTL_MS } from '#server/services/files'
 import { REAP_BATCH_SIZE } from '#server/db/files'
@@ -15,11 +16,12 @@ const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 
 function storageStub(): IFileStorage & {
   put: ReturnType<typeof vi.fn>
+  openRead: ReturnType<typeof vi.fn>
   remove: ReturnType<typeof vi.fn>
 } {
   return {
     put: vi.fn(async () => '00000000-0000-4000-8000-000000000000'),
-    openRead: vi.fn(),
+    openRead: vi.fn(async () => Readable.from(['bytes'])),
     remove: vi.fn(async () => {}),
   }
 }
@@ -78,6 +80,16 @@ describe('FileService.uploadFile', () => {
     expect(prismaMock.fileAsset.create.mock.calls[0]?.[0].data.name).toBe('passwd')
   })
 
+  it('refuses an empty file with a 400, storing nothing', async () => {
+    const { storage, result } = upload(fileField(), new Uint8Array(0))
+
+    await expect(result).rejects.toMatchObject({
+      statusCode: 400,
+      statusMessage: 'The file is empty',
+    })
+    expect(storage.put).not.toHaveBeenCalled()
+  })
+
   it('refuses a file past its field’s cap with a 413, storing nothing', async () => {
     const { storage, result } = upload(imageField(), new Uint8Array(IMAGE_MAX_BYTES + 1))
 
@@ -97,15 +109,30 @@ describe('FileService.uploadFile', () => {
     expect(prismaMock.fileAsset.create.mock.calls[0]?.[0].data.mimeType).toBe('image/png')
   })
 
-  it('404s for a field that stores no file, or none at all', async () => {
+  it('404s for a field that stores no file', async () => {
     await expect(upload(textField()).result).rejects.toMatchObject({ statusCode: 404 })
-    await expect(
-      FileService.uploadFile(
-        storageStub(),
-        { tableId: TABLE_ID, field: undefined, userId: 'usr_1' },
-        { name: 'a', mimeType: '', data: new Uint8Array(1) },
-      ),
-    ).rejects.toMatchObject({ statusCode: 404 })
+  })
+})
+
+describe('FileService.requireUploadField', () => {
+  it('finds a writable file field with its rules', () => {
+    const field = imageField()
+
+    expect(FileService.requireUploadField([textField(), field], field.id)).toEqual({
+      field,
+      rules: { maxBytes: IMAGE_MAX_BYTES, isImageOnly: true },
+    })
+  })
+
+  it('404s for a field not among the writable ones, or one that stores no file', () => {
+    const text = textField()
+
+    expect(() => FileService.requireUploadField([fileField()], 'fld_other')).toThrow(
+      expect.objectContaining({ statusCode: 404 }),
+    )
+    expect(() => FileService.requireUploadField([text], text.id)).toThrow(
+      expect.objectContaining({ statusCode: 404 }),
+    )
   })
 })
 
@@ -204,8 +231,8 @@ describe('FileService.getFileDownload', () => {
     prismaMock.$queryRaw.mockResolvedValue([{ isReferenced: true }])
 
     await expect(
-      FileService.getFileDownload(TABLE_ID, [fileField()], 'fil_1', reader),
-    ).resolves.toMatchObject({ id: 'fil_1', storageKey: 'key', isInline: false })
+      FileService.getFileDownload(storageStub(), TABLE_ID, [fileField()], 'fil_1', reader),
+    ).resolves.toMatchObject({ id: 'fil_1', isInline: false, stream: expect.any(Readable) })
   })
 
   it('shows an image field’s file inline', async () => {
@@ -213,20 +240,32 @@ describe('FileService.getFileDownload', () => {
     prismaMock.$queryRaw.mockResolvedValue([{ isReferenced: true }])
 
     await expect(
-      FileService.getFileDownload(TABLE_ID, [imageField()], 'fil_1', reader),
+      FileService.getFileDownload(storageStub(), TABLE_ID, [imageField()], 'fil_1', reader),
     ).resolves.toMatchObject({ isInline: true })
   })
 
   it('404s for another table’s file, or a field the caller does not see', async () => {
     prismaMock.fileAsset.findFirst.mockResolvedValue(null)
     await expect(
-      FileService.getFileDownload(TABLE_ID, [fileField()], 'fil_1', reader),
+      FileService.getFileDownload(storageStub(), TABLE_ID, [fileField()], 'fil_1', reader),
     ).rejects.toMatchObject({ statusCode: 404 })
 
     prismaMock.fileAsset.findFirst.mockResolvedValue(stored())
     await expect(
-      FileService.getFileDownload(TABLE_ID, [textField()], 'fil_1', reader),
+      FileService.getFileDownload(storageStub(), TABLE_ID, [textField()], 'fil_1', reader),
     ).rejects.toMatchObject({ statusCode: 404 })
+  })
+
+  it('404s, before anything is sent, for a file whose bytes are gone', async () => {
+    prismaMock.fileAsset.findFirst.mockResolvedValue(stored())
+    prismaMock.$queryRaw.mockResolvedValue([{ isReferenced: true }])
+    const storage = storageStub()
+    storage.openRead.mockResolvedValue(null)
+
+    await expect(
+      FileService.getFileDownload(storage, TABLE_ID, [fileField()], 'fil_1', reader),
+    ).rejects.toMatchObject({ statusCode: 404 })
+    expect(storage.openRead).toHaveBeenCalledWith('key')
   })
 
   it('serves an unattached file to its uploader alone, scanning no records for them', async () => {
@@ -234,13 +273,13 @@ describe('FileService.getFileDownload', () => {
 
     prismaMock.fileAsset.findFirst.mockResolvedValue(stored({ createdById: 'usr_1' }))
     await expect(
-      FileService.getFileDownload(TABLE_ID, [fileField()], 'fil_1', reader),
+      FileService.getFileDownload(storageStub(), TABLE_ID, [fileField()], 'fil_1', reader),
     ).resolves.toMatchObject({ id: 'fil_1' })
     expect(prismaMock.$queryRaw).not.toHaveBeenCalled()
 
     prismaMock.fileAsset.findFirst.mockResolvedValue(stored())
     await expect(
-      FileService.getFileDownload(TABLE_ID, [fileField()], 'fil_1', reader),
+      FileService.getFileDownload(storageStub(), TABLE_ID, [fileField()], 'fil_1', reader),
     ).rejects.toMatchObject({ statusCode: 404 })
   })
 })
@@ -248,7 +287,7 @@ describe('FileService.getFileDownload', () => {
 describe('FileService.reapFiles', () => {
   beforeEach(resetPrismaMock)
 
-  it('removes the bytes, then the rows, of what the query found, past the pending window', async () => {
+  it('deletes the rows past the pending window in one statement, then their bytes', async () => {
     const storage = storageStub()
     prismaMock.$queryRaw.mockResolvedValue([
       { id: 'fil_1', storageKey: 'k1' },
@@ -259,9 +298,7 @@ describe('FileService.reapFiles', () => {
     expect(await FileService.reapFiles(storage, now)).toBe(2)
 
     expect(storage.remove.mock.calls).toEqual([['k1'], ['k2']])
-    expect(prismaMock.fileAsset.deleteMany).toHaveBeenCalledWith({
-      where: { id: { in: ['fil_1', 'fil_2'] } },
-    })
+    expect(prismaMock.$queryRaw.mock.calls[0]?.[0].sql).toMatch(/^\s*DELETE FROM "FileAsset"/)
     expect(prismaMock.$queryRaw.mock.calls[0]?.[0].values).toContainEqual(
       new Date(now.getTime() - FILE_PENDING_TTL_MS),
     )
@@ -282,12 +319,15 @@ describe('FileService.reapFiles', () => {
     expect(prismaMock.$queryRaw).toHaveBeenCalledTimes(2)
   })
 
-  it('keeps a row whose bytes could not be removed, for the next pass', async () => {
+  it('tries every key of a batch, then reports the first removal that failed', async () => {
     const storage = storageStub()
-    storage.remove.mockRejectedValue(new Error('disk'))
-    prismaMock.$queryRaw.mockResolvedValue([{ id: 'fil_1', storageKey: 'k1' }])
+    storage.remove.mockRejectedValueOnce(new Error('disk'))
+    prismaMock.$queryRaw.mockResolvedValue([
+      { id: 'fil_1', storageKey: 'k1' },
+      { id: 'fil_2', storageKey: 'k2' },
+    ])
 
     await expect(FileService.reapFiles(storage)).rejects.toThrow('disk')
-    expect(prismaMock.fileAsset.deleteMany).not.toHaveBeenCalled()
+    expect(storage.remove.mock.calls).toEqual([['k1'], ['k2']])
   })
 })

@@ -137,17 +137,17 @@ describe('buildRecordWhere — per type', () => {
     const authorOrder = buildRecordOrderBy([authorField()], { key: 'added_by', direction: 'asc' })
 
     expect(sqlText(memberOrder.join)).toBe(
-      'LEFT JOIN ( SELECT id AS user_id, name AS user_name FROM "User" ) AS "sort_target" ON "sort_target".user_id = data ->> $1::text',
+      'LEFT JOIN (SELECT id AS ref_id, name AS ref_label FROM "User") AS "sort_target" ON "sort_target".ref_id = data ->> $1::text',
     )
-    expect(sqlText(authorOrder.join)).toContain('ON "sort_target".user_id = "createdById"')
-    expect(sqlText(authorOrder.orderBy)).toContain('"sort_target".user_name ASC NULLS LAST')
+    expect(sqlText(authorOrder.join)).toContain('ON "sort_target".ref_id = "createdById"')
+    expect(sqlText(authorOrder.orderBy)).toContain('"sort_target".ref_label ASC NULLS LAST')
   })
 
   it('sorts a FILE by its file’s name and filters by nothing', () => {
     const order = buildRecordOrderBy([fileField()], { key: 'attachments', direction: 'asc' })
 
     expect(sqlText(order.join)).toBe(
-      'LEFT JOIN ( SELECT id AS file_id, name AS file_name FROM "FileAsset" ) AS "sort_target" ON "sort_target".file_id = data ->> $1::text',
+      'LEFT JOIN (SELECT id AS ref_id, name AS ref_label FROM "FileAsset") AS "sort_target" ON "sort_target".ref_id = data ->> $1::text',
     )
     expect(sqlText(whereFor(fileField(), 'fil_1'))).toBe('WHERE "tableId" = $1')
   })
@@ -426,26 +426,26 @@ describe('buildRecordOrderBy', () => {
     const order = buildRecordOrderBy(table, { key: 'owner', direction: 'asc' })
 
     expect(sqlText(order.orderBy)).toBe(
-      '"sort_target".target_label ASC NULLS LAST, "createdAt" DESC, "number" DESC',
+      '"sort_target".ref_label ASC NULLS LAST, "createdAt" DESC, "number" DESC',
     )
     expect(sqlText(order.join)).toBe(
-      'LEFT JOIN ( SELECT id AS target_id, data ->> $1::text AS target_label FROM "Record" WHERE "tableId" = $2 ) AS "sort_target" ON "sort_target".target_id = data ->> $3::text',
+      'LEFT JOIN (SELECT id AS ref_id, data ->> $1::text AS ref_label FROM "Record" WHERE "tableId" = $2) AS "sort_target" ON "sort_target".ref_id = data ->> $3::text',
     )
     expect(order.join.values).toEqual(['full_name', 'tbl_people', 'owner'])
   })
 
   it('exposes only renamed columns, so nothing around it becomes ambiguous', () => {
     const { join } = buildRecordOrderBy(table, { key: 'owner', direction: 'asc' })
-    const exposed = sqlText(join).match(/AS (target_\w+)/g)
+    const exposed = sqlText(join).match(/AS (ref_\w+)/g)
 
-    expect(exposed).toEqual(['AS target_id', 'AS target_label'])
+    expect(exposed).toEqual(['AS ref_id', 'AS ref_label'])
   })
 
   it('orders a multi-value RELATION by its first link', () => {
     const multi = asMultiple(relationField())
     const { join } = buildRecordOrderBy([multi], { key: 'owner', direction: 'asc' })
 
-    expect(sqlText(join)).toContain('ON "sort_target".target_id = data -> $3::text ->> 0')
+    expect(sqlText(join)).toContain('ON "sort_target".ref_id = data -> $3::text ->> 0')
   })
 
   it('joins nothing for a type whose ordering is already in the row', () => {

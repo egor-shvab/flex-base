@@ -35,6 +35,15 @@ describe('BaseRating', () => {
     ])
   })
 
+  it('is still a labelled radiogroup when given no id', async () => {
+    const wrapper = await rating({ id: undefined })
+    const group = wrapper.get('[role="radiogroup"]')
+
+    expect(document.getElementById(group.attributes('aria-labelledby')!)?.textContent).toContain(
+      'Score',
+    )
+  })
+
   it('checks the chosen score and puts the only tab stop on it', async () => {
     const wrapper = await rating({ modelValue: 3 })
 

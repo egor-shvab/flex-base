@@ -24,6 +24,15 @@ const lastModel = (wrapper: TSegmented) => wrapper.emitted('update:modelValue')?
 describe('BaseSegmented', () => {
   afterEach(unmountAll)
 
+  it('is still a radiogroup named by its label when given no id', async () => {
+    const wrapper = await segmented({ id: undefined })
+    const group = wrapper.get('[role="radiogroup"]')
+
+    expect(document.getElementById(group.attributes('aria-labelledby')!)?.textContent).toContain(
+      'Active',
+    )
+  })
+
   it('is a radiogroup named by its label', async () => {
     const wrapper = await segmented()
     const group = wrapper.get('[role="radiogroup"]')

@@ -5,9 +5,8 @@ import BaseSegmented from '~/components/ui/BaseSegmented.vue'
 import { readDatePrecision } from '#shared/field-types/date'
 import type { IField, TDatePrecision } from '#shared/types/field'
 import type { TFilterValue } from '#shared/types/filter'
-import type { IDateRange, INumberRange } from '#shared/types/range'
-import { isRangeFilterValue } from '#shared/utils/filter'
-import { blankIsNull } from '~/field-types/adapters'
+import type { IDateRange } from '#shared/types/range'
+import { blankIsNull, fromRangeControl, toRangeControl } from '~/field-types/adapters'
 import DateFieldCell from '~/field-types/date/DateFieldCell.vue'
 import { summariseMomentRange } from '~/field-types/prose'
 import type { IAppFieldType, IFieldControl, TRecordFieldControl } from '~/field-types/types'
@@ -84,17 +83,13 @@ function buildPeriodFilter(precision: TPeriodPrecision): IFieldControl<IDateRang
   return {
     component: markRaw(BaseRange),
     props: (field) => ({ ...buildDayRangeProps(field), type }),
-    toControl: (value) =>
-      isRangeFilterValue(value)
-        ? ({ from: toBound(value.from), to: toBound(value.to) } as INumberRange | IDateRange)
-        : value,
+    toControl: (value) => toRangeControl(value, toBound),
     fromControl: (model) =>
-      isRangeFilterValue(model)
-        ? {
-            from: readPeriod(model.from, precision, toPeriodStart),
-            to: readPeriod(model.to, precision, toPeriodEnd),
-          }
-        : { from: null, to: null },
+      fromRangeControl(
+        model,
+        (bound) => readPeriod(bound, precision, toPeriodStart),
+        (bound) => readPeriod(bound, precision, toPeriodEnd),
+      ),
   }
 }
 

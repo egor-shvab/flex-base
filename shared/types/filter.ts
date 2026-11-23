@@ -28,8 +28,9 @@ export interface IFilterValueByType extends Record<TFieldType, TFilterValue> {
   RELATION: string
   MEMBER: string
   AUTHOR: string
-  FILE: string
-  IMAGE: string
+  // Nothing filters by a file: their modules' `filter` is `null`
+  FILE: never
+  IMAGE: never
 }
 
 export type TRecordFilterValues = Record<string, TFilterValue>

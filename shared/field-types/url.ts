@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { buildTextSchema, TEXT_FILTER_VALUE, textFromQuery } from '#shared/field-types/text'
+import { buildTextSchema, parseTextQuery, TEXT_FILTER_VALUE } from '#shared/field-types/typed-text'
 import type { IFieldTypeModule } from '#shared/field-types/types'
 
 export const URL_MAX_LENGTH = 2048
@@ -25,7 +25,7 @@ export const URL_FIELD_TYPE: IFieldTypeModule<'URL'> = {
       ),
     listBase: null,
     blank: () => null,
-    fromQuery: textFromQuery,
+    fromQuery: parseTextQuery,
   },
   options: null,
 }

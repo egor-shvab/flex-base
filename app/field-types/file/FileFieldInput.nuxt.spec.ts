@@ -71,6 +71,40 @@ describe('FileFieldInput', () => {
     expect(lastModel(wrapper)).toEqual(['fil_1', 'fil_2'])
   })
 
+  it('adds a batch chosen while another uploads to it, losing neither', async () => {
+    const wrapper = await input()
+
+    await choose(wrapper, new File(['a'], 'a.pdf'), new File(['b'], 'b.pdf'))
+    await choose(wrapper, new File(['c'], 'c.pdf'))
+
+    await vi.waitFor(() => expect(uploadCount).toBe(3))
+    await flushPromises()
+    expect([...(lastModel(wrapper) as string[])].sort()).toEqual(['fil_1', 'fil_2', 'fil_3'])
+    expect(wrapper.find('[role="status"]').text()).toBe('')
+  })
+
+  it('keeps a file removed while an upload runs removed once the upload lands', async () => {
+    useReferencedFilesStore().cacheFiles(
+      [{ id: 'fil_a', name: 'a.pdf', size: 10, mimeType: 'application/pdf' }],
+      SOURCE,
+    )
+    const wrapper = await input({ modelValue: ['fil_a'] })
+
+    await choose(wrapper, new File(['b'], 'b.pdf'))
+    await wrapper.find('button[aria-label="Remove a.pdf"]').trigger('click')
+
+    await vi.waitFor(() => expect(uploadCount).toBe(1))
+    await flushPromises()
+    expect(lastModel(wrapper)).toEqual(['fil_1'])
+  })
+
+  it('offers no upload while no table page names where files go', async () => {
+    useRelationsStore().optionSource = null
+    const wrapper = await input()
+
+    expect(wrapper.findComponent(BaseFileDrop).exists()).toBe(false)
+  })
+
   it('refuses a file past its cap before sending anything, naming it', async () => {
     const wrapper = await input({ maxBytes: 1 })
 

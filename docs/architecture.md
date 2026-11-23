@@ -69,7 +69,10 @@ Three slices — `shared/field-types/` (`IFieldTypeModule`), `server/db/field-ty
 (`IFieldSqlModule`), `app/field-types/` (`IAppFieldType`) — each with one module per type and a
 `registry.ts` that is the only file enumerating the types (`CLAUDE.md` §9; why: `decisions.md` → _A
 field type is three modules, one per slice, and the bundler is why_). `app/field-types/` sits
-outside `~/components`, so nothing in it is globally registered — import it explicitly.
+outside `~/components`, so nothing in it is globally registered — import it explicitly. Every map
+in a `registry.ts` is one slot of every module, built by `pickSlot`, so a type joins with one
+`MODULES` line (and its `FIELD_TYPES` entry). What several types share lives in a fragment module
+(below), never in one type's module, so no type imports another.
 
 **Indexability** — `filterIndex` / `sortIndex` (`'btree' | 'trigram' | 'gin' | null`) sit on the SQL
 _rules_, not the module, so `sqlFor` resolves cardinality for free (a widened SELECT filters through
@@ -84,7 +87,8 @@ beyond the type's label"; callers index it directly.
 
 **Options** — a type's `Field.options` keys are declared by its module (`options`), never by the
 validation, the service or the form. The body stays flat, so `FIELD_OPTION_INPUT_SHAPE` merges every
-module's `input` into `fieldInputSchema` (each key owned by one module, with a default) and
+module's `input` into `fieldInputSchema` (each key owned by one module, with a default — a spec
+holds it, since the merge would silently keep the last) and
 `FIELD_OPTION_STORED_SHAPE` into `storedFieldOptionsSchema`; `shared/field-types/options.ts` holds the
 resolvers the schema, `FieldService` and the seed call (`refineFieldOptions`,
 `toStoredFieldOptions`, `findOptionChangeError`) and `toFieldOptionsInput`, which fills the form.
@@ -95,12 +99,14 @@ entered picks the control: `input` and `filter` may be a function of the field
 (`TFieldControlChoice`), resolved by `inputFor`/`filterFor` after the multi override, and `blank` is
 always one. `canLabelRecords` and `reference` are the
 module flags read instead of a type check (`canLabelRecords()`, `isRecordReference()`,
-`isUserReference()`).
+`isUserReference()`, `isFileReference()`); `upload` is non-null exactly for a file reference, and
+`filter: null` exactly where the SQL slot is `notFilterable` — both held by registry specs.
 
 **A computed type** (AUTHOR) declares `computed` — where its value comes from, a record column —
 and stores nothing in `data`. `isComputedField` is its only reader of record: `buildRecordSchema`
 leaves it out (a value sent for it is dropped), `fieldInputSchema` refuses it `required`, the
-server's `editableFields` never includes it, and the role editor offers it Hidden or Read only.
+server's `editableFields` never includes it, its app module's `input` is `null` (`inputFor`
+refuses it), and the role editor offers it Hidden or Read only.
 `readFieldValue(record, field)` is the one way to read a field's value, stored or computed — the
 cell resolver and the user lookup both call it — and its SQL `expr` takes the field, not the key,
 for the same reason.
@@ -119,12 +125,13 @@ shows more there (BARCODE's symbol) reads it, rather than the dialog styling ano
 
 **Controls** — `TRecordFieldControl` is `Required<IFieldControl<TRecordValue>>` because a record
 input always adapts, so `RecordForm` never branches on an adapter. Fragment modules hold what a type
-composes — `adapters.ts`, `prose.ts`, and the server's `fragments.ts`; `record-sql.ts` keeps only
-what does not vary per type. Every "All" / "— Select —" is a placeholder plus `clearable`; the
+composes — `adapters.ts`, `prose.ts`, `typed-text.ts` and `user-reference.ts` in the app,
+`typed-text.ts` and `reference-value.ts` in `shared/`, and the server's `fragments.ts`;
+`record-sql.ts` keeps only what does not vary per type. Every "All" / "— Select —" is a placeholder plus `clearable`; the
 cleared value is still `''`.
 
-**`relation/RelationFieldSelect.vue`** is the one control that is a component: its candidates are
-another table's records. It serves form and filter (`valueBy`: a record input speaks ids, a filter
+**`relation/RelationFieldSelect.vue`** is a control that is a component, as MEMBER's picker and
+FILE's upload input are: its candidates are another table's records. It serves form and filter (`valueBy`: a record input speaks ids, a filter
 speaks numbers), renders **two `BaseSelect` branches** because `multiple` is tied to the model's
 type, is always `searchable` with a server-side `loadOptions`, and appends a linked record the seed
 does not offer so saving a form never drops a link.

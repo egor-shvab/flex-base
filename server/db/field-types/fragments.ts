@@ -89,9 +89,21 @@ export const withinRange: TFilterSql = (expr, value) => {
 }
 
 /**
- * A derived table with renamed columns, not a plain `LEFT JOIN "Record"`: that self-join would make
- * every unqualified `data`, `id` and `"tableId"` in the surrounding query ambiguous.
+ * Orders by a label read from another row: `source` selects it as `ref_label` beside its `ref_id`.
+ * A derived table with renamed columns, not a plain `LEFT JOIN "Record"`, which would make every
+ * unqualified `data`, `id` and `"tableId"` around it ambiguous; `LEFT`, so a dangling id keeps its
+ * row and sorts last.
  */
+function labelJoin(source: Prisma.Sql, storedId: Prisma.Sql, alias: string): IJoinedSort {
+  const joined = Prisma.raw(`"${alias}"`)
+
+  return {
+    join: Prisma.sql`LEFT JOIN (${source}) AS ${joined} ON ${joined}.ref_id = ${storedId}`,
+    expr: Prisma.sql`${joined}.ref_label`,
+  }
+}
+
+/** Orders by the linked record's label field, read from the target table alone. */
 export function targetLabelJoin(field: IField, alias: string): IJoinedSort {
   const storedId = isMultiValue(field)
     ? Prisma.sql`data -> ${field.key}::text ->> 0`
@@ -104,42 +116,26 @@ export function targetLabelJoin(field: IField, alias: string): IJoinedSort {
     return { join: Prisma.empty, expr: storedId }
   }
 
-  const joined = Prisma.raw(`"${alias}"`)
-
-  return {
-    join: Prisma.sql`LEFT JOIN (
-      SELECT id AS target_id, data ->> ${labelFieldKey}::text AS target_label
-      FROM "Record" WHERE "tableId" = ${targetTableId}
-    ) AS ${joined} ON ${joined}.target_id = ${storedId}`,
-    expr: Prisma.sql`${joined}.target_label`,
-  }
+  return labelJoin(
+    Prisma.sql`SELECT id AS ref_id, data ->> ${labelFieldKey}::text AS ref_label
+      FROM "Record" WHERE "tableId" = ${targetTableId}`,
+    storedId,
+    alias,
+  )
 }
 
-/**
- * Orders by the name of the user an id names: a derived table with renamed columns, as above,
- * reading only `id` and `name` — a user's email or hash never reaches the query.
- */
+/** Orders by the name of the user an id names — a user's email or hash never reaches the query. */
 export function userNameJoin(storedId: Prisma.Sql, alias: string): IJoinedSort {
-  const joined = Prisma.raw(`"${alias}"`)
-
-  return {
-    join: Prisma.sql`LEFT JOIN (
-      SELECT id AS user_id, name AS user_name FROM "User"
-    ) AS ${joined} ON ${joined}.user_id = ${storedId}`,
-    expr: Prisma.sql`${joined}.user_name`,
-  }
+  return labelJoin(Prisma.sql`SELECT id AS ref_id, name AS ref_label FROM "User"`, storedId, alias)
 }
 
 /** Orders by an uploaded file's name, reading nothing else of its row. */
 export function fileNameJoin(storedId: Prisma.Sql, alias: string): IJoinedSort {
-  const joined = Prisma.raw(`"${alias}"`)
-
-  return {
-    join: Prisma.sql`LEFT JOIN (
-      SELECT id AS file_id, name AS file_name FROM "FileAsset"
-    ) AS ${joined} ON ${joined}.file_id = ${storedId}`,
-    expr: Prisma.sql`${joined}.file_name`,
-  }
+  return labelJoin(
+    Prisma.sql`SELECT id AS ref_id, name AS ref_label FROM "FileAsset"`,
+    storedId,
+    alias,
+  )
 }
 
 /** For a type nothing filters by: its shared module claims no param, so this is never reached. */

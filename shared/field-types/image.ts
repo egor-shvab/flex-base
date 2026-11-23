@@ -1,10 +1,8 @@
-import { z } from 'zod'
 import { IMAGE_MAX_BYTES } from '#shared/constants/file'
+import { buildReferenceSchema } from '#shared/field-types/reference-value'
 import type { IFieldTypeModule } from '#shared/field-types/types'
 
-function fileReference(): z.ZodType<string> {
-  return z.string().min(1, 'Choose a file')
-}
+const fileReference = buildReferenceSchema('Choose a file')
 
 /** An uploaded image's id; whether it may be attached is the server's to check. */
 export const IMAGE_FIELD_TYPE: IFieldTypeModule<'IMAGE'> = {

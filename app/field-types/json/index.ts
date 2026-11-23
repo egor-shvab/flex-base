@@ -2,7 +2,8 @@ import { markRaw } from 'vue'
 import BaseTextarea from '~/components/ui/BaseTextarea.vue'
 import { blankIsNull } from '~/field-types/adapters'
 import JsonFieldCell from '~/field-types/json/JsonFieldCell.vue'
-import { summariseContains, TEXT_FILTER } from '~/field-types/text'
+import { summariseContains } from '~/field-types/prose'
+import { TEXT_FILTER } from '~/field-types/typed-text'
 import type { IAppFieldType } from '~/field-types/types'
 
 /** Indented two spaces once it parses; kept as typed while it does not, for the schema to report. */

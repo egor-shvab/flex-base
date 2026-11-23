@@ -36,11 +36,13 @@ function requireFilterRules(field: IField): IFilterValueRules<TFilterValue> {
 }
 
 export function filterShapeFor(field: IField): IFilterValueRules<TFilterValue>['shape'] {
-  return isMultiValue(field) ? 'list' : requireFilterRules(field).shape
+  const rules = requireFilterRules(field)
+  return isMultiValue(field) ? 'list' : rules.shape
 }
 
 export function emptyFilterValueFor(field: IField): TFilterValue {
-  return isMultiValue(field) ? [] : requireFilterRules(field).empty
+  const rules = requireFilterRules(field)
+  return isMultiValue(field) ? [] : rules.empty
 }
 
 const RANGE_PARAM_SUFFIX = { from: '_from', to: '_to' } as const

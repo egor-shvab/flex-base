@@ -391,9 +391,10 @@ the field empty — `required` would stop meaning anything for that role.
 ### A file's owners are `SetNull`, and a reaper removes what nothing reaches
 
 `FileAsset.tableId` and `fieldId` are `SetNull`: a cascade would drop the row in the same
-statement as the table and leave the bytes on disk with nothing naming them. The reaper removes
-the bytes before the row, so a failed removal leaves the row for the next pass rather than a file
-no row names. Rejected: deleting files inside each delete path — record, field, table, workspace,
+statement as the table and leave the bytes on disk with nothing naming them. The reaper deletes
+a batch's rows in the statement that checks them, then removes their bytes: a file attached
+before the statement is never taken, and a failed removal leaves bytes no row names — the smaller
+harm, as a crashed upload does — rather than a record naming a file whose bytes are gone. Rejected: deleting files inside each delete path — record, field, table, workspace,
 a value replaced in the form — five places to keep right, none of them transactional with the disk.
 
 ### One file per upload request, and no generated previews
@@ -519,6 +520,14 @@ module-global instance, a cross-request hazard under SSR. A control that talks t
 the exception — `RelationFieldSelect` and `MemberFieldSelect` (their candidates come from the
 server), `FileFieldInput` (it uploads) — and so is a type's `configEditor` (its part of the field
 form has markup and state of its own).
+
+### Whoever reads a member field may list every member's name
+
+The member picker's options — every member of the workspace, by name — answer to reading the
+table, not to `MEMBERS_VIEW`: a reader who filters by a member must be able to pick one, and the
+names already reach them on every record that names a member or an author. The id and name only,
+never an email. Rejected: requiring an edit right on the field — the filter would offer nothing to
+the readers it is for.
 
 ### Authorship is a field type, and the barcode encoder loads on demand
 
@@ -657,7 +666,8 @@ strength of the word "search".
 
 A per-row label subquery cost ~1.5 s over 800k rows; a join costs ~0.4 s, ~0.17 s with the field
 opted in (the join probes `data ->> key`, which the relation's _filter_ index covers). **The join
-must be a derived table exposing renamed columns** (`target_id`, `target_label`): a plain self-join
+must be a derived table exposing renamed columns** (`ref_id`, `ref_label`, from `labelJoin`, which
+the member, author and file sorts share): a plain self-join
 on `"Record"` makes every unqualified column ambiguous. It is `LEFT` and narrowed to the target
 table, so a dangling or foreign link keeps its row and sorts last. `sortIndex` stays `null`.
 

@@ -1,8 +1,9 @@
+import type { Readable } from 'node:stream'
 import { createError } from 'h3'
 import { prisma } from '#server/db/prisma'
 import {
   buildFileReferenceExists,
-  buildReapableFilesQuery,
+  buildReapFilesDelete,
   fileDownloadSelect,
   REAP_BATCH_SIZE,
   fileRefSelect,
@@ -14,11 +15,12 @@ import { FILE_NAME_MAX_LENGTH } from '#shared/constants/file'
 import { readFieldValue } from '#shared/field-types/computed'
 import { isFileReference } from '#shared/field-types/reference'
 import { UPLOAD_BY_TYPE } from '#shared/field-types/registry'
+import type { IFileUploadRules } from '#shared/field-types/types'
 import type { IField } from '#shared/types/field'
 import type { IFileRef } from '#shared/types/file'
 import type { IRecord, TRecordData } from '#shared/types/record'
 import type { TRecordScope } from '#shared/types/workspace'
-import { toReferenceIds } from '#shared/utils/reference-ids'
+import { isStoredReference, toReferenceIds } from '#shared/utils/reference-ids'
 
 /** Unattached files wait this long for the record they were uploaded for. */
 export const FILE_PENDING_TTL_MS = 24 * 60 * 60 * 1000
@@ -39,11 +41,23 @@ function toDisplayName(name: string): string {
   return (printable === '' ? 'file' : printable).slice(0, FILE_NAME_MAX_LENGTH)
 }
 
-/** The upload rules of a field the caller may write and that stores files; 404 otherwise. */
-function requireUploadRules(field: IField | undefined) {
-  const rules = field ? UPLOAD_BY_TYPE[field.type] : null
-  if (!field || !rules) throw createError({ statusCode: 404, statusMessage: 'Field not found' })
+function requireUploadRules(field: IField): IFileUploadRules {
+  const rules = UPLOAD_BY_TYPE[field.type]
+  if (!rules) throw createError({ statusCode: 404, statusMessage: 'Field not found' })
   return rules
+}
+
+/**
+ * The field of `fieldId` among those the caller may write, with its upload rules — read before the
+ * body, whose length they cap; a field that stores no file is a 404.
+ */
+function requireUploadField(
+  editableFields: IField[],
+  fieldId: string,
+): { field: IField; rules: IFileUploadRules } {
+  const field = editableFields.find((candidate) => candidate.id === fieldId)
+  if (!field) throw createError({ statusCode: 404, statusMessage: 'Field not found' })
+  return { field, rules: requireUploadRules(field) }
 }
 
 /**
@@ -53,11 +67,14 @@ function requireUploadRules(field: IField | undefined) {
  */
 async function uploadFile(
   storage: IFileStorage,
-  target: { tableId: string; field: IField | undefined; userId: string },
+  target: { tableId: string; field: IField; userId: string },
   file: IUploadedFile,
 ): Promise<IFileRef> {
   const rules = requireUploadRules(target.field)
 
+  if (file.data.byteLength === 0) {
+    throw createError({ statusCode: 400, statusMessage: 'The file is empty' })
+  }
   if (file.data.byteLength > rules.maxBytes) {
     throw createError({ statusCode: 413, statusMessage: 'File too large' })
   }
@@ -71,7 +88,7 @@ async function uploadFile(
   const row = await prisma.fileAsset.create({
     data: {
       tableId: target.tableId,
-      fieldId: target.field!.id,
+      fieldId: target.field.id,
       name: toDisplayName(file.name),
       mimeType: imageType ?? (file.mimeType || 'application/octet-stream'),
       size: file.data.byteLength,
@@ -85,8 +102,8 @@ async function uploadFile(
 }
 
 export interface IFileDownload extends IFileRef {
-  storageKey: string
   isInline: boolean
+  stream: Readable
 }
 
 /**
@@ -94,6 +111,7 @@ export interface IFileDownload extends IFileRef {
  * not yet attached and their own upload. Anything else is a 404, as if it did not exist.
  */
 async function getFileDownload(
+  storage: IFileStorage,
   tableId: string,
   fields: IField[],
   fileId: string,
@@ -118,10 +136,13 @@ async function getFileDownload(
     if (!isReferenced) throw createError({ statusCode: 404, statusMessage: fileErrors.notFound })
   }
 
+  const stream = await storage.openRead(row.storageKey)
+  if (!stream) throw createError({ statusCode: 404, statusMessage: fileErrors.notFound })
+
   return {
     ...toFileRef(row),
-    storageKey: row.storageKey,
     isInline: UPLOAD_BY_TYPE[field.type]?.isImageOnly === true,
+    stream,
   }
 }
 
@@ -147,15 +168,12 @@ async function assertFileReferences(
     select: { id: true, fieldId: true, createdById: true },
   })
   const rowById = new Map(rows.map((row) => [row.id, row]))
-  let stored: TRecordData | null | undefined
 
   for (const { field, ids } of attached) {
     for (const id of ids) {
       const row = rowById.get(id)
       if (row && row.fieldId === field.id && row.createdById === userId) continue
-
-      stored ??= await findStoredData()
-      if (toReferenceIds(stored?.[field.key]).includes(id)) continue
+      if (isStoredReference(await findStoredData(), field, id)) continue
 
       throw createError({
         statusCode: 400,
@@ -188,20 +206,24 @@ async function resolveReferencedFiles(
   return Object.fromEntries(rows.map((row) => [row.id, toFileRef(row)]))
 }
 
-/** One batch: the bytes before the row, so a failed removal leaves the row for the next pass. */
+/**
+ * One batch: the rows first, then their bytes — a failed removal leaves bytes no row names, the
+ * smaller harm, as an upload does. Every key is tried; the first failure is rethrown for the log.
+ */
 async function reapBatch(storage: IFileStorage, cutoff: Date): Promise<number> {
-  const reapable = await prisma.$queryRaw<{ id: string; storageKey: string }[]>(
-    buildReapableFilesQuery(cutoff),
+  const reaped = await prisma.$queryRaw<{ id: string; storageKey: string }[]>(
+    buildReapFilesDelete(cutoff),
   )
 
-  const removed: string[] = []
-  for (const file of reapable) {
-    await storage.remove(file.storageKey)
-    removed.push(file.id)
+  let failure: unknown
+  for (const file of reaped) {
+    await storage.remove(file.storageKey).catch((error: unknown) => {
+      failure ??= error
+    })
   }
+  if (failure !== undefined) throw failure
 
-  if (removed.length > 0) await prisma.fileAsset.deleteMany({ where: { id: { in: removed } } })
-  return removed.length
+  return reaped.length
 }
 
 /**
@@ -220,6 +242,7 @@ async function reapFiles(storage: IFileStorage, now = new Date()): Promise<numbe
 }
 
 export const FileService = {
+  requireUploadField,
   uploadFile,
   getFileDownload,
   assertFileReferences,

@@ -19,6 +19,7 @@ import { TIME_FIELD_SQL } from '#server/db/field-types/time'
 import { URL_FIELD_SQL } from '#server/db/field-types/url'
 import type { IFieldSqlModule, IFieldSqlRules } from '#server/db/field-types/types'
 import { isMultiValue } from '#shared/field-types/cardinality'
+import { FIELD_TYPES } from '#shared/field-types/registry'
 import type { IField, TFieldType } from '#shared/types/field'
 
 const MODULES: Record<TFieldType, IFieldSqlModule> = {
@@ -43,49 +44,19 @@ const MODULES: Record<TFieldType, IFieldSqlModule> = {
   IMAGE: IMAGE_FIELD_SQL,
 }
 
-export const FIELD_SQL_BY_TYPE: Record<TFieldType, IFieldSqlRules> = {
-  TEXT: MODULES.TEXT.sql,
-  EMAIL: MODULES.EMAIL.sql,
-  PHONE: MODULES.PHONE.sql,
-  URL: MODULES.URL.sql,
-  JSON: MODULES.JSON.sql,
-  BARCODE: MODULES.BARCODE.sql,
-  NUMBER: MODULES.NUMBER.sql,
-  RATING: MODULES.RATING.sql,
-  DURATION: MODULES.DURATION.sql,
-  BOOLEAN: MODULES.BOOLEAN.sql,
-  DATE: MODULES.DATE.sql,
-  DATETIME: MODULES.DATETIME.sql,
-  TIME: MODULES.TIME.sql,
-  SELECT: MODULES.SELECT.sql,
-  RELATION: MODULES.RELATION.sql,
-  MEMBER: MODULES.MEMBER.sql,
-  AUTHOR: MODULES.AUTHOR.sql,
-  FILE: MODULES.FILE.sql,
-  IMAGE: MODULES.IMAGE.sql,
+/** One slot of every module, keyed by its type: how each map below is built. */
+function pickSlot<S extends keyof IFieldSqlModule>(
+  slot: S,
+): Record<TFieldType, IFieldSqlModule[S]> {
+  return Object.fromEntries(FIELD_TYPES.map((type) => [type, MODULES[type][slot]])) as Record<
+    TFieldType,
+    IFieldSqlModule[S]
+  >
 }
 
-export const MULTI_SQL: Record<TFieldType, IFieldSqlRules | null> = {
-  TEXT: MODULES.TEXT.multi,
-  EMAIL: MODULES.EMAIL.multi,
-  PHONE: MODULES.PHONE.multi,
-  URL: MODULES.URL.multi,
-  JSON: MODULES.JSON.multi,
-  BARCODE: MODULES.BARCODE.multi,
-  NUMBER: MODULES.NUMBER.multi,
-  RATING: MODULES.RATING.multi,
-  DURATION: MODULES.DURATION.multi,
-  BOOLEAN: MODULES.BOOLEAN.multi,
-  DATE: MODULES.DATE.multi,
-  DATETIME: MODULES.DATETIME.multi,
-  TIME: MODULES.TIME.multi,
-  SELECT: MODULES.SELECT.multi,
-  RELATION: MODULES.RELATION.multi,
-  MEMBER: MODULES.MEMBER.multi,
-  AUTHOR: MODULES.AUTHOR.multi,
-  FILE: MODULES.FILE.multi,
-  IMAGE: MODULES.IMAGE.multi,
-}
+export const FIELD_SQL_BY_TYPE: Record<TFieldType, IFieldSqlRules> = pickSlot('sql')
+
+export const MULTI_SQL: Record<TFieldType, IFieldSqlRules | null> = pickSlot('multi')
 
 export function sqlFor(field: IField): IFieldSqlRules {
   return (isMultiValue(field) ? MULTI_SQL[field.type] : null) ?? FIELD_SQL_BY_TYPE[field.type]

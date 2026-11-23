@@ -10,7 +10,8 @@ import {
 import type { TBarcodeFormat } from '#shared/types/field'
 import { blankIsNull } from '~/field-types/adapters'
 import BarcodeFieldCell from '~/field-types/barcode/BarcodeFieldCell.vue'
-import { summariseContains, TEXT_FILTER } from '~/field-types/text'
+import { summariseContains } from '~/field-types/prose'
+import { TEXT_FILTER } from '~/field-types/typed-text'
 import type { IAppFieldType } from '~/field-types/types'
 
 const VALUE_HINTS: Record<TBarcodeFormat, string | undefined> = {

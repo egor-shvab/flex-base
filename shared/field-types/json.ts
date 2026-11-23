@@ -1,4 +1,4 @@
-import { buildTextSchema, TEXT_FILTER_VALUE, textFromQuery } from '#shared/field-types/text'
+import { buildTextSchema, parseTextQuery, TEXT_FILTER_VALUE } from '#shared/field-types/typed-text'
 import type { IFieldTypeModule } from '#shared/field-types/types'
 
 export const JSON_MAX_LENGTH = 10_000
@@ -26,7 +26,7 @@ export const JSON_FIELD_TYPE: IFieldTypeModule<'JSON'> = {
     base: () => buildTextSchema(JSON_MAX_LENGTH).refine(isParseableJson, 'Enter valid JSON'),
     listBase: null,
     blank: () => null,
-    fromQuery: textFromQuery,
+    fromQuery: parseTextQuery,
   },
   options: null,
 }

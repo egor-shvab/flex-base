@@ -10,7 +10,7 @@
   >
     <img class="image-cell__image" :src="href" :alt="file.name" loading="lazy" decoding="async" />
   </a>
-  <span v-else class="image-cell--unknown">{{ UNKNOWN_FILE_LABEL }}</span>
+  <span v-else class="image-cell image-cell--unknown">{{ UNKNOWN_FILE_LABEL }}</span>
 </template>
 
 <script setup lang="ts">

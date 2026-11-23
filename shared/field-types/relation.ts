@@ -1,9 +1,8 @@
 import { z } from 'zod'
+import { buildReferenceSchema } from '#shared/field-types/reference-value'
 import type { IFieldTypeModule } from '#shared/field-types/types'
 
-function relationReference(): z.ZodType<string> {
-  return z.string().min(1, 'Choose a record')
-}
+const relationReference = buildReferenceSchema('Choose a record')
 
 const relationOptionInput = {
   targetTableId: z.string().trim().default(''),

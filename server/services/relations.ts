@@ -11,7 +11,7 @@ import type { ILinkedRecord, IRecordOption, TRecordData } from '#shared/types/re
 import { parseAddressNumber } from '#shared/utils/address'
 import { isListFilterValue } from '#shared/utils/filter'
 import { buildRecordLabel } from '#shared/utils/record-label'
-import { toReferenceIds } from '#shared/utils/reference-ids'
+import { isStoredReference, toReferenceIds } from '#shared/utils/reference-ids'
 
 export interface IRelationTarget {
   field: IField
@@ -243,7 +243,6 @@ async function assertRelationTargets(
   if (targets.length === 0) return
 
   const recordsByLookup = await listTargetRecords(targets)
-  let stored: TRecordData | null | undefined
 
   for (const target of targets) {
     const { field, ids } = target
@@ -259,10 +258,7 @@ async function assertRelationTargets(
         })
       }
       if (authorId === undefined || linked.createdById === authorId) continue
-
-      stored ??= await findStoredData()
-      const kept = stored?.[field.key]
-      if (Array.isArray(kept) ? kept.includes(id) : kept === id) continue
+      if (isStoredReference(await findStoredData(), field, id)) continue
 
       throw createError({
         statusCode: 400,

@@ -193,6 +193,14 @@ Whether a record the reader may see holds the file is a `@>` test with no index 
 the reaper's check for an aged file; an uploader's own file skips it. _Reopen if file downloads
 are slow on large tables; it needs a GIN index over `data`, weighed against every write's cost._
 
+### A file attached as the reaper runs can be taken from under the save
+
+A save checks that a newly attached file is the caller's upload, then writes the record; a file
+uploaded more than a day earlier and reaped between the two leaves the record naming a file that
+is gone (shown as unknown). The window is one statement long, and only for a file left unattached
+that long. _Reopen if it is seen; it needs the check and the write in one transaction holding the
+file rows._
+
 ### A file field cannot be filtered or searched
 
 It stores ids; nothing reads a file's name or content for a query. It sorts by the first file's
