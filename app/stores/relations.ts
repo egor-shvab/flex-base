@@ -3,25 +3,21 @@ import { defineStore } from 'pinia'
 import { useRelationsApi } from '~/api/relations'
 import { useFieldOptionCache } from '~/composables/useFieldOptionCache'
 import type { ILinkedRecord, IRecordOption } from '#shared/types/record'
-
-interface IOptionSource {
-  workspaceAddress: string
-  tableAddress: string
-}
+import type { ITableSource } from '~/types/table-source'
 
 export const useRelationsStore = defineStore('relations', () => {
   const api = useRelationsApi()
 
-  const optionCache = useFieldOptionCache<IRecordOption>()
+  /** The table whose page is open: its fields' options and searches are asked of it. */
+  const optionSource = ref<ITableSource | null>(null)
+
+  const optionCache = useFieldOptionCache<IRecordOption>(() => optionSource.value)
   const { optionsByField, optionStatusByField, optionsFor, findOptionStatus } = optionCache
 
   // Shallow and mutated in place, then triggered: a deep ref would proxy every cached record, and
   // copying a field's whole map per merge costs as much as the map
   const linkedByField = shallowRef<Record<string, Record<string, ILinkedRecord>>>({})
   const linkedByFieldNumber = shallowRef<Record<string, Record<number, ILinkedRecord>>>({})
-
-  /** The table whose page is open: its fields' options and searches are asked of it. */
-  const optionSource = ref<IOptionSource | null>(null)
 
   function cacheLinkedRecords(incoming: Record<string, Record<string, ILinkedRecord>>) {
     for (const [fieldId, byRecordId] of Object.entries(incoming)) {
@@ -53,10 +49,7 @@ export const useRelationsStore = defineStore('relations', () => {
    * picker can still search while a load has failed.
    */
   async function ensureOptions(fieldId: string) {
-    const source = optionSource.value
-    if (source === null) return
-
-    const options = await optionCache.ensureOptions(fieldId, async () => {
+    const options = await optionCache.ensureOptions(fieldId, async (source) => {
       const response = await api.options(source.workspaceAddress, source.tableAddress, fieldId)
       return response.options
     })
@@ -76,20 +69,19 @@ export const useRelationsStore = defineStore('relations', () => {
     term: string,
     signal: AbortSignal,
   ): Promise<IRecordOption[]> {
-    const source = optionSource.value
-    if (source === null) return []
+    const options = await optionCache.searchOptions(async (source) => {
+      const response = await api.search(
+        source.workspaceAddress,
+        source.tableAddress,
+        fieldId,
+        term,
+        signal,
+      )
+      return response.options
+    })
+    cacheLinkedRecords({ [fieldId]: toLinkedRecords(options) })
 
-    const response = await api.search(
-      source.workspaceAddress,
-      source.tableAddress,
-      fieldId,
-      term,
-      signal,
-    )
-
-    cacheLinkedRecords({ [fieldId]: toLinkedRecords(response.options) })
-
-    return response.options
+    return options
   }
 
   /** On a table switch: field ids are per table, so nothing cached for the last one is read again. */

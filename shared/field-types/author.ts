@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { buildReferenceSchema } from '#shared/field-types/reference-value'
 import type { IFieldTypeModule } from '#shared/field-types/types'
 import type { IField, TAuthorSource } from '#shared/types/field'
 
@@ -28,7 +29,7 @@ export const AUTHOR_FIELD_TYPE: IFieldTypeModule<
   filter: { shape: 'scalar', empty: '' },
   value: {
     // A filter's value: the record schema leaves a computed field out
-    base: () => z.string().min(1, 'Choose a member'),
+    base: buildReferenceSchema('Choose a member'),
     listBase: null,
     blank: () => null,
     fromQuery: (raw) => raw,

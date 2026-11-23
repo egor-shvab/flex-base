@@ -5,7 +5,6 @@ import { assertBodyWithin, UPLOAD_ENVELOPE_BYTES } from '#server/utils/request-b
 import { routeParam } from '#server/utils/route'
 import { FileService } from '#server/services/files'
 import { FILE_FORM_FIELD } from '#shared/constants/file'
-import { UPLOAD_BY_TYPE } from '#shared/field-types/registry'
 import type { IFileUploadResponse } from '#shared/types/api'
 
 /**
@@ -14,11 +13,10 @@ import type { IFileUploadResponse } from '#shared/types/api'
  */
 export default defineRecordUploadHandler(async (context): Promise<IFileUploadResponse> => {
   const { event, tableId, editableFields, user } = context
-  const fieldId = routeParam(event, 'fieldId')
-  const field = editableFields.find((candidate) => candidate.id === fieldId)
-  const rules = field ? UPLOAD_BY_TYPE[field.type] : null
-
-  if (!rules) throw createError({ statusCode: 404, statusMessage: 'Field not found' })
+  const { field, rules } = FileService.requireUploadField(
+    editableFields,
+    routeParam(event, 'fieldId'),
+  )
 
   assertBodyWithin(event, rules.maxBytes + UPLOAD_ENVELOPE_BYTES, 'File too large', true)
 

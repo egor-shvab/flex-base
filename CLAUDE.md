@@ -380,13 +380,14 @@ replaces the keyboard walk.
 
 - **`prisma/schema.prisma`** — the `FieldType` member (+ migration)
 - **`shared/field-types/<type>.ts`** — `IFieldTypeModule`: `label`, `canBeMultiValue`,
-  `canLabelRecords`, `reference`, `computed`, `filter` (shape + empty), `value` (`base`, `listBase`,
+  `canLabelRecords`, `reference`, `computed`, `upload`, `filter` (shape + empty) or `null`, `value`
+  (`base`, `listBase`,
   `blank`, `fromQuery`), `options` (`input` · `stored` · `refine` · `toStored` · `findChangeError`)
   or `null`
 - **`server/db/field-types/<type>.ts`** — `IFieldSqlModule`: `sql` (`expr` · `filter` ·
   `searchPredicate` or `null` · `sortExpr` only if it orders differently · `sortJoin` only for a
   value in another row · **`filterIndex` and `sortIndex`**) and `multi`
-- **`app/field-types/<type>/index.ts`** — `IAppFieldType`: `input`, `multiInput`, `filter`,
+- **`app/field-types/<type>/index.ts`** — `IAppFieldType`: `input` (`null` if computed), `multiInput`, `filter`,
   `multiFilter`, `cell`, `summary`, `multiSummary`, `icon`, `align`, `configSummary`,
   `configControls`, `configEditor` — plus **one** cell component beside it
 

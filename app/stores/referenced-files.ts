@@ -2,15 +2,12 @@ import { shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { buildFileHref, useFilesApi } from '~/api/files'
 import type { IFileRef } from '#shared/types/file'
-
-export interface IFileSource {
-  workspaceAddress: string
-  tableAddress: string
-}
+import type { ITableSource } from '~/types/table-source'
+import { mergeById } from '~/utils/by-id'
 
 interface ICachedFile {
   file: IFileRef
-  source: IFileSource
+  source: ITableSource
 }
 
 /**
@@ -24,15 +21,9 @@ export const useReferencedFilesStore = defineStore('referenced-files', () => {
 
   function cacheFiles(
     incoming: Record<string, IFileRef> | readonly IFileRef[],
-    source: IFileSource,
+    source: ITableSource,
   ) {
-    const files = Array.isArray(incoming) ? incoming : Object.values(incoming)
-    if (files.length === 0) return
-
-    filesById.value = {
-      ...filesById.value,
-      ...Object.fromEntries(files.map((file) => [file.id, { file, source }])),
-    }
+    filesById.value = mergeById(filesById.value, incoming, (file) => ({ file, source }))
   }
 
   function findFile(fileId: string): IFileRef | undefined {
@@ -46,7 +37,7 @@ export const useReferencedFilesStore = defineStore('referenced-files', () => {
     )
   }
 
-  async function uploadFile(source: IFileSource, fieldId: string, file: File): Promise<IFileRef> {
+  async function uploadFile(source: ITableSource, fieldId: string, file: File): Promise<IFileRef> {
     const response = await api.upload(source.workspaceAddress, source.tableAddress, fieldId, file)
     cacheFiles([response.file], source)
     return response.file

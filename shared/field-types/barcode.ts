@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { buildTextSchema, TEXT_FILTER_VALUE, textFromQuery } from '#shared/field-types/text'
+import { buildTextSchema, parseTextQuery, TEXT_FILTER_VALUE } from '#shared/field-types/typed-text'
 import type { IFieldTypeModule } from '#shared/field-types/types'
 import type { IField, TBarcodeFormat } from '#shared/types/field'
 
@@ -67,7 +67,7 @@ export const BARCODE_FIELD_TYPE: IFieldTypeModule<
     base: (field) => VALUE_SCHEMA_BY_FORMAT[readBarcodeFormat(field)](),
     listBase: null,
     blank: () => null,
-    fromQuery: textFromQuery,
+    fromQuery: parseTextQuery,
   },
   options: {
     input: barcodeOptionInput,

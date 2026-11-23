@@ -78,7 +78,7 @@ export interface IRecordReader {
   userId: string
 }
 
-function buildScopeCondition(scope: TRecordScope, userId: string): Prisma.Sql | null {
+export function buildScopeCondition(scope: TRecordScope, userId: string): Prisma.Sql | null {
   if (scope === 'ALL') return null
   if (scope === 'OWN') return Prisma.sql`"createdById" = ${userId}`
   return Prisma.sql`FALSE`

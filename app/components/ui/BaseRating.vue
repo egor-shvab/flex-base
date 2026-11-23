@@ -16,8 +16,8 @@
   </span>
 
   <BaseField
-    v-else-if="id"
-    :id="id"
+    v-else
+    :id="controlId"
     v-slot="{ labelId, describedBy }"
     class="base-rating"
     :label="label"
@@ -25,7 +25,7 @@
     :hint="hint"
   >
     <div
-      :id="id"
+      :id="controlId"
       class="base-rating__track"
       role="radiogroup"
       :aria-labelledby="labelId"
@@ -58,7 +58,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import type { ComponentPublicInstance } from 'vue'
 
 const FILLED_ICON = 'material-symbols:star-rounded'
@@ -88,6 +88,9 @@ const props = withDefaults(
     readonly: false,
   },
 )
+
+const fallbackId = useId()
+const controlId = computed(() => props.id ?? fallbackId)
 
 const model = defineModel<number | null>({ default: null })
 

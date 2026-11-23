@@ -64,6 +64,10 @@ describe('filterShapeFor', () => {
 
   it('refuses a type nothing filters by, which claims no param to be asked about', () => {
     expect(() => filterShapeFor(fileField())).toThrow('FILE fields are not filtered')
+    expect(() => filterShapeFor(asMultiple(fileField()))).toThrow('FILE fields are not filtered')
+    expect(() => emptyFilterValueFor(asMultiple(fileField()))).toThrow(
+      'FILE fields are not filtered',
+    )
   })
 
   it('overrides a multi-value field to a list whatever its type declares', () => {

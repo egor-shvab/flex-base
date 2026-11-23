@@ -1,5 +1,4 @@
-import { createReadStream } from 'node:fs'
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, open, rm, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { isAbsolute, join, resolve } from 'node:path'
 import type { Readable } from 'node:stream'
@@ -8,7 +7,8 @@ import { useRuntimeConfig } from 'nitropack/runtime'
 /** Where uploaded bytes live, behind a key the user never chose. One driver: the local disk. */
 export interface IFileStorage {
   put: (data: Uint8Array) => Promise<string>
-  openRead: (storageKey: string) => Readable
+  /** `null` when the bytes are gone; opened before anything is sent, so a miss is still a 404. */
+  openRead: (storageKey: string) => Promise<Readable | null>
   remove: (storageKey: string) => Promise<void>
 }
 
@@ -33,7 +33,15 @@ export function createFileStorage(directory: string): IFileStorage {
       await writeFile(toPath(root, storageKey), data, { flag: 'wx' })
       return storageKey
     },
-    openRead: (storageKey) => createReadStream(toPath(root, storageKey)),
+    async openRead(storageKey) {
+      const path = toPath(root, storageKey)
+      try {
+        return (await open(path, 'r')).createReadStream()
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
+        throw error
+      }
+    },
     async remove(storageKey) {
       await rm(toPath(root, storageKey), { force: true })
     },

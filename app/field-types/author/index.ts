@@ -3,7 +3,8 @@ import BaseSegmented from '~/components/ui/BaseSegmented.vue'
 import { readAuthorSource } from '#shared/field-types/author'
 import type { TAuthorSource } from '#shared/types/field'
 import MemberFieldCell from '~/field-types/member/MemberFieldCell.vue'
-import { MEMBER_FILTER, summariseMember } from '~/field-types/member'
+import { summariseMember } from '~/field-types/prose'
+import { MEMBER_FILTER } from '~/field-types/user-reference'
 import type { IAppFieldType } from '~/field-types/types'
 
 const AUTHOR_SOURCE_OPTIONS: { value: TAuthorSource; label: string }[] = [
@@ -11,9 +12,9 @@ const AUTHOR_SOURCE_OPTIONS: { value: TAuthorSource; label: string }[] = [
   { value: 'updatedBy', label: 'Last edited by' },
 ]
 
-/** Computed: the record form shows it read-only, so `input` is never mounted — the filter is. */
+/** Computed: no form edits it, so it has no input — only the member filter and cell. */
 export const AUTHOR_APP_FIELD_TYPE: IAppFieldType<'AUTHOR'> = {
-  input: { ...MEMBER_FILTER, toControl: (value) => value, fromControl: (model) => model as string },
+  input: null,
   multiInput: null,
   filter: MEMBER_FILTER,
   multiFilter: null,

@@ -17,11 +17,12 @@
             size="sm"
             prepend-icon="material-symbols:close-rounded"
             :label="`Remove ${nameOf(fileId)}`"
-            @click="remove(index)"
+            @click="remove(fileId, index)"
           />
         </li>
       </ul>
       <BaseFileDrop
+        v-if="canUpload"
         ref="dropRef"
         :button-label="buttonLabel"
         :accept="accept"
@@ -39,7 +40,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { UNKNOWN_FILE_LABEL } from '#shared/constants/record'
 import type BaseFileDrop from '~/components/ui/BaseFileDrop.vue'
 import { useReferencedFilesStore } from '~/stores/referenced-files'
@@ -88,6 +89,20 @@ const uploadError = ref<string | undefined>()
 
 const attachedIds = computed<string[]>(() => toValueList(model.value))
 
+// What was last written to the model, until the parent passes it back: an upload finishing before
+// then, or a removal, builds on it rather than on a value that is about to be replaced
+let attachedDraft: string[] | null = null
+watch(model, () => {
+  attachedDraft = null
+})
+
+function readCurrentIds(): string[] {
+  return attachedDraft ?? attachedIds.value
+}
+
+/** Uploads go to the table whose page is open; with none, there is nowhere to send a file. */
+const canUpload = computed(() => relations.optionSource !== null)
+
 const uploadStatus = computed(() => {
   if (uploadingCount.value === 0) return ''
   return uploadingCount.value === 1
@@ -105,10 +120,14 @@ function sizeOf(fileId: string): string | undefined {
 }
 
 function setAttached(ids: string[]) {
+  attachedDraft = ids
   model.value = props.multiple ? ids : (ids.at(-1) ?? '')
 }
 
-/** One request per file, in turn: a batch that fails part-way keeps what made it. */
+/**
+ * One request per file, in turn: a batch that fails part-way keeps what made it, and a batch chosen
+ * while another runs adds to it.
+ */
 async function upload(chosen: File[]) {
   const source = relations.optionSource
   if (source === null) return
@@ -120,14 +139,11 @@ async function upload(chosen: File[]) {
     uploadError.value = `${tooLarge.map((file) => file.name).join(', ')}: larger than ${formatFileSize(props.maxBytes)}`
   }
 
-  // Kept here, not re-read from the model: a parent may not have passed the last id back yet
-  const ids = [...attachedIds.value]
-  uploadingCount.value = accepted.length
+  uploadingCount.value += accepted.length
   for (const file of accepted) {
     try {
       const uploaded = await files.uploadFile(source, props.fieldId, file)
-      ids.push(uploaded.id)
-      setAttached(ids)
+      setAttached([...readCurrentIds(), uploaded.id])
     } catch (error) {
       uploadError.value = `${file.name}: ${getApiErrorMessage(error)}`
     } finally {
@@ -137,8 +153,8 @@ async function upload(chosen: File[]) {
 }
 
 /** Focus moves to the next file, or to the button once none is left. */
-async function remove(index: number) {
-  setAttached(attachedIds.value.filter((_, position) => position !== index))
+async function remove(fileId: string, index: number) {
+  setAttached(readCurrentIds().filter((id) => id !== fileId))
   await nextTick()
 
   const buttons = listRef.value?.querySelectorAll<HTMLButtonElement>('button') ?? []

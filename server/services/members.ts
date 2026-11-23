@@ -14,7 +14,7 @@ import type { TRecordFilterValues } from '#shared/types/filter'
 import type { IRecord, TRecordData } from '#shared/types/record'
 import type { IWorkspaceMember, IWorkspaceMembership } from '#shared/types/workspace'
 import { canManageMember, hasPermission } from '#shared/utils/permissions'
-import { toReferenceIds } from '#shared/utils/reference-ids'
+import { isStoredReference, toReferenceIds } from '#shared/utils/reference-ids'
 
 const memberErrors = { notFound: 'Member not found' }
 
@@ -203,14 +203,11 @@ async function assertMemberReferences(
     select: { userId: true },
   })
   const memberIds = new Set(members.map((member) => member.userId))
-  let stored: TRecordData | null | undefined
 
   for (const { field, ids } of named) {
     for (const id of ids) {
       if (memberIds.has(id)) continue
-
-      stored ??= await findStoredData()
-      if (toReferenceIds(stored?.[field.key]).includes(id)) continue
+      if (isStoredReference(await findStoredData(), field, id)) continue
 
       throw createError({
         statusCode: 400,

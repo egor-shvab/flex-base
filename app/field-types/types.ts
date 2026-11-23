@@ -92,7 +92,8 @@ export interface IFieldConfigControl {
 }
 
 export interface IAppFieldType<K extends TFieldType> {
-  input: TFieldControlChoice<TRecordFieldControl>
+  /** `null` for a computed type, which no form edits. */
+  input: TFieldControlChoice<TRecordFieldControl> | null
   multiInput: TRecordFieldControl | null
   /** `null` exactly where the shared module's `filter` is: nothing filters by the type. */
   filter: TFieldControlChoice<IFieldControl<IFilterValueByType[K]>> | null

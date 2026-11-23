@@ -2,8 +2,7 @@ import { markRaw } from 'vue'
 import BaseInput from '~/components/ui/BaseInput.vue'
 import BaseRange from '~/components/ui/BaseRange.vue'
 import type { TFilterValue } from '#shared/types/filter'
-import type { IDateRange, INumberRange } from '#shared/types/range'
-import { isRangeFilterValue } from '#shared/utils/filter'
+import { fromRangeControl, toRangeControl } from '~/field-types/adapters'
 import DurationFieldCell from '~/field-types/duration/DurationFieldCell.vue'
 import { summariseAmountRange } from '~/field-types/prose'
 import type { IAppFieldType } from '~/field-types/types'
@@ -39,15 +38,8 @@ export const DURATION_APP_FIELD_TYPE: IAppFieldType<'DURATION'> = {
   filter: {
     component: markRaw(BaseRange),
     props: (field) => ({ label: field.name, type: 'text', debounce: QUERY_DEBOUNCE_MS }),
-    toControl: (value) =>
-      isRangeFilterValue(value)
-        ? ({ from: toDurationText(value.from), to: toDurationText(value.to) } as
-            INumberRange | IDateRange)
-        : value,
-    fromControl: (model) =>
-      isRangeFilterValue(model)
-        ? { from: readDurationBound(model.from), to: readDurationBound(model.to) }
-        : { from: null, to: null },
+    toControl: (value) => toRangeControl(value, toDurationText),
+    fromControl: (model) => fromRangeControl(model, readDurationBound),
   },
   multiFilter: null,
   cell: markRaw(DurationFieldCell),

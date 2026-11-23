@@ -1,4 +1,5 @@
 import { Prisma } from '#server/generated/prisma/client'
+import { buildScopeCondition } from '#server/db/record-sql'
 import type { IFileRef } from '#shared/types/file'
 import type { TRecordScope } from '#shared/types/workspace'
 
@@ -32,17 +33,12 @@ export function buildFileReferenceExists(
   fileId: string,
   scope: { readScope: TRecordScope; userId: string },
 ): Prisma.Sql {
-  const scopeCondition =
-    scope.readScope === 'ALL'
-      ? Prisma.empty
-      : scope.readScope === 'OWN'
-        ? Prisma.sql`AND "createdById" = ${scope.userId}`
-        : Prisma.sql`AND FALSE`
+  const scopeCondition = buildScopeCondition(scope.readScope, scope.userId)
 
   return Prisma.sql`
     SELECT EXISTS (
       SELECT 1 FROM "Record"
-      WHERE "tableId" = ${tableId} ${scopeCondition}
+      WHERE "tableId" = ${tableId} ${scopeCondition ? Prisma.sql`AND ${scopeCondition}` : Prisma.empty}
         AND data -> ${fieldKey}::text @> to_jsonb(${fileId}::text)
     ) AS "isReferenced"
   `
@@ -51,19 +47,25 @@ export function buildFileReferenceExists(
 export const REAP_BATCH_SIZE = 500
 
 /**
- * The files nothing will ever reach: their table or field gone, or past `cutoff` with no record of
- * their table holding them under their field's key. One statement, however many records.
+ * Deletes, and returns, a batch of the files nothing will ever reach: their table or field gone, or
+ * past `cutoff` with no record of their table holding them under their field's key. The check and
+ * the delete are one statement, so a file attached before it runs is never taken; rows another pass
+ * holds are skipped, not waited on.
  */
-export function buildReapableFilesQuery(cutoff: Date): Prisma.Sql {
+export function buildReapFilesDelete(cutoff: Date): Prisma.Sql {
   return Prisma.sql`
-    SELECT file.id, file."storageKey" FROM "FileAsset" AS file
-    LEFT JOIN "Field" AS field ON field.id = file."fieldId"
-    WHERE file."tableId" IS NULL OR file."fieldId" IS NULL
-      OR (file."createdAt" < ${cutoff} AND NOT EXISTS (
-        SELECT 1 FROM "Record" AS record
-        WHERE record."tableId" = file."tableId"
-          AND record.data -> field.key @> to_jsonb(file.id)
-      ))
-    LIMIT ${REAP_BATCH_SIZE}
+    DELETE FROM "FileAsset" WHERE id IN (
+      SELECT file.id FROM "FileAsset" AS file
+      LEFT JOIN "Field" AS field ON field.id = file."fieldId"
+      WHERE file."tableId" IS NULL OR file."fieldId" IS NULL
+        OR (file."createdAt" < ${cutoff} AND NOT EXISTS (
+          SELECT 1 FROM "Record" AS record
+          WHERE record."tableId" = file."tableId"
+            AND record.data -> field.key @> to_jsonb(file.id)
+        ))
+      LIMIT ${REAP_BATCH_SIZE}
+      FOR UPDATE OF file SKIP LOCKED
+    )
+    RETURNING id, "storageKey"
   `
 }

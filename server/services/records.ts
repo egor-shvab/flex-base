@@ -205,6 +205,7 @@ async function updateRecord(
   actor: IRecordActor,
   expectedUpdatedAt?: Date,
 ): Promise<IRecord> {
+  // Read once however often asked: each check asks again for every id it cannot vouch for itself
   let storedData: Promise<TRecordData | null> | undefined
   const findStoredData = () =>
     (storedData ??= prisma.record
