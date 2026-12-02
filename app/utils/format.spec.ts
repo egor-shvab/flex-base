@@ -3,11 +3,16 @@ import {
   formatCount,
   formatDate,
   formatDateProse,
+  formatDateTime,
+  formatDateTimeProse,
+  formatFileSize,
   formatMatchingRecords,
   formatNumber,
+  formatNumberValue,
   formatTimestamp,
   formatTimestampDay,
 } from '~/utils/format'
+import { numberField } from '~~/test/fixtures'
 
 /** ICU has moved en-GB's separators between versions; any whitespace folds to a space. */
 function spaces(value: string): string {
@@ -45,6 +50,30 @@ describe('formatNumber', () => {
   })
 })
 
+describe('formatNumberValue', () => {
+  it('shows a plain NUMBER as formatNumber does', () => {
+    expect(spaces(formatNumberValue(1250.5, numberField()))).toBe('1,250.5')
+  })
+
+  it('shows a currency NUMBER with its symbol and two decimals', () => {
+    const price = numberField('price', { options: { numberFormat: 'currency', currency: 'EUR' } })
+
+    expect(spaces(formatNumberValue(1250.5, price))).toBe('€1,250.50')
+  })
+
+  it('shows a percent NUMBER as the number it holds, not a fraction of one', () => {
+    const share = numberField('share', { options: { numberFormat: 'percent' } })
+
+    expect(formatNumberValue(15, share)).toBe('15%')
+  })
+
+  it('ignores a currency left over from before the format changed', () => {
+    const count = numberField('count', { options: { currency: 'EUR' } })
+
+    expect(formatNumberValue(3, count)).toBe('3')
+  })
+})
+
 describe('formatDate and formatDateProse', () => {
   it('pad the day for a column and do not for prose', () => {
     expect(spaces(formatDate('2026-01-05'))).toBe('05 Jan 2026')
@@ -54,6 +83,12 @@ describe('formatDate and formatDateProse', () => {
   it('agree on a two-digit day, where padding makes no difference', () => {
     expect(spaces(formatDate('2026-12-25'))).toBe('25 Dec 2026')
     expect(spaces(formatDateProse('2026-12-25'))).toBe('25 Dec 2026')
+  })
+
+  it('show only the month or the year under a coarser precision', () => {
+    expect(spaces(formatDate('2024-03-15', 'month'))).toBe('Mar 2024')
+    expect(spaces(formatDateProse('2024-03-01', 'month'))).toBe('Mar 2024')
+    expect(formatDate('2024-03-15', 'year')).toBe('2024')
   })
 
   it('return an unparseable value unchanged', () => {
@@ -105,5 +140,30 @@ describe('formatMatchingRecords', () => {
 
   it('leaves a large count unseparated', () => {
     expect(formatMatchingRecords(1284)).toBe('1284 matching records')
+  })
+})
+
+describe('formatDateTime', () => {
+  it('writes the day as a date cell does and the minutes as stored, with no zone shift', () => {
+    expect(spaces(formatDateTime('2026-03-04T14:30'))).toBe('04 Mar 2026, 14:30')
+    expect(spaces(formatDateTimeProse('2026-03-04T00:05'))).toBe('4 Mar 2026, 00:05')
+  })
+
+  it('shows anything else as it is', () => {
+    expect(formatDateTime('soon')).toBe('soon')
+    expect(formatDateTime('2026-03-04T14:30Z')).toBe('2026-03-04T14:30Z')
+  })
+})
+
+describe('formatFileSize', () => {
+  it.each([
+    [0, '0 B'],
+    [900, '900 B'],
+    [1024, '1 KB'],
+    [348_160, '340 KB'],
+    [1_258_291, '1.2 MB'],
+    [10 * 1024 * 1024, '10 MB'],
+  ])('writes %i bytes as %s', (bytes, text) => {
+    expect(formatFileSize(bytes)).toBe(text)
   })
 })

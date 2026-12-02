@@ -15,6 +15,8 @@ import {
   toSharedTable,
   toTableAccess,
 } from '#server/db/tables'
+import { isComputedField } from '#shared/field-types/computed'
+import { isRecordReference } from '#shared/field-types/reference'
 import type { IField } from '#shared/types/field'
 import type { ITable } from '#shared/types/table'
 import type { IRecordActor } from '#server/db/records'
@@ -123,7 +125,7 @@ async function listRelationTargetViews(
   const labelKeys = new Set<string>()
 
   for (const field of fields) {
-    const targetTableId = field.type === 'RELATION' ? field.options?.targetTableId : undefined
+    const targetTableId = isRecordReference(field) ? field.options?.targetTableId : undefined
     if (targetTableId === undefined) continue
     targetIds.add(targetTableId)
     if (field.options?.labelFieldKey !== undefined) labelKeys.add(field.options.labelFieldKey)
@@ -172,7 +174,7 @@ function toFieldView(
   views: ReadonlyMap<string, IRelationTargetView>,
   isBypassed: boolean,
 ): IField | null {
-  const targetTableId = field.type === 'RELATION' ? field.options?.targetTableId : undefined
+  const targetTableId = isRecordReference(field) ? field.options?.targetTableId : undefined
   if (targetTableId === undefined || isBypassed) return field
 
   const view = views.get(targetTableId)
@@ -213,7 +215,9 @@ async function resolveFieldScope(
 
   return {
     fields,
-    editableFields: fields.filter((field) => accessByField.get(field.id) === 'EDIT'),
+    editableFields: fields.filter(
+      (field) => accessByField.get(field.id) === 'EDIT' && !isComputedField(field),
+    ),
     targetScopes,
   }
 }
@@ -257,16 +261,22 @@ export async function requireWorkspaceTableWithFields(
 
 /** The caller as `RecordService` and `RelationService` take them. */
 export function toRecordActor(
-  context: { user: IAuthUser } & ITableScope & Pick<IFieldScope, 'targetScopes'>,
+  context: { user: IAuthUser; membership: IWorkspaceMembership } & ITableScope &
+    Pick<IFieldScope, 'targetScopes'>,
 ): IRecordActor {
-  return { userId: context.user.id, access: context.access, targetScopes: context.targetScopes }
+  return {
+    userId: context.user.id,
+    workspaceId: context.membership.workspace.id,
+    access: context.access,
+    targetScopes: context.targetScopes,
+  }
 }
 
 export async function requireFieldTarget(
   membership: IWorkspaceMembership,
   input: TFieldInput,
 ): Promise<void> {
-  if (input.type !== 'RELATION') return
+  if (!isRecordReference(input)) return
 
   // A cuid only: an all-digit target would resolve as a table number and then be stored
   // verbatim in `options.targetTableId`, where every reader expects an id

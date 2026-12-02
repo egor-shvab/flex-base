@@ -4,8 +4,17 @@ import { memberSelect, toSharedMember, type TMemberRow } from '#server/db/worksp
 import { RoleService } from '#server/services/roles'
 import { isMissingRow } from '#server/db/prisma-errors'
 import { buildChangedMeanwhileError, toHttpError } from '#server/utils/http-errors'
+import { userRefSelect } from '#server/db/users'
+import { MEMBER_OPTIONS_LIMIT } from '#shared/constants/record'
+import { isComputedField, readFieldValue } from '#shared/field-types/computed'
+import { isUserReference } from '#shared/field-types/reference'
+import type { IUserRef } from '#shared/types/auth'
+import type { IField } from '#shared/types/field'
+import type { TRecordFilterValues } from '#shared/types/filter'
+import type { IRecord, TRecordData } from '#shared/types/record'
 import type { IWorkspaceMember, IWorkspaceMembership } from '#shared/types/workspace'
 import { canManageMember, hasPermission } from '#shared/utils/permissions'
+import { isStoredReference, toReferenceIds } from '#shared/utils/reference-ids'
 
 const memberErrors = { notFound: 'Member not found' }
 
@@ -123,9 +132,97 @@ async function removeMember(actor: IWorkspaceMembership, memberId: string): Prom
   }
 }
 
+/** Who a member picker offers: the workspace's members now, as names alone. */
+async function listMemberOptions(workspaceId: string, search = ''): Promise<IUserRef[]> {
+  const rows = await prisma.user.findMany({
+    where: {
+      memberships: { some: { workspaceId } },
+      ...(search === '' ? {} : { name: { contains: search, mode: 'insensitive' } }),
+    },
+    orderBy: [{ name: 'asc' }, { id: 'asc' }],
+    take: MEMBER_OPTIONS_LIMIT,
+    select: userRefSelect,
+  })
+
+  return rows.map((row) => ({ id: row.id, name: row.name }))
+}
+
+/**
+ * The names behind every user id the page shows — in a visible field's value or its record
+ * column — in one query. A filter's ids are resolved only for current members: a typed id would
+ * otherwise read back the name of any account at all.
+ */
+async function resolveReferencedUsers(
+  fields: IField[],
+  records: readonly IRecord[],
+  filters: TRecordFilterValues,
+  workspaceId: string,
+): Promise<Record<string, IUserRef>> {
+  const userFields = fields.filter(isUserReference)
+  if (userFields.length === 0) return {}
+
+  const shownIds = new Set(
+    userFields.flatMap((field) =>
+      records.flatMap((record) => toReferenceIds(readFieldValue(record, field))),
+    ),
+  )
+  const filteredIds = new Set(userFields.flatMap((field) => toReferenceIds(filters[field.key])))
+  if (shownIds.size === 0 && filteredIds.size === 0) return {}
+
+  const rows = await prisma.user.findMany({
+    where: {
+      OR: [
+        { id: { in: [...shownIds] } },
+        { id: { in: [...filteredIds] }, memberships: { some: { workspaceId } } },
+      ],
+    },
+    select: userRefSelect,
+  })
+
+  return Object.fromEntries(rows.map((row) => [row.id, { id: row.id, name: row.name }]))
+}
+
+/**
+ * A member named anew must belong to the workspace now. One already stored stays though they have
+ * left, or the record could not be saved again; `findStoredData` is asked only then.
+ */
+async function assertMemberReferences(
+  fields: IField[],
+  data: TRecordData,
+  workspaceId: string,
+  findStoredData: () => Promise<TRecordData | null> = async () => null,
+): Promise<void> {
+  const named = fields
+    .filter((field) => isUserReference(field) && !isComputedField(field))
+    .map((field) => ({ field, ids: toReferenceIds(data[field.key]) }))
+    .filter(({ ids }) => ids.length > 0)
+  if (named.length === 0) return
+
+  const members = await prisma.workspaceMember.findMany({
+    where: { workspaceId, userId: { in: named.flatMap(({ ids }) => ids) } },
+    select: { userId: true },
+  })
+  const memberIds = new Set(members.map((member) => member.userId))
+
+  for (const { field, ids } of named) {
+    for (const id of ids) {
+      if (memberIds.has(id)) continue
+      if (isStoredReference(await findStoredData(), field, id)) continue
+
+      throw createError({
+        statusCode: 400,
+        statusMessage: `${field.name}: choose a member of this workspace`,
+      })
+    }
+  }
+}
+
 export const MemberService = {
   listMembers,
   getMember,
   changeMemberRole,
   removeMember,
+  listMemberOptions,
+  resolveReferencedUsers,
+  assertMemberReferences,
 }

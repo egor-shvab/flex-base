@@ -24,6 +24,15 @@ const lastModel = (wrapper: TSegmented) => wrapper.emitted('update:modelValue')?
 describe('BaseSegmented', () => {
   afterEach(unmountAll)
 
+  it('is still a radiogroup named by its label when given no id', async () => {
+    const wrapper = await segmented({ id: undefined })
+    const group = wrapper.get('[role="radiogroup"]')
+
+    expect(document.getElementById(group.attributes('aria-labelledby')!)?.textContent).toContain(
+      'Active',
+    )
+  })
+
   it('is a radiogroup named by its label', async () => {
     const wrapper = await segmented()
     const group = wrapper.get('[role="radiogroup"]')
@@ -31,6 +40,22 @@ describe('BaseSegmented', () => {
     expect(group.attributes('aria-labelledby')).toBe('active-label')
     expect(wrapper.get('#active-label').text()).toBe('Active')
     expect(radios(wrapper).map((radio) => radio.text())).toEqual(['All', 'Yes', 'No'])
+  })
+
+  it('shows an error and points the group at it', async () => {
+    const wrapper = await segmented({ error: 'Active is required' })
+    const group = wrapper.get('[role="radiogroup"]')
+
+    expect(wrapper.get('#active-error').text()).toBe('Active is required')
+    expect(group.attributes('aria-invalid')).toBe('true')
+    expect(group.attributes('aria-describedby')).toBe('active-error')
+  })
+
+  it('is not marked invalid without an error', async () => {
+    const group = (await segmented()).get('[role="radiogroup"]')
+
+    expect(group.attributes('aria-invalid')).toBeUndefined()
+    expect(group.attributes('aria-describedby')).toBeUndefined()
   })
 
   it('marks exactly the chosen segment checked', async () => {

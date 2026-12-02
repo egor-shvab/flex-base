@@ -4,12 +4,14 @@ import { prisma } from '#server/db/prisma'
 import { buildRecordLabelOrderBy, buildRecordLabelSearch } from '#server/db/record-sql'
 import type { IRecordActor } from '#server/db/records'
 import { RELATION_OPTIONS_LIMIT } from '#shared/constants/record'
+import { isRecordReference } from '#shared/field-types/reference'
 import type { IField } from '#shared/types/field'
 import type { TRecordFilterValues } from '#shared/types/filter'
 import type { ILinkedRecord, IRecordOption, TRecordData } from '#shared/types/record'
 import { parseAddressNumber } from '#shared/utils/address'
 import { isListFilterValue } from '#shared/utils/filter'
 import { buildRecordLabel } from '#shared/utils/record-label'
+import { isStoredReference, toReferenceIds } from '#shared/utils/reference-ids'
 
 export interface IRelationTarget {
   field: IField
@@ -52,16 +54,10 @@ function buildRelationTargets(
   const targets: IRelationTarget[] = []
 
   for (const field of fields) {
-    const targetTableId = field.type === 'RELATION' ? field.options?.targetTableId : undefined
+    const targetTableId = isRecordReference(field) ? field.options?.targetTableId : undefined
     if (targetTableId === undefined) continue
 
-    const ids = new Set<string>()
-    for (const data of rows) {
-      const stored = data[field.key]
-      for (const id of Array.isArray(stored) ? stored : [stored]) {
-        if (typeof id === 'string' && id !== '') ids.add(id)
-      }
-    }
+    const ids = new Set(rows.flatMap((data) => toReferenceIds(data[field.key])))
 
     if (ids.size > 0) targets.push({ field, targetTableId, ids })
   }
@@ -151,7 +147,7 @@ async function resolveFilterTargets(
   const relations: { field: IField; targetTableId: string }[] = []
 
   for (const field of fields) {
-    const targetTableId = field.type === 'RELATION' ? field.options?.targetTableId : undefined
+    const targetTableId = isRecordReference(field) ? field.options?.targetTableId : undefined
     const value = filters[field.key]
     if (targetTableId === undefined || value === undefined) continue
 
@@ -247,7 +243,6 @@ async function assertRelationTargets(
   if (targets.length === 0) return
 
   const recordsByLookup = await listTargetRecords(targets)
-  let stored: TRecordData | null | undefined
 
   for (const target of targets) {
     const { field, ids } = target
@@ -263,10 +258,7 @@ async function assertRelationTargets(
         })
       }
       if (authorId === undefined || linked.createdById === authorId) continue
-
-      stored ??= await findStoredData()
-      const kept = stored?.[field.key]
-      if (Array.isArray(kept) ? kept.includes(id) : kept === id) continue
+      if (isStoredReference(await findStoredData(), field, id)) continue
 
       throw createError({
         statusCode: 400,

@@ -1,5 +1,6 @@
-import type { IAuthUser } from '#shared/types/auth'
+import type { IAuthUser, IUserRef } from '#shared/types/auth'
 import type { IField } from '#shared/types/field'
+import type { IFileRef } from '#shared/types/file'
 import type { IRecord, IRecordOption } from '#shared/types/record'
 import type { ITable, ITableListItem } from '#shared/types/table'
 import type {
@@ -76,6 +77,14 @@ export interface IRecordDeletedResponse extends ITableListItemResponse {
 
 export interface IRelationOptionsResponse {
   options: IRecordOption[]
+}
+
+export interface IMemberOptionsResponse {
+  members: IUserRef[]
+}
+
+export interface IFileUploadResponse {
+  file: IFileRef
 }
 
 export interface IWorkspacesResponse {

@@ -34,6 +34,69 @@ test('a table, its fields and its first record, start to finish', async ({ page,
   await expect(page.getByText('#1')).toBeVisible()
 })
 
+test('a field saved with a display option shows its values that way', async ({
+  page,
+  seedTable,
+}) => {
+  const table = await seedTable('Deals', [{ key: 'company', type: 'TEXT', name: 'Company' }])
+
+  await page.goto(table.settingsUrl)
+  await addField(page, 'Share', 'Number')
+  await page
+    .getByRole('radiogroup', { name: 'Show as' })
+    .getByRole('radio', { name: 'Percent' })
+    .click()
+  await page.getByRole('button', { name: 'Create field' }).click()
+  await expect(page.getByText('percent', { exact: true })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Records' }).click()
+  await page.getByRole('button', { name: 'Add record' }).first().click()
+  await page.getByLabel('Company').fill('Acme')
+  await page.getByLabel('Share').fill('15')
+  await page.getByRole('button', { name: 'Create record' }).click()
+
+  await expect(page.getByRole('row').filter({ hasText: 'Acme' })).toContainText('15%')
+})
+
+test('a field created with each kind of option names it in its row', async ({
+  page,
+  seedTable,
+}) => {
+  const table = await seedTable('Deals', [{ key: 'company', type: 'TEXT', name: 'Company' }])
+  await page.goto(table.settingsUrl)
+
+  await addField(page, 'Fit', 'Rating')
+  await page.getByLabel('Highest score').click()
+  await page.getByRole('option', { name: '10 stars' }).click()
+  await page.getByRole('button', { name: 'Create field' }).click()
+  await expect(page.getByText('out of 10')).toBeVisible()
+
+  await addField(page, 'Edited by', 'Author')
+  await expect(page.getByRole('dialog').getByLabel('Required')).toBeHidden()
+  await page
+    .getByRole('radiogroup', { name: 'Shows' })
+    .getByRole('radio', { name: 'Last edited by' })
+    .click()
+  await page.getByRole('button', { name: 'Create field' }).click()
+  await expect(page.getByText('last edited by')).toBeVisible()
+
+  await addField(page, 'Barcode', 'Barcode')
+  await page
+    .getByRole('radiogroup', { name: 'Format' })
+    .getByRole('radio', { name: 'EAN-13' })
+    .click()
+  await page.getByRole('button', { name: 'Create field' }).click()
+  await expect(page.getByText('EAN-13')).toBeVisible()
+
+  await addField(page, 'Billed in', 'Date')
+  await page
+    .getByRole('radiogroup', { name: 'Precision' })
+    .getByRole('radio', { name: 'Month' })
+    .click()
+  await page.getByRole('button', { name: 'Create field' }).click()
+  await expect(page.getByText('month only')).toBeVisible()
+})
+
 test.describe('allow multiple values', () => {
   test('is offered for SELECT and RELATION only', async ({ page, seedTable }) => {
     const table = await seedTable('Deals', [{ key: 'company', type: 'TEXT', name: 'Company' }])

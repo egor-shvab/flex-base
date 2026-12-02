@@ -20,6 +20,7 @@ const DEALS: IAccessTable = {
   fields: [
     { id: 'fld_company', name: 'Company', type: 'TEXT', required: true },
     { id: 'fld_salary', name: 'Salary', type: 'NUMBER', required: false },
+    { id: 'fld_added_by', name: 'Added by', type: 'AUTHOR', required: false },
   ],
 }
 
@@ -266,7 +267,7 @@ describe('RoleEditor', () => {
       rows: { ...CLERK_ROWS, fields: [{ fieldId: 'fld_salary', access: 'HIDDEN' }] },
     })
 
-    expect(document.body.textContent).toContain('2 fields · 1 hidden')
+    expect(document.body.textContent).toContain('3 fields · 1 hidden')
     expect(tableToggle().getAttribute('aria-expanded')).toBe('false')
     expect(select('Salary in Deals')).toBeNull()
 
@@ -305,6 +306,19 @@ describe('RoleEditor', () => {
     await nextTick()
 
     expect(isDisabled(await openSelect('Salary in Deals'))).toEqual([false, false, true])
+  })
+
+  it('offers a computed field hidden or read only, never editable, and shows it read only', async () => {
+    await mountEditor()
+    tableToggle().click()
+    await nextTick()
+
+    const offered = await openSelect('Added by in Deals')
+
+    expect(offered.map((option) => option.textContent?.trim())).toEqual(['Hidden', 'Read only'])
+    expect(document.querySelector('[role="option"][aria-selected="true"]')?.textContent).toContain(
+      'Read only',
+    )
   })
 
   it('keeps a required field editable while the role adds records', async () => {

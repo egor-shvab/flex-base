@@ -21,10 +21,14 @@ import {
   buildRecordWhere,
   type IRecordOrder,
 } from '#server/db/record-sql'
+import { buildAggregateQuery, type TAggregateRow } from '#server/db/record-aggregates'
+import { FileService } from '#server/services/files'
+import { MemberService } from '#server/services/members'
 import { RelationService } from '#server/services/relations'
 import type { IField } from '#shared/types/field'
 import type {
   IRecord,
+  IRecordAggregates,
   IRecordDetail,
   IRecordPage,
   IRecordQuery,
@@ -62,7 +66,7 @@ function findReadableRecord(
 function listPageRows(where: Prisma.Sql, order: IRecordOrder, query: IRecordQuery) {
   const { page, pageSize } = query
   const offset = (page - 1) * pageSize
-  const columns = Prisma.sql`id, "number", "createdById", data, "createdAt", "updatedAt"`
+  const columns = Prisma.sql`id, "number", "createdById", "updatedById", data, "createdAt", "updatedAt"`
 
   return prisma.$queryRaw<TRecordRow[]>`
     SELECT ${columns} FROM "Record"
@@ -81,16 +85,28 @@ function countMatchingRecords(where: Prisma.Sql) {
   `
 }
 
+/** The rows a view matches: what the caller may read, narrowed by its filters and search. */
+async function buildQueryWhere(
+  tableId: string,
+  fields: IField[],
+  query: Pick<IRecordQuery, 'filters' | 'search'>,
+  actor: IRecordActor,
+) {
+  const resolvedFilters = await RelationService.resolveFilterTargets(fields, query.filters)
+  const reader = { tableId, readScope: actor.access.readScope, userId: actor.userId }
+  const where = buildRecordWhere(reader, fields, resolvedFilters, query.search)
+
+  return { where, resolvedFilters }
+}
+
 async function listRecords(
   tableId: string,
   fields: IField[],
   query: IRecordQuery,
   actor: IRecordActor,
 ): Promise<IRecordPage> {
-  const { page, pageSize, sort, filters, search } = query
-  const resolvedFilters = await RelationService.resolveFilterTargets(fields, filters)
-  const reader = { tableId, readScope: actor.access.readScope, userId: actor.userId }
-  const where = buildRecordWhere(reader, fields, resolvedFilters, search)
+  const { page, pageSize, sort, filters } = query
+  const { where, resolvedFilters } = await buildQueryWhere(tableId, fields, query, actor)
   const order = buildRecordOrderBy(fields, sort)
 
   const [rows, counts] = await prisma.$transaction([
@@ -101,17 +117,43 @@ async function listRecords(
   const records = rows.map((row) => toSharedRecord(row, fields))
   const counted = counts[0]?.count ?? 0
 
+  const [linkedRecords, referencedUsers, referencedFiles] = await Promise.all([
+    RelationService.resolveLinkedRecords(fields, [
+      ...records.map((record) => record.data),
+      resolvedFilters,
+    ]),
+    MemberService.resolveReferencedUsers(fields, records, filters, actor.workspaceId),
+    FileService.resolveReferencedFiles(tableId, fields, records),
+  ])
+
   return {
     records,
     total: Math.min(counted, RECORD_COUNT_CAP),
     totalCapped: counted > RECORD_COUNT_CAP,
     page,
     pageSize,
-    linkedRecords: await RelationService.resolveLinkedRecords(fields, [
-      ...records.map((record) => record.data),
-      resolvedFilters,
-    ]),
+    linkedRecords,
+    referencedUsers,
+    referencedFiles,
   }
+}
+
+/**
+ * Every footer cell and the exact count in one pass over the matching rows — `O(rows)`, so asked
+ * for only while a field shows an aggregate. A field the caller cannot see is not in `fields`.
+ */
+async function listFieldAggregates(
+  tableId: string,
+  fields: IField[],
+  query: Pick<IRecordQuery, 'filters' | 'search'>,
+  actor: IRecordActor,
+): Promise<IRecordAggregates> {
+  const { where } = await buildQueryWhere(tableId, fields, query, actor)
+  const aggregates = buildAggregateQuery(fields)
+
+  const rows = await prisma.$queryRaw<TAggregateRow[]>`${aggregates.select} FROM "Record" ${where}`
+
+  return aggregates.read(rows[0])
 }
 
 async function getRecordDetail(
@@ -134,13 +176,13 @@ async function getRecordDetail(
   }
 
   const record = toRecordWithAuthors(row, fields)
+  const [linkedRecords, referencedUsers, referencedFiles] = await Promise.all([
+    RelationService.resolveLinkedRecords(fields, [record.data]),
+    MemberService.resolveReferencedUsers(fields, [record], {}, actor.workspaceId),
+    FileService.resolveReferencedFiles(table.id, fields, [record]),
+  ])
 
-  return {
-    table,
-    fields,
-    record,
-    linkedRecords: await RelationService.resolveLinkedRecords(fields, [record.data]),
-  }
+  return { table, fields, record, linkedRecords, referencedUsers, referencedFiles }
 }
 
 /** `fields` are the caller's visible ones; `data` holds only those they may write. */
@@ -151,6 +193,8 @@ async function createRecord(
   actor: IRecordActor,
 ): Promise<IRecord> {
   await RelationService.assertRelationTargets(fields, data, actor)
+  await MemberService.assertMemberReferences(fields, data, actor.workspaceId)
+  await FileService.assertFileReferences(tableId, fields, data, actor.userId)
 
   try {
     const record = await prisma.$transaction(async (tx) => {
@@ -193,13 +237,16 @@ async function updateRecord(
   actor: IRecordActor,
   expectedUpdatedAt?: Date,
 ): Promise<IRecord> {
-  await RelationService.assertRelationTargets(fields, data, actor, async () => {
-    const stored = await prisma.record.findUnique({
-      where: buildRecordAddressWhere(tableId, address),
-      select: { data: true },
-    })
-    return (stored?.data as TRecordData | null | undefined) ?? null
-  })
+  // Read once however often asked: each check asks again for every id it cannot vouch for itself
+  let storedData: Promise<TRecordData | null> | undefined
+  const findStoredData = () =>
+    (storedData ??= prisma.record
+      .findUnique({ where: buildRecordAddressWhere(tableId, address), select: { data: true } })
+      .then((stored) => (stored?.data as TRecordData | null | undefined) ?? null))
+
+  await RelationService.assertRelationTargets(fields, data, actor, findStoredData)
+  await MemberService.assertMemberReferences(fields, data, actor.workspaceId, findStoredData)
+  await FileService.assertFileReferences(tableId, fields, data, actor.userId, findStoredData)
 
   let rows: TRecordRow[]
   try {
@@ -266,6 +313,7 @@ async function deleteRecord(
 
 export const RecordService = {
   listRecords,
+  listFieldAggregates,
   getRecordDetail,
   createRecord,
   updateRecord,

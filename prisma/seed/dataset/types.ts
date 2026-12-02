@@ -1,13 +1,25 @@
 import type { TBadgeColor } from '#shared/types/color'
-import type { TFieldType } from '#shared/types/field'
+import type { IFieldOptions, TFieldAggregate, TFieldType } from '#shared/types/field'
 
 export type TSeedValue = string | number | boolean | null | string[]
 
-export interface ISeedField {
+type TSeedDisplayOptions = Pick<
+  IFieldOptions,
+  | 'multiline'
+  | 'numberFormat'
+  | 'currency'
+  | 'datePrecision'
+  | 'canBeUnset'
+  | 'barcodeFormat'
+  | 'authorSource'
+>
+
+export interface ISeedField extends TSeedDisplayOptions {
   name: string
   type: TFieldType
   required?: boolean
   indexed?: boolean
+  aggregate?: TFieldAggregate
   choices?: { value: string; color: TBadgeColor }[]
   target?: string
   labelField?: string

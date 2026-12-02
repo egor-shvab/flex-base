@@ -10,7 +10,7 @@ import {
 import { FULL_TABLE_ACCESS } from '#shared/constants/workspace'
 import { fieldInputSchema, type TFieldInput } from '#shared/validation/field'
 import { prismaMock, resetPrismaMock } from '~~/test/prisma-mock'
-import { asMultiple, relationField, selectField, textField } from '~~/test/fixtures'
+import { asMultiple, authorField, relationField, selectField, textField } from '~~/test/fixtures'
 import { buildMembership, buildTableAccess, MEMBERSHIP_WORKSPACE_ID } from '~~/test/membership'
 
 vi.mock('#server/db/prisma', async () => ({
@@ -460,6 +460,15 @@ describe('a table’s fields as the caller sees them', () => {
     const scope = await requireWorkspaceTableFields(member, TABLE_ID)
 
     expect(keysOf(scope.fields)).toEqual(['company', 'salary'])
+    expect(keysOf(scope.editableFields)).toEqual(['company'])
+  })
+
+  it('shows a computed field but never lets a write set it', async () => {
+    withFields(company, { ...stored(authorField()), id: 'fld_added_by' })
+
+    const scope = await requireWorkspaceTableFields(member, TABLE_ID)
+
+    expect(keysOf(scope.fields)).toEqual(['company', 'added_by'])
     expect(keysOf(scope.editableFields)).toEqual(['company'])
   })
 

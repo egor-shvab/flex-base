@@ -7,7 +7,7 @@ const LONG_NOTE =
   'customs group in Antwerp, and a small analytics unit that reports into the CFO and pays ' +
   'out of a different cost centre entirely. Invoices must be split accordingly or the whole ' +
   'batch is returned, which has happened twice and cost us the better part of a month each ' +
-  'time. Their procurement window opens in the second week of January and closes hard at the ' +
+  'time.\n\nTheir procurement window opens in the second week of January and closes hard at the ' +
   'end of February; anything proposed outside it waits a full year, whatever anyone says in ' +
   'the meantime. Marieke is the only person who can approve above forty thousand, so a quote ' +
   'that goes to her deputy is a quote that has not been sent. They read every accessibility ' +
@@ -40,10 +40,16 @@ const FIELDS: ISeedField[] = [
     ],
   },
   { name: 'Country', type: 'TEXT' },
-  { name: 'Website', type: 'TEXT' },
+  { name: 'Website', type: 'URL' },
   { name: 'Client since', type: 'DATE', indexed: true },
   { name: 'Active', type: 'BOOLEAN' },
-  { name: 'Annual budget', type: 'NUMBER', indexed: true },
+  {
+    name: 'Annual budget',
+    type: 'NUMBER',
+    indexed: true,
+    numberFormat: 'currency',
+    currency: 'EUR',
+  },
   {
     name: 'Tags',
     type: 'SELECT',
@@ -57,7 +63,7 @@ const FIELDS: ISeedField[] = [
       { value: 'Slow payer', color: 'orange' },
     ],
   },
-  { name: 'Notes', type: 'TEXT' },
+  { name: 'Notes', type: 'TEXT', multiline: true },
 ]
 
 // prettier-ignore

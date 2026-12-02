@@ -38,13 +38,13 @@ Non-negotiable:
 
 **In scope:** workspaces (create, rename, delete, switch, transfer ownership), members invited by
 email and accepted in the app, custom roles over a closed permission set with per-table and
-per-field record access, a user's display name, and record authorship
-(`createdBy`/`updatedBy`).
+per-field record access, a user's display name, record authorship (`createdBy`/`updatedBy`), and
+file uploads as the values of FILE and IMAGE fields.
 
 **Out of scope unless explicitly asked:** invite links, sending email
 or verifying addresses, billing, real-time updates, workspace slug/logo/time zone, moving a table
-between workspaces, account deletion, dashboards, activity history, workflows, automations, file
-uploads, import/export, third-party integrations. The architecture may be shaped to accommodate them
+between workspaces, account deletion, dashboards, activity history, workflows, automations,
+file storage beyond a field's values, import/export, third-party integrations. The architecture may be shaped to accommodate them
 only where that also improves existing code. A design element whose feature is out of scope is not
 built.
 
@@ -379,18 +379,21 @@ replaces the keyboard walk.
 **Three modules — one per slice — and one line in each of three registries**, nothing else:
 
 - **`prisma/schema.prisma`** — the `FieldType` member (+ migration)
-- **`shared/field-types/<type>.ts`** — `IFieldTypeModule`: `label`, `canBeMultiValue`, `filter` (shape +
-  empty), `value` (`base`, `listBase`, `blank`, `fromQuery`)
+- **`shared/field-types/<type>.ts`** — `IFieldTypeModule`: `label`, `canBeMultiValue`,
+  `canLabelRecords`, `reference`, `computed`, `upload`, `aggregates`, `filter` (shape + empty) or
+  `null`, `value` (`base`, `listBase`, `blank`, `fromQuery`), `options` (`input` · `stored` ·
+  `refine` · `toStored` · `findChangeError`) or `null`
 - **`server/db/field-types/<type>.ts`** — `IFieldSqlModule`: `sql` (`expr` · `filter` ·
   `searchPredicate` or `null` · `sortExpr` only if it orders differently · `sortJoin` only for a
   value in another row · **`filterIndex` and `sortIndex`**) and `multi`
-- **`app/field-types/<type>/index.ts`** — `IAppFieldType`: `input`, `multiInput`, `filter`,
-  `multiFilter`, `cell`, `summary`, `multiSummary`, `icon`, `align`, `configSummary` — plus **one**
-  cell component beside it
+- **`app/field-types/<type>/index.ts`** — `IAppFieldType`: `input` (`null` if computed),
+  `multiInput`, `filter`, `multiFilter`, `cell`, `summary`, `multiSummary`, `formatAggregate`,
+  `icon`, `align`, `configSummary`, `configControls`, `configEditor` — plus **one** cell component
+  beside it
 
 Then a line in each `registry.ts` (shared, `server/db`, app), its value shape in
-`IFilterValueByType` (`shared/types/filter.ts`), a zod branch in `shared/validation/field.ts` and
-`FieldService.buildOptions` if it takes `options`, and a fixture in `test/fixtures.ts`.
+`IFilterValueByType` (`shared/types/filter.ts`), its option keys in `IFieldOptions` if it takes
+any, and a fixture in `test/fixtures.ts`.
 
 - **The registries are the only files that enumerate the types**, and every map is a total
   `Record<TFieldType, …>` — a new member fails to compile until all three declare it. Never
@@ -401,10 +404,12 @@ Then a line in each `registry.ts` (shared, `server/db`, app), its value shape in
   local can cover it. Nothing is indexed until a field opts in (`docs/architecture.md` §9).
 - **Cardinality is per field** (`options.multiple`); `isMultiValue(field)` is its only reader, and
   each affected registry has a total `MULTI_*` override plus a resolver every consumer calls:
-  `sqlFor`, `inputFor`, `filterFor`, `summaryFor`, `cellComponent`, `filterShapeFor`.
+  `sqlFor`, `inputFor`, `filterFor`, `summaryFor`, `cellComponent`, `filterShapeFor`,
+  `aggregatesFor`.
 - **Inputs, filters and config summaries are data; only cells are components.** A control needing
-  data beyond its own metadata gets a component in its type's folder (RELATION's picker is the only
-  one).
+  data beyond its own metadata, or that talks to the server, gets a component in its type's folder
+  (the RELATION and MEMBER pickers, FILE's upload input), and so does a type's part of the field
+  form that a kit control per key (`configControls`) cannot edit (`configEditor`).
 - **No `switch`/`if` on field type** in pages, services or generic components. If a new type would
   need edits to `RecordForm`, `RecordsTable` or a service, fix the abstraction.
 

@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, devices } from '@playwright/test'
 import { assertDisposableDatabase } from './test/disposable-database'
@@ -12,6 +14,9 @@ const E2E_DATABASE_URL = assertDisposableDatabase(
 )
 
 const NUXT_JWT_SECRET = 'e2e-not-a-real-secret-0123456789abcdef'
+
+// Uploads land outside the repository, one directory per run
+const NUXT_FILE_STORAGE_DIR = join(tmpdir(), `flexbase-e2e-files-${process.pid}`)
 
 // After the guard, so the seed helpers' Prisma singleton connects to the disposable database
 process.env.DATABASE_URL = E2E_DATABASE_URL
@@ -54,6 +59,7 @@ export default defineConfig({
     env: {
       DATABASE_URL: E2E_DATABASE_URL,
       NUXT_JWT_SECRET,
+      NUXT_FILE_STORAGE_DIR,
       PORT,
       NITRO_PORT: PORT,
     },

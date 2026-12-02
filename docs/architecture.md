@@ -69,7 +69,10 @@ Three slices — `shared/field-types/` (`IFieldTypeModule`), `server/db/field-ty
 (`IFieldSqlModule`), `app/field-types/` (`IAppFieldType`) — each with one module per type and a
 `registry.ts` that is the only file enumerating the types (`CLAUDE.md` §9; why: `decisions.md` → _A
 field type is three modules, one per slice, and the bundler is why_). `app/field-types/` sits
-outside `~/components`, so nothing in it is globally registered — import it explicitly.
+outside `~/components`, so nothing in it is globally registered — import it explicitly. Every map
+in a `registry.ts` is one slot of every module, built by `pickSlot`, so a type joins with one
+`MODULES` line (and its `FIELD_TYPES` entry). What several types share lives in a fragment module
+(below), never in one type's module, so no type imports another.
 
 **Indexability** — `filterIndex` / `sortIndex` (`'btree' | 'trigram' | 'gin' | null`) sit on the SQL
 _rules_, not the module, so `sqlFor` resolves cardinality for free (a widened SELECT filters through
@@ -79,8 +82,41 @@ is `null` for RELATION, which orders by a value in another row.
 **Cardinality** — each control registry has a total `MULTI_*` override (`X | null`) and one resolver
 every consumer calls instead of indexing. `null` means "no list form", which `canBeMultiValue` already
 refuses to configure. `MULTI_FILTERS` and `MULTI_SUMMARIES` leave SELECT `null` because a SELECT
-filter is list-shaped already. `FIELD_CONFIG_SUMMARIES` has no override and its `null` means
-"described by its own word" (TEXT); callers index it directly.
+filter is list-shaped already. `FIELD_CONFIG_SUMMARIES` has no override and its `''` means "nothing
+beyond the type's label"; callers index it directly. `aggregatesFor` needs no override map: a list
+answers only `PRESENCE_AGGREGATES`, whatever its type.
+
+**Aggregates** — a field's footer cell (`Field.aggregate`, one of `FIELD_AGGREGATES` or `null`) is
+offered only what its type's `aggregates` lists (`canAggregate`, which the server checks).
+`AGGREGATE_FORMATS` (`formatAggregate`) writes a sum, an average or a range's end as the field
+writes a value, so it is non-null exactly where `aggregates` offers one of those — a spec holds it.
+Counts need no type.
+
+**Options** — a type's `Field.options` keys are declared by its module (`options`), never by the
+validation, the service or the form. The body stays flat, so `FIELD_OPTION_INPUT_SHAPE` merges every
+module's `input` into `fieldInputSchema` (each key owned by one module, with a default — a spec
+holds it, since the merge would silently keep the last) and
+`FIELD_OPTION_STORED_SHAPE` into `storedFieldOptionsSchema`; `shared/field-types/options.ts` holds the
+resolvers the schema, `FieldService` and the seed call (`refineFieldOptions`,
+`toStoredFieldOptions`, `findOptionChangeError`) and `toFieldOptionsInput`, which fills the form.
+`multiple` stays common to all of them. The form renders `FIELD_CONFIG_CONTROLS[type]` — one kit
+control per key, `isVisible` deciding from the form — then mounts `FIELD_CONFIG_EDITORS[type]`, which
+reads the whole form and emits `update` with only its own keys. An option that changes how values are
+entered picks the control: `input` and `filter` may be a function of the field
+(`TFieldControlChoice`), resolved by `inputFor`/`filterFor` after the multi override, and `blank` is
+always one. `canLabelRecords` and `reference` are the
+module flags read instead of a type check (`canLabelRecords()`, `isRecordReference()`,
+`isUserReference()`, `isFileReference()`); `upload` is non-null exactly for a file reference, and
+`filter: null` exactly where the SQL slot is `notFilterable` — both held by registry specs.
+
+**A computed type** (AUTHOR) declares `computed` — where its value comes from, a record column —
+and stores nothing in `data`. `isComputedField` is its only reader of record: `buildRecordSchema`
+leaves it out (a value sent for it is dropped), `fieldInputSchema` refuses it `required`, the
+server's `editableFields` never includes it, its app module's `input` is `null` (`inputFor`
+refuses it), and the role editor offers it Hidden or Read only.
+`readFieldValue(record, field)` is the one way to read a field's value, stored or computed — the
+cell resolver and the user lookup both call it — and its SQL `expr` takes the field, not the key,
+for the same reason.
 
 **Cells** — `cellComponent` and `readCellValue` live in **`cell-resolver.ts`**, consulting
 `RECORD_COLUMNS` first (§5) and falling through to `FIELD_CELLS`. A multi-value field always gets
@@ -90,16 +126,19 @@ the one resolver that does not live in its registry file_). The value handed to 
 `toValueList` for `MultiValueCell` and `toCellSingleValue` otherwise (`app/utils/value-shape.ts`);
 `toValueList` is **the one place** a not-yet-migrated scalar is tolerated, and the multi-value form
 control normalises through it too. `IFieldCellProps.value` is `TRecordSingleValue` (`decisions.md` →
-_One value union, narrowed by shape — and a prop type is a runtime contract_).
+_One value union, narrowed by shape — and a prop type is a runtime contract_). A single-value cell
+also gets `layout` — `'row'` (one truncated line) or `'detail'` (the record dialog): a cell that
+shows more there (BARCODE's symbol) reads it, rather than the dialog styling another type's cell.
 
 **Controls** — `TRecordFieldControl` is `Required<IFieldControl<TRecordValue>>` because a record
 input always adapts, so `RecordForm` never branches on an adapter. Fragment modules hold what a type
-composes — `adapters.ts`, `prose.ts`, and the server's `fragments.ts`; `record-sql.ts` keeps only
-what does not vary per type. Every "All" / "— Select —" is a placeholder plus `clearable`; the
+composes — `adapters.ts`, `prose.ts`, `typed-text.ts` and `user-reference.ts` in the app,
+`typed-text.ts` and `reference-value.ts` in `shared/`, and the server's `fragments.ts`;
+`record-sql.ts` keeps only what does not vary per type. Every "All" / "— Select —" is a placeholder plus `clearable`; the
 cleared value is still `''`.
 
-**`relation/RelationFieldSelect.vue`** is the one control that is a component: its candidates are
-another table's records. It serves form and filter (`valueBy`: a record input speaks ids, a filter
+**`relation/RelationFieldSelect.vue`** is a control that is a component, as MEMBER's picker and
+FILE's upload input are: its candidates are another table's records. It serves form and filter (`valueBy`: a record input speaks ids, a filter
 speaks numbers), renders **two `BaseSelect` branches** because `multiple` is tied to the model's
 type, is always `searchable` with a server-side `loadOptions`, and appends a linked record the seed
 does not offer so saving a form never drops a link.
@@ -195,12 +234,51 @@ a target they may not read hides the field; a hidden label field, or a target re
 drops `labelFieldKey` from the field they are handed, so labels, the label sort join and the
 picker's search all fall back to record numbers without knowing why.
 
+**A user reference** (MEMBER, AUTHOR) is the same arrangement for users, in `MemberService`:
+`resolveReferencedUsers` returns `referencedUsers` beside `linkedRecords` — every id a visible field
+shows on the page, plus a filter's ids **only where they are current members** (a typed id must not
+read back an outsider's name) — in one query, `id` and `name` alone. `assertMemberReferences`
+refuses a member named anew who does not belong to the workspace (400); one already stored stays
+after they leave. `GET …/fields/:fieldId/members` is the picker's source — current members by
+name, for a visible field that names users — never the member list, which carries roles and email.
+Client side, `stores/referenced-users.ts` holds the names; both pickers' option caches are
+`useFieldOptionCache`.
+
 Client side, `app/stores/relations.ts` keeps `linkedByFieldNumber` beside `linkedByField`, keyed the
 way a filter addresses. `RelationFieldCell` takes the target table's **number** from the tables
 store (a relation stores a cuid, a link needs an address); an unresolvable one degrades to text. A
 resolved reference is a `<NuxtLink>` appending to the `detail` chain (§7) — the same cell in table
 and dialog, so nested relations drill without knowing where they render. A deleted target is a
 dashed `<span>` with no `#`.
+
+### Files (FILE, IMAGE)
+
+A file field stores `FileAsset` ids, as a relation stores record ids; the bytes sit in file storage
+(`server/utils/file-storage.ts`, the local disk under `NUXT_FILE_STORAGE_DIR`) behind a random key
+the user never chose. `server/services/files.ts` is the one module that knows what a file means:
+
+- **Upload** — `POST …/fields/:fieldId/files`, one file per request, multipart. The caller must
+  add or edit records (`defineRecordUploadHandler`) and edit the field; the field's `upload`
+  rules cap the size — the declared length first, then the bytes — and an IMAGE field takes only
+  PNG, JPEG, GIF or WebP **by their bytes** (`findImageType`), never SVG. The body-limit middleware
+  lets this path through with its own cap and **requires a length** (411).
+- **Attach** — `assertFileReferences` on every write: a file attached anew must be this table's,
+  uploaded to this field **by the caller**; one already stored stays.
+- **Download** — `GET …/tables/:tableAddress/files/:fileId`: a file of the table under a field
+  the caller sees, held by a record **within their read scope** (`buildFileReferenceExists`), or
+  unattached and their own upload; anything else is a 404. `nosniff` always; `inline` only for an
+  IMAGE field's checked file, `attachment` with an RFC 5987 name otherwise.
+- **Names** — `resolveReferencedFiles` returns `referencedFiles` beside `linkedRecords`, one query
+  per page, scoped to the table. The client caches each with the table it is read through
+  (`stores/referenced-files.ts`): a record opened from a link serves its files under its own table.
+- **Reaping** — owners are `SetNull`, never `Cascade`: a deleted table or field leaves an orphan
+  row, and `reapFiles` (a Nitro plugin, at start and hourly) removes, bytes first, every file whose
+  table or field is gone, or older than `FILE_PENDING_TTL_MS` that no record of its table holds.
+  So deleting a record, a field or a table, or replacing a file in the form, needs no logic of its
+  own.
+
+A type with no filter declares `filter: null` (shared and app): it claims no URL param, so it is
+neither listed in the filter panel nor parsed from a query.
 
 ---
 
@@ -213,7 +291,7 @@ dashed `<span>` with no `#`.
 ```
 
 - A **scalar** (TEXT, BOOLEAN, single RELATION) takes the bare key; a **list** (SELECT, any
-  multi-value field) repeats the key once per value; a **range** (NUMBER, DATE) uses `_from` /
+  multi-value field) repeats the key once per value; a **range** (NUMBER, RATING, DURATION, DATE, DATETIME, TIME) uses `_from` /
   `_to`. **A multi-value field always filters as a list** (`filterShapeFor`).
 - Record columns share the namespace: `?recordNumber=4`, `?createdAt_from=…`; all three are `?sort=`
   keys.
@@ -252,9 +330,13 @@ exact predicates, not a replacement for them_).
 `buildRecordOrderBy` — raw because Prisma cannot `orderBy` a JSON path. Per type,
 `FIELD_SQL_BY_TYPE` gives:
 
-- `expr` — the JSONB projection a **filter** compares; NUMBER and BOOLEAN cast through `jsonCast`,
-  which reads a value of any other JSON type as NULL rather than raising;
-- `sortExpr` — how it **orders**, where that differs;
+- `expr` — the JSONB projection a **filter** compares; NUMBER, RATING, DURATION and BOOLEAN cast
+  through `jsonCast`, which reads a value of any other JSON type as NULL rather than raising;
+- `sortExpr` — how it **orders**, where that differs; TEXT orders by its first 255 characters
+  (`jsonTextPrefix`), what its sort B-tree can hold. A type stored as typed text (EMAIL, PHONE, URL,
+  JSON, BARCODE)
+  takes TEXT's rules whole (`TEXT_SQL`), never a copy, as DATETIME and TIME take DATE's
+  (`DATE_SQL`);
 - `sortJoin` — ordering by a value in **another row** (RELATION only); it beats `sortExpr`, and
   `buildRecordOrderBy` hands the join back (`IRecordOrder`) because only the caller owns `FROM`;
 - `filter` — `matchesPartially` (`ILIKE`, escaped wildcards), `matchesExactly`, `withinRange`
@@ -284,6 +366,11 @@ one statement, searching or not. The count runs as `SELECT 1 … LIMIT RECORD_CO
 same WHERE, reported as `IRecordPage.totalCapped`. Keys and values are bound parameters; keys are
 `::text`-cast to pick the `->>` overload. Ordering falls back to `"createdAt"`, `"number"`; an
 explicit sort puts blanks `NULLS LAST` and breaks ties on `"createdAt" DESC, "number" DESC`.
+**The footer** (`server/db/record-aggregates.ts`) reads every aggregated field and an exact
+`COUNT(*)` in one statement over the **same WHERE** — so a hidden field is never in it and `OWN`
+counts only the caller's rows. Each column is aliased by position (a key is never SQL text), and a
+value comes back through `to_jsonb`, so it is the JSON a record stores. A value is **there** when
+`holdsValue` says so: not NULL and not `''`, and for a list at least one entry.
 **`"number"` is the tie-break that makes paging stable** — unique per table, where `"createdAt"`
 is not (a bulk insert shares one timestamp) — and every B-tree that serves an order ends on it.
 
@@ -319,7 +406,7 @@ name, whatever its type, which would inherit the old values or fail to cast them
 in a migration; Prisma cannot express them and ignores them (`migrate diff` reports nothing).
 
 **Per-field indexes are opt-in** (`Field.indexed`); `server/db/field-indexes.ts` owns the wanted set
-(from `filterIndex`/`sortIndex`), the DDL, creation, dropping and reaping. Six rules not guessable
+(from `filterIndex`/`sortIndex`), the DDL, creation, dropping and reaping. The rules not guessable
 from the code:
 
 - **Each index is partial on its field's table** (`WHERE "tableId" = '…'`). PostgreSQL evaluates an
@@ -328,6 +415,9 @@ from the code:
 - **A built index is stamped with `INDEX_SHAPE`** (its comment); one without the current stamp
   counts as invalid and is rebuilt. Names cannot tell an older shape apart, so **any change to the
   DDL or an index expression bumps the stamp**, or existing indexes keep the old shape for good.
+- **A B-tree row is capped at ~2.7 kB**, and a value past it fails the **write**, not the index.
+  An expression a B-tree indexes must be bounded — hence TEXT's prefix; its sort index is built over
+  `sortExpr`.
 - **Sorting needs one index per direction.** Order is always `NULLS LAST`; a B-tree read backwards
   gives `DESC NULLS FIRST`, which PostgreSQL will not use. `_sa` and `_sd` are separate; `_f`
   doubles as `_sa` when the filter is an ascending B-tree on the same expression.
@@ -523,13 +613,15 @@ _(unit)_ logic a component spec pins. Four clauses are approximated rather than 
 - **Record columns:** `#9` before `#10`; number filter partial _(integration)_; numbers never reused
   _(integration)_; a same-day `Created at` range matches later that day _(integration)_.
 - **Search:** a one-character term is rejected; NUMBER text matches; BOOLEAN and RELATION do not
-  _(integration)_.
+  _(integration)_, nor RATING and DURATION _(unit)_.
 - **Relations:** number + label in cell and picker; sort by label; a deleted target degrades to a
   dashed "Unknown record"; deleting a targeted table is refused.
 - **Record dialog:** opened from View and from a relation without refetching the list; Back/Forward
   close and reopen; cold `?detail=` renders server-side; drill in and `← Back`; Escape closes the
   chain and returns focus; a deleted target reads "This record no longer exists."; the link's ring
   is not clipped; `Open in …` absent for the current table; badge height equal in row and dialog.
+- **Table footer:** a schema manager sets a column's calculation from the keyboard and it survives
+  a reload; it counts every matching record, not the page; a search narrows it.
 - **Row actions:** Delete in the `⋯` menu; keyboard focus into it; Escape closes the menu alone.
 - **Members:** an invited person sees the switcher's count, accepts, and lands in the workspace; a
   role change takes effect on their next page; removal sends them to the workspace's 404; a revoked
@@ -559,6 +651,18 @@ _(unit)_ logic a component spec pins. Four clauses are approximated rather than 
 - **Relation search:** one character searches; `%` is literal; a bare number finds `#42`; fast
   typing then clearing ends on the seed; offline shows "Could not load options." with a Retry
   reachable by Tab, Shift+Tab, Enter, and Tab past it to the next control.
+- **Field types and options:** a record filled through every type's own control — an email,
+  phone and URL as links, a URL only http(s); a rating by its stars and the keyboard; a duration
+  typed `90` reading `1h 30m`; a date and time and a time as typed; a barcode drawn in the dialog;
+  a display option shown its way (currency, percent, month, three-state, multi-line). A field is
+  created with each kind of option — a rating's highest score, an author's source, a barcode's
+  format, a date's precision — and its row names it; an author offers no Required.
+- **People:** a member picked by name from the workspace; an author filled in on save; both
+  filter and sort by the member's name _(integration)_; an outsider refused, a departed member kept
+  _(integration)_.
+- **Files:** a file uploaded in the form, attached on save and downloaded from its row as an
+  attachment; an image shown as a thumbnail, an SVG refused; another table's, a hidden field's or
+  an unreadable record's file is a 404, and the reaper removes what nothing holds _(integration)_.
 - **Colours:** a choice's hue in trigger, options and cell.
 - **Table settings:** rows state type, configuration and key; icon actions named after the field;
   rename moves heading and sidebar together; delete lands on the dashboard; a targeted table refuses
@@ -566,8 +670,9 @@ _(unit)_ logic a component spec pins. Four clauses are approximated rather than 
 - **Sign-out:** logging out on one device signs the user out on another.
 - **Server guards:** a page and a successful API response carry the framing, `nosniff` and referrer
   headers; an error keeps Nitro's stricter `DENY`; an oversized body is a 413.
-- **Accessibility:** no serious/critical axe violation on dashboard, table settings, records, record
-  form, filter drawer, the workspace switcher, every workspace settings section and its dialogs, a
+- **Accessibility:** no serious/critical axe violation on dashboard, table settings, records (with
+  a field of every new kind), record form, a record's detail, the field form for a number and for a
+  rating, filter drawer, the workspace switcher, every workspace settings section and its dialogs, a
   role with a table opened and changed, a new role,
   incoming invitations, and at 375px; nothing below 24×24, with the chip remove asserted at exactly 24.
 - **Mobile shell (375×812):** sidebar `visibility: hidden` until opened; `aria-expanded` tracks;

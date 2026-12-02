@@ -45,6 +45,7 @@ import {
   buildFiltersWithValue,
 } from '#shared/utils/filter'
 import { summaryFor } from '~/field-types/registry'
+import { useReferencedUsersStore } from '~/stores/referenced-users'
 import { useRelationsStore } from '~/stores/relations'
 import { useDelayedFlag } from '~/composables/useDelayedFlag'
 import { formatMatchingRecords } from '~/utils/format'
@@ -68,6 +69,7 @@ const emit = defineEmits<{
 const isFilteringShown = useDelayedFlag(() => props.pending)
 
 const relations = useRelationsStore()
+const referencedUsers = useReferencedUsersStore()
 
 const columns = computed(() => toFilterableColumns(props.fields))
 
@@ -79,6 +81,7 @@ const entries = computed(() =>
     const phrase = summaryFor(field)(value, field, {
       findLinkedRecordByNumber: relations.findLinkedRecordByNumber,
       findLinkedRecord: relations.findLinkedRecord,
+      findUser: referencedUsers.findUser,
     })
     return [{ field, phrase }]
   }),

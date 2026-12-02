@@ -1,7 +1,7 @@
 <template>
   <BaseDetailList class="record-detail" flush>
     <BaseDetailRow v-for="column in columns" :key="column.key" :term="column.name" variant="wrap">
-      <RecordFieldValue :record="record" :column="column" />
+      <RecordFieldValue :record="record" :column="column" layout="detail" />
     </BaseDetailRow>
     <BaseDetailRow v-for="author in authors" :key="author.term" :term="author.term" variant="wrap">
       <template v-if="author.user">{{ author.user.name }}</template>

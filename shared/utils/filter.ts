@@ -16,7 +16,17 @@ import type {
 } from '#shared/types/filter'
 
 function buildRecordColumn(key: string, name: string, type: TFieldType): IField {
-  return { id: key, key, name, type, required: false, options: null, order: 0, indexed: false }
+  return {
+    id: key,
+    key,
+    name,
+    type,
+    required: false,
+    options: null,
+    order: 0,
+    indexed: false,
+    aggregate: null,
+  }
 }
 
 const RECORD_NUMBER_FIELD = buildRecordColumn(RECORD_NUMBER_KEY, 'Record #', 'TEXT')
@@ -28,12 +38,21 @@ export function buildQueryColumns(fields: IField[]): IField[] {
   return [RECORD_NUMBER_FIELD, ...fields, CREATED_AT_FIELD, UPDATED_AT_FIELD]
 }
 
+/** Asked only of a field that claims a param: a type with no filter claims none. */
+function requireFilterRules(field: IField): IFilterValueRules<TFilterValue> {
+  const rules = FILTER_VALUE_BY_TYPE[field.type]
+  if (!rules) throw new Error(`${field.type} fields are not filtered`)
+  return rules
+}
+
 export function filterShapeFor(field: IField): IFilterValueRules<TFilterValue>['shape'] {
-  return isMultiValue(field) ? 'list' : FILTER_VALUE_BY_TYPE[field.type].shape
+  const rules = requireFilterRules(field)
+  return isMultiValue(field) ? 'list' : rules.shape
 }
 
 export function emptyFilterValueFor(field: IField): TFilterValue {
-  return isMultiValue(field) ? [] : FILTER_VALUE_BY_TYPE[field.type].empty
+  const rules = requireFilterRules(field)
+  return isMultiValue(field) ? [] : rules.empty
 }
 
 const RANGE_PARAM_SUFFIX = { from: '_from', to: '_to' } as const
@@ -46,7 +65,10 @@ function toFilterParamClaims(
   fieldKey: string,
   type: TFieldType,
 ): { part: TFilterParamPart; name: string }[] {
-  if (FILTER_VALUE_BY_TYPE[type].shape === 'range') {
+  const rules = FILTER_VALUE_BY_TYPE[type]
+  if (!rules) return []
+
+  if (rules.shape === 'range') {
     return [
       { part: 'from', name: toRangeParamName(fieldKey, 'from') },
       { part: 'to', name: toRangeParamName(fieldKey, 'to') },

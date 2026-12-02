@@ -51,10 +51,24 @@ export const apiPath = {
   fieldOptions: (workspaceAddress: string, tableAddress: string, fieldId: string) =>
     `${tablePath(workspaceAddress, tableAddress)}/fields/${segment(fieldId)}/options`,
 
+  fieldAggregate: (workspaceAddress: string, tableAddress: string, fieldId: string) =>
+    `${tablePath(workspaceAddress, tableAddress)}/fields/${segment(fieldId)}/aggregate`,
+
+  fieldMembers: (workspaceAddress: string, tableAddress: string, fieldId: string) =>
+    `${tablePath(workspaceAddress, tableAddress)}/fields/${segment(fieldId)}/members`,
+
+  fieldFiles: (workspaceAddress: string, tableAddress: string, fieldId: string) =>
+    `${tablePath(workspaceAddress, tableAddress)}/fields/${segment(fieldId)}/files`,
+
+  fileDownload: (workspaceAddress: string, tableAddress: string, fileId: string) =>
+    `${tablePath(workspaceAddress, tableAddress)}/files/${segment(fileId)}`,
+
   clientErrors: '/api/client-errors',
 
   records: (workspaceAddress: string, tableAddress: string) =>
     `${tablePath(workspaceAddress, tableAddress)}/records`,
+  recordAggregates: (workspaceAddress: string, tableAddress: string) =>
+    `${tablePath(workspaceAddress, tableAddress)}/records/aggregates`,
   record: (workspaceAddress: string, tableAddress: string, recordAddress: string) =>
     `${tablePath(workspaceAddress, tableAddress)}/records/${segment(recordAddress)}`,
 } as const

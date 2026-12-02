@@ -11,8 +11,11 @@ export const UI_TEST_SECTIONS: IUiTestSection[] = [
     label: 'Inputs',
     components: [
       'BaseInput',
+      'BaseTextarea',
       'BaseCheckbox',
       'BaseRange',
+      'BaseRating',
+      'BaseFileDrop',
       'BaseSegmented',
       'BaseFieldMessage',
       'BaseColorPicker',
@@ -25,6 +28,7 @@ export const UI_TEST_SECTIONS: IUiTestSection[] = [
     components: [
       'BaseBadge',
       'BaseLinkedRecord',
+      'BaseValueLink',
       'BaseAvatar',
       'BaseIdentity',
       'BaseCount',

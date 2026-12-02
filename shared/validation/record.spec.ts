@@ -45,6 +45,10 @@ describe('blankValueFor', () => {
     expect(blankValueFor(booleanField())).toBe(false)
   })
 
+  it('is null for a checkbox that can be left unset', () => {
+    expect(blankValueFor(booleanField('signed', { options: { canBeUnset: true } }))).toBeNull()
+  })
+
   it('is the empty list for a multi-value field', () => {
     expect(blankValueFor(asMultiple(selectField()))).toEqual([])
     expect(blankValueFor(asMultiple(relationField()))).toEqual([])
@@ -76,6 +80,22 @@ describe('buildRecordSchema — per type', () => {
     expect(parseOne(textField(), '  acme  ')).toMatchObject({ data: { company: 'acme' } })
     expect(parseOne(textField(), 'x'.repeat(1000)).success).toBe(true)
     expect(parseOne(textField(), 'x'.repeat(1001)).success).toBe(false)
+  })
+
+  it('bounds a multi-line TEXT at 10000 characters, line breaks kept', () => {
+    const notes = textField('notes', { options: { multiline: true } })
+
+    expect(parseOne(notes, ' First\nSecond ')).toMatchObject({ data: { notes: 'First\nSecond' } })
+    expect(parseOne(notes, 'x'.repeat(10_000)).success).toBe(true)
+    expect(parseOne(notes, 'x'.repeat(10_001)).success).toBe(false)
+  })
+
+  it('takes any day under a coarser DATE precision, as a coarsened field still holds', () => {
+    const billedIn = dateField('billed_in', { options: { datePrecision: 'month' } })
+
+    expect(parseOne(billedIn, '2024-03-01').success).toBe(true)
+    expect(parseOne(billedIn, '2024-03-15').success).toBe(true)
+    expect(parseOne(billedIn, '2024-03').success).toBe(false)
   })
 
   it('requires NUMBER to be a finite number, not a numeric string', () => {
@@ -123,6 +143,22 @@ describe('buildRecordSchema — required', () => {
     const schema = buildRecordSchema([booleanField('active', { required: true })])
     expect(schema.parse({ active: false })).toEqual({ active: false })
     expect(schema.parse({})).toEqual({ active: false })
+  })
+
+  it('requires an answer from a checkbox that can be left unset', () => {
+    const schema = buildRecordSchema([
+      booleanField('signed', { required: true, options: { canBeUnset: true } }),
+    ])
+
+    expect(issuePaths(schema, {})).toEqual(['signed'])
+    expect(issuePaths(schema, { signed: '' })).toEqual(['signed'])
+    expect(schema.parse({ signed: false })).toEqual({ signed: false })
+  })
+
+  it('stores an unanswered checkbox as null when it may be left unset', () => {
+    const schema = buildRecordSchema([booleanField('signed', { options: { canBeUnset: true } })])
+
+    expect(schema.parse({})).toEqual({ signed: null })
   })
 
   it('accepts a filled-in value', () => {

@@ -116,6 +116,101 @@ focus zoom). _Revisit if touch becomes primary._
 The reference's calendar panel would be a new component with a keyboard grid and locale rules for a
 look. _Reopen when a date field needs a blocked day or a range drawn as one span._
 
+### A month field is a text box in Firefox and Safari
+
+`type="month"` has no picker there; the box takes `YYYY-MM`, which the control's adapter reads like
+the picker's value, and anything else is reported by the schema. _Reopen if a month field draws a
+report from those browsers._
+
+### A date and time carries no time zone
+
+`14:30` is the same digits for every reader; two people in different zones planning one meeting
+must agree which zone it means. _Reopen if a workspace spans zones and a field must be an instant;
+it needs a stored zone or UTC plus the reader's zone._
+
+### A checkbox that can be left unset filters by Yes or No only
+
+The filter has no _Not set_ segment, so an unanswered record is reachable only unfiltered. _Reopen
+when a filter for blanks lands for every type, not for this one alone._
+
+### A multi-line text cannot go back to one line
+
+Values past the single-line limit would stop passing the schema on their next edit, so the switch
+is refused (400) and the checkbox locks once saved. _Reopen if the way back is asked for; it needs a
+check of the stored lengths first._
+
+### A phone number is checked for its shape only
+
+Digits, a leading `+`, spaces and `()-.`, 5 to 20 digits; no numbering plan, so a well-formed
+number that cannot exist is stored. _Reopen if numbers must be dialable or compared, which needs
+libphonenumber and a stored E.164 form._
+
+### A web address must be typed with its scheme
+
+`acme.com` is refused rather than completed to `https://acme.com`: a form control rewriting the
+value under the caret would move it, and the record form has no step between typing and saving.
+_Reopen if the refusal is reported as friction; completing it on blur is the likely shape._
+
+### A rating's highest score cannot be lowered
+
+A stored score above the new highest would stop passing the schema on its next edit, so the field
+form offers only the stored highest and up, and the server refuses a lower one (400). _Reopen if
+lowering is asked for; it needs a check of the stored scores first._
+
+### A JSON field is text to every query
+
+Filter and search match its characters; nothing reads a path inside the document, and a value is
+reformatted only when entered through the form — and its length limit counts the indented
+text, so a document near the limit can pass it typed compact and fail it once indented. _Reopen if records must be filtered by a key,
+which needs JSONB storage and a type of its own._
+
+### A barcode can only change format to a QR code
+
+Every value fits a QR code; one format's value can fail another's check, so any other change is
+refused (400) and the form offers only the stored format and QR. _Reopen if the switch is asked
+for; it needs a check of the stored values first._
+
+### A member picker offers only current members
+
+A member who left stays on the records that name them and keeps their name there, but cannot be
+chosen again — nor filtered for in an author field, whose filter is the same picker. _Reopen if
+former members must be findable; it needs a lookup of every user the table's records name._
+
+### Uploaded files live on one server's disk, with no quota
+
+The local driver suits a single process: a second server would not see the first one's files,
+and nothing caps a workspace's total. _Reopen for more than one server — an S3-compatible driver
+behind the same `IFileStorage` — or when storage use needs a limit._
+
+### An image is shown at its original size, scaled down
+
+No preview is generated, so a table of large photos loads every original. _Reopen if image-heavy
+tables are slow; it needs stored thumbnails._
+
+### Opening someone else's file scans its table's records
+
+Whether a record the reader may see holds the file is a `@>` test with no index behind it, as is
+the reaper's check for an aged file; an uploader's own file skips it. _Reopen if file downloads
+are slow on large tables; it needs a GIN index over `data`, weighed against every write's cost._
+
+### A file attached as the reaper runs can be taken from under the save
+
+A save checks that a newly attached file is the caller's upload, then writes the record; a file
+uploaded more than a day earlier and reaped between the two leaves the record naming a file that
+is gone (shown as unknown). The window is one statement long, and only for a file left unattached
+that long. _Reopen if it is seen; it needs the check and the write in one transaction holding the
+file rows._
+
+### A file field cannot be filtered or searched
+
+It stores ids; nothing reads a file's name or content for a query. It sorts by the first file's
+name. _Reopen if finding records by an attachment is asked for._
+
+### Sorting a text orders by its first 255 characters
+
+The sort index is a B-tree over that prefix, the most a B-tree row holds; two texts alike for that
+long fall back to the newest-first tie-break. _Revisit only if such texts become common._
+
 ### A select no longer opens the OS-native picker on touch
 
 The price of a listbox that colours, searches and loads asynchronously; a searchable one also raises
@@ -171,11 +266,25 @@ deployment, not after the first complaint._
 The build is not awaited, so the toggle reports success and the index is simply absent until the
 next start-up, whose reconcile rebuilds it. _Revisit with the error-log sink._
 
-### A record count stops at 1000, and past it the UI says `1000+`
+### The pager's count stops at 1000; only the footer's is exact
 
 An exact count is `O(rows)` on every list. The pager reads `1–50 of 1000+`; Next still works
-(`decisions.md` → _The count is bounded, and Next does not read the page count_). _Revisit only if
-an exact total is asked for — as a second, opt-in count, never a higher cap._
+(`decisions.md` → _The count is bounded, and Next does not read the page count_). The footer, shown
+once a field has an aggregate, already reads every matching row, so its `N records` is exact and
+may stand beside `1000+`. _Revisit only if the pager should take the footer's count._
+
+### The footer reads every matching row, with no time limit
+
+While a field shows an aggregate, every change of view and every write runs `O(rows)` over the
+matching records; on a large table filtered by an un-indexed field it is as slow as that scan, and
+no `statement_timeout` bounds it. _Revisit with the first table where it shows: a timeout and a
+"too many records to calculate" state are the fix, never a capped sum._
+
+### A checkbox has no footer calculation
+
+Filled and Empty would count every box, since an unticked one is `false`, not blank; a count of
+ticked boxes is not among the reference's footer functions. _Revisit if asked — as a new aggregate,
+proposed to `docs/design/` first._
 
 ### A disabled `BaseButton` with `to` renders `<button disabled>`
 
