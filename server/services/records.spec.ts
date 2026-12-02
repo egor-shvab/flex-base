@@ -147,6 +147,47 @@ describe('RecordService.listRecords', () => {
   })
 })
 
+describe('RecordService.listFieldAggregates', () => {
+  /** The statement's fragments, as the tagged call received them. */
+  function sentFragments(): Prisma.Sql[] {
+    const [, ...values] = prismaMock.$queryRaw.mock.calls[0] ?? []
+    return values as Prisma.Sql[]
+  }
+
+  it('reads every footer cell and the count in one query, over the caller’s view', async () => {
+    prismaMock.$queryRaw.mockResolvedValueOnce([{ recordCount: 3, a0: 2 }])
+    const aggregated = [textField('company', { aggregate: 'FILLED' })]
+
+    const result = await RecordService.listFieldAggregates(
+      TABLE_ID,
+      aggregated,
+      query({ search: 'acme' }),
+      ACTOR,
+    )
+
+    expect(prismaMock.$queryRaw).toHaveBeenCalledTimes(1)
+    expect(result).toEqual({
+      recordCount: 3,
+      results: { company: { aggregate: 'FILLED', count: 2 } },
+    })
+    const [, where] = sentFragments()
+    expect(where?.text).toContain('"tableId" =')
+    expect(where?.values).toContain(TABLE_ID)
+    expect(where?.text).toContain('ILIKE')
+  })
+
+  it('counts only the caller’s own records under an `OWN` scope', async () => {
+    prismaMock.$queryRaw.mockResolvedValueOnce([{ recordCount: 1 }])
+    const ownActor = buildRecordActor(ACTOR_ID, buildTableAccess({ readScope: 'OWN' }))
+
+    await RecordService.listFieldAggregates(TABLE_ID, fields, query(), ownActor)
+
+    const [, where] = sentFragments()
+    expect(where?.text).toContain('"createdById" =')
+    expect(where?.values).toContain(ACTOR_ID)
+  })
+})
+
 describe('RecordService.getRecordDetail', () => {
   it('scopes the lookup to the table the caller proved it owns', async () => {
     prismaMock.record.findUnique.mockResolvedValue(row())

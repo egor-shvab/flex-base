@@ -46,6 +46,7 @@ export const RELATION_APP_FIELD_TYPE: IAppFieldType<'RELATION'> = {
   summary: (value, field, ctx) => `is ${summariseLinkedRecord(ctx, field, String(value))}`,
   multiSummary: (value, field, ctx) =>
     summariseList(value, (id) => summariseLinkedRecord(ctx, field, id)),
+  formatAggregate: null,
   icon: 'material-symbols:arrow-outward-rounded',
   align: 'start',
   configSummary: (field, ctx) => {

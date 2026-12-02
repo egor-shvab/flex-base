@@ -28,6 +28,7 @@ export const FILE_APP_FIELD_TYPE: IAppFieldType<'FILE'> = {
   cell: markRaw(FileFieldCell),
   summary: () => '',
   multiSummary: null,
+  formatAggregate: null,
   icon: 'material-symbols:attach-file-rounded',
   align: 'start',
   configSummary: () => '',

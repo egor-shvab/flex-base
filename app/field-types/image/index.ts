@@ -36,6 +36,7 @@ export const IMAGE_APP_FIELD_TYPE: IAppFieldType<'IMAGE'> = {
   cell: markRaw(ImageFieldCell),
   summary: () => '',
   multiSummary: null,
+  formatAggregate: null,
   icon: 'material-symbols:image-outline-rounded',
   align: 'start',
   configSummary: () => '',

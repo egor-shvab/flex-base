@@ -1,3 +1,4 @@
+import { AMOUNT_AGGREGATES } from '#shared/constants/aggregate'
 import { z } from 'zod'
 import type { IFieldTypeModule } from '#shared/field-types/types'
 
@@ -17,6 +18,7 @@ export const DURATION_FIELD_TYPE: IFieldTypeModule<'DURATION'> = {
   reference: null,
   upload: null,
   computed: null,
+  aggregates: AMOUNT_AGGREGATES,
   filter: { shape: 'range', empty: { from: null, to: null } },
   value: {
     base: () =>

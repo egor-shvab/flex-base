@@ -83,7 +83,14 @@ is `null` for RELATION, which orders by a value in another row.
 every consumer calls instead of indexing. `null` means "no list form", which `canBeMultiValue` already
 refuses to configure. `MULTI_FILTERS` and `MULTI_SUMMARIES` leave SELECT `null` because a SELECT
 filter is list-shaped already. `FIELD_CONFIG_SUMMARIES` has no override and its `''` means "nothing
-beyond the type's label"; callers index it directly.
+beyond the type's label"; callers index it directly. `aggregatesFor` needs no override map: a list
+answers only `PRESENCE_AGGREGATES`, whatever its type.
+
+**Aggregates** — a field's footer cell (`Field.aggregate`, one of `FIELD_AGGREGATES` or `null`) is
+offered only what its type's `aggregates` lists (`canAggregate`, which the server checks).
+`AGGREGATE_FORMATS` (`formatAggregate`) writes a sum, an average or a range's end as the field
+writes a value, so it is non-null exactly where `aggregates` offers one of those — a spec holds it.
+Counts need no type.
 
 **Options** — a type's `Field.options` keys are declared by its module (`options`), never by the
 validation, the service or the form. The body stays flat, so `FIELD_OPTION_INPUT_SHAPE` merges every
@@ -359,6 +366,11 @@ one statement, searching or not. The count runs as `SELECT 1 … LIMIT RECORD_CO
 same WHERE, reported as `IRecordPage.totalCapped`. Keys and values are bound parameters; keys are
 `::text`-cast to pick the `->>` overload. Ordering falls back to `"createdAt"`, `"number"`; an
 explicit sort puts blanks `NULLS LAST` and breaks ties on `"createdAt" DESC, "number" DESC`.
+**The footer** (`server/db/record-aggregates.ts`) reads every aggregated field and an exact
+`COUNT(*)` in one statement over the **same WHERE** — so a hidden field is never in it and `OWN`
+counts only the caller's rows. Each column is aliased by position (a key is never SQL text), and a
+value comes back through `to_jsonb`, so it is the JSON a record stores. A value is **there** when
+`holdsValue` says so: not NULL and not `''`, and for a list at least one entry.
 **`"number"` is the tie-break that makes paging stable** — unique per table, where `"createdAt"`
 is not (a bulk insert shares one timestamp) — and every B-tree that serves an order ends on it.
 
@@ -608,6 +620,8 @@ _(unit)_ logic a component spec pins. Four clauses are approximated rather than 
   close and reopen; cold `?detail=` renders server-side; drill in and `← Back`; Escape closes the
   chain and returns focus; a deleted target reads "This record no longer exists."; the link's ring
   is not clipped; `Open in …` absent for the current table; badge height equal in row and dialog.
+- **Table footer:** a schema manager sets a column's calculation from the keyboard and it survives
+  a reload; it counts every matching record, not the page; a search narrows it.
 - **Row actions:** Delete in the `⋯` menu; keyboard focus into it; Escape closes the menu alone.
 - **Members:** an invited person sees the switcher's count, accepts, and lands in the workspace; a
   role change takes effect on their next page; removal sends them to the workspace's 404; a revoked

@@ -1,3 +1,4 @@
+import { PRESENCE_AGGREGATES } from '#shared/constants/aggregate'
 import { buildTextSchema, parseTextQuery, TEXT_FILTER_VALUE } from '#shared/field-types/typed-text'
 import type { IFieldTypeModule } from '#shared/field-types/types'
 
@@ -21,6 +22,7 @@ export const JSON_FIELD_TYPE: IFieldTypeModule<'JSON'> = {
   reference: null,
   upload: null,
   computed: null,
+  aggregates: PRESENCE_AGGREGATES,
   filter: TEXT_FILTER_VALUE,
   value: {
     base: () => buildTextSchema(JSON_MAX_LENGTH).refine(isParseableJson, 'Enter valid JSON'),

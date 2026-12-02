@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_BADGE_COLOR } from '#shared/constants/color'
 import { FIELD_CHOICE_MAX_LENGTH, FIELD_CHOICES_MAX } from '#shared/constants/field'
 import { FIELD_TYPES, MULTI_VALUE_BY_TYPE } from '#shared/field-types/registry'
-import { fieldInputSchema, storedFieldOptionsSchema } from '#shared/validation/field'
+import {
+  fieldAggregateInputSchema,
+  fieldInputSchema,
+  storedFieldOptionsSchema,
+} from '#shared/validation/field'
 
 const select = (overrides: Record<string, unknown> = {}) => ({
   name: 'Stage',
@@ -173,5 +177,17 @@ describe('fieldInputSchema — RELATION', () => {
 
   it('treats a whitespace-only target as absent', () => {
     expect(issuePaths(relation({ targetTableId: '   ' }))).toEqual(['targetTableId'])
+  })
+})
+
+describe('fieldAggregateInputSchema', () => {
+  it('takes one of the aggregates, or `null` to clear it', () => {
+    expect(fieldAggregateInputSchema.parse({ aggregate: 'SUM' })).toEqual({ aggregate: 'SUM' })
+    expect(fieldAggregateInputSchema.parse({ aggregate: null })).toEqual({ aggregate: null })
+  })
+
+  it('refuses an unknown aggregate and a missing key', () => {
+    expect(fieldAggregateInputSchema.safeParse({ aggregate: 'MEDIAN' }).success).toBe(false)
+    expect(fieldAggregateInputSchema.safeParse({}).success).toBe(false)
   })
 })

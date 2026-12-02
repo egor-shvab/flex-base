@@ -11,7 +11,7 @@ import DateFieldCell from '~/field-types/date/DateFieldCell.vue'
 import { summariseMomentRange } from '~/field-types/prose'
 import type { IAppFieldType, IFieldControl, TRecordFieldControl } from '~/field-types/types'
 import { QUERY_DEBOUNCE_MS } from '~/composables/useDebouncedModel'
-import { formatDateProse } from '~/utils/format'
+import { formatDate, formatDateProse } from '~/utils/format'
 
 type TPeriodPrecision = Exclude<TDatePrecision, 'day'>
 
@@ -132,6 +132,7 @@ export const DATE_APP_FIELD_TYPE: IAppFieldType<'DATE'> = {
       },
     ),
   multiSummary: null,
+  formatAggregate: (value, field) => formatDate(String(value), readDatePrecision(field)),
   icon: 'material-symbols:calendar-today-outline-rounded',
   align: 'start',
   configSummary: (field) => {

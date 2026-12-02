@@ -18,6 +18,7 @@ export const PHONE_APP_FIELD_TYPE: IAppFieldType<'PHONE'> = {
   cell: markRaw(PhoneFieldCell),
   summary: summariseContains,
   multiSummary: null,
+  formatAggregate: null,
   icon: 'material-symbols:call-outline-rounded',
   align: 'start',
   configSummary: () => '',

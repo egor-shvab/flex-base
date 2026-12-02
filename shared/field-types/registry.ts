@@ -26,7 +26,7 @@ import type {
   TComputedValue,
   TFieldReference,
 } from '#shared/field-types/types'
-import type { TFieldType } from '#shared/types/field'
+import type { TFieldAggregate, TFieldType } from '#shared/types/field'
 import type { IFilterValueByType, IFilterValueRules } from '#shared/types/filter'
 
 export const FIELD_TYPES = [
@@ -88,6 +88,9 @@ function pickSlot<S extends keyof TModules[TFieldType]>(
 export const FIELD_TYPE_LABELS: Record<TFieldType, string> = pickSlot('label')
 
 export const MULTI_VALUE_BY_TYPE: Record<TFieldType, boolean> = pickSlot('canBeMultiValue')
+
+export const AGGREGATES_BY_TYPE: Record<TFieldType, readonly TFieldAggregate[]> =
+  pickSlot('aggregates')
 
 export const FILTER_VALUE_BY_TYPE: {
   [K in TFieldType]: IFilterValueRules<IFilterValueByType[K]> | null

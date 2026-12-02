@@ -7,9 +7,10 @@ import type { Pinia } from 'pinia'
 import { CREATED_AT_KEY, RECORD_NUMBER_KEY, UPDATED_AT_KEY } from '#shared/constants/filter'
 import type { IField } from '#shared/types/field'
 import type { IRecordSort } from '#shared/types/filter'
-import type { IRecord } from '#shared/types/record'
+import type { IRecord, IRecordAggregates } from '#shared/types/record'
+import type { TLoadStatus } from '~/types/load-status'
 import RecordsTable from '~/components/features/records/RecordsTable.vue'
-import { numberField, record, selectField, textField } from '~~/test/fixtures'
+import { booleanField, numberField, record, selectField, textField } from '~~/test/fixtures'
 import { mountTracked, unmountAll } from '~~/test/mount'
 
 const TABLE_NUMBER = 4
@@ -27,6 +28,9 @@ interface ITableProps {
   sort?: IRecordSort | null
   canEdit?: (record: IRecord) => boolean
   canDelete?: (record: IRecord) => boolean
+  aggregates?: IRecordAggregates | null
+  aggregateStatus?: TLoadStatus
+  canSetAggregates?: boolean
 }
 
 function table(props: ITableProps = {}) {
@@ -38,6 +42,9 @@ function table(props: ITableProps = {}) {
       sort: props.sort ?? null,
       canEdit: props.canEdit ?? (() => true),
       canDelete: props.canDelete ?? (() => true),
+      aggregates: props.aggregates ?? null,
+      aggregateStatus: props.aggregateStatus ?? 'idle',
+      canSetAggregates: props.canSetAggregates ?? false,
     },
   })
 }
@@ -308,6 +315,90 @@ describe('RecordsTable', () => {
       expect(first!.find('.record-row-menu--compact-only').exists()).toBe(false)
       expect(second!.find('[aria-label="Edit record"]').exists()).toBe(false)
       expect(second!.find('.record-row-menu--compact-only').exists()).toBe(true)
+    })
+  })
+
+  describe('footer', () => {
+    const SUMMED: IField[] = [
+      textField('company', { name: 'Company' }),
+      numberField('total', { name: 'Total', aggregate: 'SUM' }),
+    ]
+    const AGGREGATES: IRecordAggregates = {
+      recordCount: 1234,
+      results: { total: { aggregate: 'SUM', value: 3000 } },
+    }
+
+    /** Each cell's words, one space between elements: `text()` would run a label into its value. */
+    const footerTexts = (wrapper: TTable) =>
+      wrapper.findAll('tfoot td').map((td) => {
+        const walker = document.createTreeWalker(td.element, NodeFilter.SHOW_TEXT)
+        const words: string[] = []
+        while (walker.nextNode()) words.push(walker.currentNode.textContent?.trim() ?? '')
+        return words.filter(Boolean).join(' ')
+      })
+
+    it('is absent while no field shows an aggregate and the caller cannot add one', async () => {
+      const wrapper = await table()
+
+      expect(wrapper.find('tfoot').exists()).toBe(false)
+    })
+
+    it('counts the whole view and labels each result, offering a reader nothing to press', async () => {
+      const wrapper = await table({
+        fields: SUMMED,
+        aggregates: AGGREGATES,
+        aggregateStatus: 'ready',
+      })
+
+      expect(footerTexts(wrapper)).toEqual(['1,234 records', '', 'Sum 3,000', '', '', ''])
+      expect(wrapper.find('tfoot button').exists()).toBe(false)
+    })
+
+    it('says it is still counting rather than showing a number it has not got', async () => {
+      const wrapper = await table({ fields: SUMMED, aggregateStatus: 'loading' })
+
+      expect(footerTexts(wrapper)[2]).toBe('Sum …')
+    })
+
+    it('offers a schema manager the field’s choices and emits the one picked', async () => {
+      const wrapper = await table({ canSetAggregates: true })
+
+      const trigger = wrapper
+        .findAll('tfoot button')
+        .find((button) => button.text().endsWith('for total'))!
+      expect(trigger.text()).toBe('Calculate for total')
+      await trigger.trigger('click')
+      await nextTick()
+
+      const items = [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')]
+      expect(items.map((item) => item.textContent?.trim())).toEqual([
+        'Sum',
+        'Average',
+        'Min / Max',
+        'Filled',
+        'Empty',
+        'Unique',
+        'None',
+      ])
+      expect(items.at(-1)?.getAttribute('aria-checked')).toBe('true')
+
+      items[0]?.click()
+      expect(wrapper.emitted('setAggregate')?.[0]).toEqual([FIELDS[1], 'SUM'])
+    })
+
+    it('draws no button for a type with nothing to compute', async () => {
+      const wrapper = await table({ fields: [booleanField('active')], canSetAggregates: true })
+
+      expect(wrapper.find('tfoot button').exists()).toBe(false)
+    })
+
+    it('says a failed footer failed and offers a retry', async () => {
+      const wrapper = await table({ fields: SUMMED, aggregateStatus: 'failed' })
+
+      expect(footerTexts(wrapper)[0]).toBe('Not calculated Retry')
+      expect(footerTexts(wrapper)[2]).toBe('Sum —')
+      await wrapper.get('tfoot button').trigger('click')
+      expect(wrapper.emitted('retryAggregates')).toHaveLength(1)
     })
   })
 })

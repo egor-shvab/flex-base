@@ -45,6 +45,7 @@ export const DURATION_APP_FIELD_TYPE: IAppFieldType<'DURATION'> = {
   cell: markRaw(DurationFieldCell),
   summary: (value) => summariseAmountRange(value, (bound) => formatDuration(Number(bound))),
   multiSummary: null,
+  formatAggregate: (value) => formatDuration(Number(value)),
   icon: 'material-symbols:timer-outline-rounded',
   align: 'end',
   configSummary: () => '',

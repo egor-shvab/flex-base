@@ -4,7 +4,7 @@ import { useFieldsApi } from '~/api/fields'
 import { useTablesStore } from '~/stores/tables'
 import { isStaleWrite } from '~/utils/api-error'
 import type { IFieldResponse } from '#shared/types/api'
-import type { IField } from '#shared/types/field'
+import type { IField, TFieldAggregate } from '#shared/types/field'
 import type { TFieldInput } from '#shared/validation/field'
 
 export const useFieldsStore = defineStore('fields', () => {
@@ -47,7 +47,21 @@ export const useFieldsStore = defineStore('fields', () => {
       if (isStaleWrite(error)) void fetchFields(workspaceAddress, tableAddress).catch(() => {})
       throw error
     }
-    fields.value = fields.value.map((field) => (field.id === edited.id ? response.field : field))
+    applyField(response.field)
+  }
+
+  async function setFieldAggregate(
+    workspaceAddress: string,
+    tableAddress: string,
+    fieldId: string,
+    aggregate: TFieldAggregate | null,
+  ) {
+    const response = await api.setAggregate(workspaceAddress, tableAddress, fieldId, aggregate)
+    applyField(response.field)
+  }
+
+  function applyField(saved: IField) {
+    fields.value = fields.value.map((field) => (field.id === saved.id ? saved : field))
   }
 
   async function deleteField(workspaceAddress: string, tableAddress: string, fieldId: string) {
@@ -56,5 +70,13 @@ export const useFieldsStore = defineStore('fields', () => {
     tables.applyTableRow(response.table)
   }
 
-  return { fields, readOnlyFieldIds, fetchFields, createField, updateField, deleteField }
+  return {
+    fields,
+    readOnlyFieldIds,
+    fetchFields,
+    createField,
+    updateField,
+    setFieldAggregate,
+    deleteField,
+  }
 })

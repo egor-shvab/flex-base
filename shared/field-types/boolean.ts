@@ -25,6 +25,7 @@ export const BOOLEAN_FIELD_TYPE: IFieldTypeModule<
   reference: null,
   upload: null,
   computed: null,
+  aggregates: [],
   filter: { shape: 'scalar', empty: null },
   value: {
     base: () => z.boolean(),

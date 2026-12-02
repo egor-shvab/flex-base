@@ -33,6 +33,7 @@ export const TEXT_APP_FIELD_TYPE: IAppFieldType<'TEXT'> = {
   cell: markRaw(TextFieldCell),
   summary: summariseContains,
   multiSummary: null,
+  formatAggregate: null,
   icon: 'material-symbols:text-fields-rounded',
   align: 'start',
   configSummary: (field) => (isMultiline(field) ? 'multiple lines' : ''),

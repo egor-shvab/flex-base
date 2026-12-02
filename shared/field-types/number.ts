@@ -1,3 +1,4 @@
+import { AMOUNT_AGGREGATES } from '#shared/constants/aggregate'
 import { z } from 'zod'
 import { CURRENCY_CODES } from '#shared/constants/field'
 import type { IFieldTypeModule } from '#shared/field-types/types'
@@ -35,6 +36,7 @@ export const NUMBER_FIELD_TYPE: IFieldTypeModule<
   reference: null,
   upload: null,
   computed: null,
+  aggregates: AMOUNT_AGGREGATES,
   filter: { shape: 'range', empty: { from: null, to: null } },
   value: {
     base: () => z.number('Enter a number').finite('Enter a number'),

@@ -69,6 +69,8 @@
       >.
     </BaseErrorBanner>
 
+    <BaseErrorBanner v-if="aggregateError" class="records-page__failed" :message="aggregateError" />
+
     <div class="records-page__body">
       <!-- Nothing until the skeleton's delay passes: "no records" would be a claim about unseen data -->
       <template v-if="isRowsLoading || isSkeletonShown">
@@ -118,9 +120,14 @@
             :sort="queryState.sort"
             :can-edit="canEditRow"
             :can-delete="canDeleteRow"
+            :aggregates="aggregatesStore.aggregates"
+            :aggregate-status="aggregatesStore.status"
+            :can-set-aggregates="canManageTables"
             @edit="openEditRecord"
             @delete="deleteTarget = $event"
             @sort="applySort"
+            @set-aggregate="setAggregate"
+            @retry-aggregates="loadAggregates"
           />
 
           <BasePagination
@@ -197,17 +204,21 @@ import { QUERY_DEBOUNCE_MS } from '~/composables/useDebouncedModel'
 import { useDeleteConfirm } from '~/composables/useDeleteConfirm'
 import { useDelayedFlag } from '~/composables/useDelayedFlag'
 import { useEntityFormModal } from '~/composables/useEntityFormModal'
+import { useRecordAggregates } from '~/composables/useRecordAggregates'
 import { useRecordDetail } from '~/composables/useRecordDetail'
 import { useRecordListQuery } from '~/composables/useRecordListQuery'
 import { useTableLoader } from '~/composables/useTableLoader'
 import { useAuthStore } from '~/stores/auth'
 import { useFieldsStore } from '~/stores/fields'
+import { useRecordAggregatesStore } from '~/stores/record-aggregates'
 import { useRecordsStore } from '~/stores/records'
 import { useRelationsStore } from '~/stores/relations'
 import { parseTableAddress } from '#shared/utils/address'
 import { pagePath } from '~/utils/page-path'
 import type { IBreadcrumb } from '~/types/breadcrumb'
+import type { IField, TFieldAggregate } from '#shared/types/field'
 import type { IRecord, TRecordData } from '#shared/types/record'
+import { getApiErrorMessage } from '~/utils/api-error'
 import { hasRecordAction } from '#shared/utils/permissions'
 import { canDeleteRecord, canUpdateRecord } from '#shared/utils/table-access'
 
@@ -242,6 +253,14 @@ const {
 
 const { throwPageError } = useAccessResync()
 
+const aggregatesStore = useRecordAggregatesStore()
+const { loadAggregates } = useRecordAggregates({
+  workspaceAddress,
+  tableAddress,
+  fields: () => fieldsStore.fields,
+  queryState: () => queryState.value,
+})
+
 // Only where to ask: a picker loads its options when a form or the filter panel first shows it
 relationsStore.setOptionSource(workspaceAddress, tableAddress)
 
@@ -250,6 +269,7 @@ const { data, error } = await useAsyncData(
   async () => {
     const loaded = await loadTable(workspaceAddress, tableAddress)
     await recordsStore.fetchRecords(workspaceAddress, tableAddress, queryState.value)
+    await loadAggregates()
     return loaded
   },
 )
@@ -313,6 +333,11 @@ const {
 } = useEntityFormModal<IRecord>()
 
 async function submitRecord(data: TRecordData) {
+  await saveRecord(data)
+  void loadAggregates()
+}
+
+async function saveRecord(data: TRecordData) {
   if (editingRecord.value) {
     await recordsStore.updateRecord(
       workspaceAddress,
@@ -332,6 +357,17 @@ async function submitRecord(data: TRecordData) {
   )
   if (nextPage !== queryState.value.page) {
     await goToPage(nextPage, true)
+  }
+}
+
+const aggregateError = ref<string | null>(null)
+
+async function setAggregate(field: IField, aggregate: TFieldAggregate | null) {
+  aggregateError.value = null
+  try {
+    await fieldsStore.setFieldAggregate(workspaceAddress, tableAddress, field.id, aggregate)
+  } catch (error) {
+    aggregateError.value = getApiErrorMessage(error)
   }
 }
 
@@ -361,9 +397,10 @@ const {
   dialogProps: deleteDialog,
   confirm: confirmDeleteRecord,
   cancel: cancelDelete,
-} = useDeleteConfirm((record: IRecord) =>
-  recordsStore.deleteRecord(workspaceAddress, tableAddress, record.id, queryState.value),
-)
+} = useDeleteConfirm(async (record: IRecord) => {
+  await recordsStore.deleteRecord(workspaceAddress, tableAddress, record.id, queryState.value)
+  void loadAggregates()
+})
 </script>
 
 <style lang="scss" scoped>

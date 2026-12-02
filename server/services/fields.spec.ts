@@ -4,7 +4,7 @@ import { Prisma } from '#server/generated/prisma/client'
 import { FieldService, MAX_TABLE_FIELDS } from '#server/services/fields'
 import { fieldInputSchema, type TFieldInput } from '#shared/validation/field'
 import { prismaMock, resetPrismaMock } from '~~/test/prisma-mock'
-import { textField } from '~~/test/fixtures'
+import { field, textField } from '~~/test/fixtures'
 
 vi.mock('#server/db/prisma', async () => ({
   prisma: (await import('~~/test/prisma-mock')).prismaMock,
@@ -25,8 +25,15 @@ const relation = (overrides: Partial<TFieldDraft> = {}) =>
 const select = (overrides: Partial<TFieldDraft> = {}) =>
   input({ type: 'SELECT', choices: [{ value: 'Won' }], ...overrides })
 
-function storedField(overrides: Partial<{ key: string; type: string; options: unknown }> = {}) {
-  return { key: 'owner', type: 'RELATION', options: null, ...overrides }
+function storedField(
+  overrides: Partial<{
+    key: string
+    type: string
+    options: unknown
+    aggregate: string | null
+  }> = {},
+) {
+  return { key: 'owner', type: 'RELATION', options: null, aggregate: null, ...overrides }
 }
 
 beforeEach(resetPrismaMock)
@@ -288,6 +295,96 @@ describe('updateField — widening', () => {
     const [call] = prismaMock.field.update.mock.calls
     expect(call?.[0].data).not.toHaveProperty('key')
     expect(call?.[0].data).toMatchObject({ name: 'Renamed' })
+  })
+})
+
+describe('updateField — the aggregate', () => {
+  it('clears one a widened list no longer offers', async () => {
+    prismaMock.field.findFirst.mockResolvedValue(
+      storedField({ key: 'stage', type: 'SELECT', options: { choices: [] }, aggregate: 'UNIQUE' }),
+    )
+    prismaMock.field.update.mockResolvedValue(stored(textField('stage')))
+
+    await FieldService.updateField(TABLE_ID, FIELD_ID, select({ multiple: true }))
+
+    expect(prismaMock.field.update.mock.calls[0]?.[0].data).toMatchObject({ aggregate: null })
+  })
+
+  it('leaves one the list still offers', async () => {
+    prismaMock.field.findFirst.mockResolvedValue(
+      storedField({ key: 'stage', type: 'SELECT', options: { choices: [] }, aggregate: 'FILLED' }),
+    )
+    prismaMock.field.update.mockResolvedValue(stored(textField('stage')))
+
+    await FieldService.updateField(TABLE_ID, FIELD_ID, select({ multiple: true }))
+
+    expect(prismaMock.field.update.mock.calls[0]?.[0].data).not.toHaveProperty('aggregate')
+  })
+})
+
+describe('FieldService.setFieldAggregate', () => {
+  const amount = () => stored(field({ key: 'amount', type: 'NUMBER' }))
+
+  it('writes on the version it read and keeps that version', async () => {
+    prismaMock.field.findFirst.mockResolvedValue(amount())
+    prismaMock.field.updateMany.mockResolvedValue({ count: 1 })
+
+    const saved = await FieldService.setFieldAggregate(TABLE_ID, FIELD_ID, 'SUM')
+
+    expect(prismaMock.field.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: FIELD_ID, tableId: TABLE_ID } }),
+    )
+    expect(prismaMock.field.updateMany).toHaveBeenCalledWith({
+      where: { id: FIELD_ID, tableId: TABLE_ID, updatedAt: READ_AT },
+      data: { aggregate: 'SUM', updatedAt: READ_AT },
+    })
+    expect(saved).toMatchObject({ aggregate: 'SUM', updatedAt: READ_AT.toISOString() })
+  })
+
+  it('clears it with `null`', async () => {
+    prismaMock.field.findFirst.mockResolvedValue({ ...amount(), aggregate: 'SUM' })
+    prismaMock.field.updateMany.mockResolvedValue({ count: 1 })
+
+    const saved = await FieldService.setFieldAggregate(TABLE_ID, FIELD_ID, null)
+
+    expect(saved.aggregate).toBeNull()
+  })
+
+  it('is a 404 for a field outside the table', async () => {
+    prismaMock.field.findFirst.mockResolvedValue(null)
+
+    await expect(FieldService.setFieldAggregate(TABLE_ID, FIELD_ID, 'SUM')).rejects.toMatchObject({
+      statusCode: 404,
+    })
+    expect(prismaMock.field.updateMany).not.toHaveBeenCalled()
+  })
+
+  it('refuses an aggregate the type does not offer, as a 400', async () => {
+    prismaMock.field.findFirst.mockResolvedValue(stored(textField('owner')))
+
+    await expect(FieldService.setFieldAggregate(TABLE_ID, FIELD_ID, 'SUM')).rejects.toMatchObject({
+      statusCode: 400,
+    })
+    expect(prismaMock.field.updateMany).not.toHaveBeenCalled()
+  })
+
+  it('refuses what a list does not offer, judged by its stored options', async () => {
+    prismaMock.field.findFirst.mockResolvedValue(
+      stored(field({ key: 'stage', type: 'SELECT', options: { multiple: true } })),
+    )
+
+    await expect(
+      FieldService.setFieldAggregate(TABLE_ID, FIELD_ID, 'UNIQUE'),
+    ).rejects.toMatchObject({ statusCode: 400 })
+  })
+
+  it('is a 409 when the field changed between the read and the write', async () => {
+    prismaMock.field.findFirst.mockResolvedValue(amount())
+    prismaMock.field.updateMany.mockResolvedValue({ count: 0 })
+
+    await expect(FieldService.setFieldAggregate(TABLE_ID, FIELD_ID, 'SUM')).rejects.toMatchObject({
+      statusCode: 409,
+    })
   })
 })
 

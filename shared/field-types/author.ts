@@ -1,3 +1,4 @@
+import { DISTINCT_AGGREGATES } from '#shared/constants/aggregate'
 import { z } from 'zod'
 import { buildReferenceSchema } from '#shared/field-types/reference-value'
 import type { IFieldTypeModule } from '#shared/field-types/types'
@@ -26,6 +27,7 @@ export const AUTHOR_FIELD_TYPE: IFieldTypeModule<
   upload: null,
   computed: (record, field) =>
     readAuthorSource(field) === 'createdBy' ? record.createdById : record.updatedById,
+  aggregates: DISTINCT_AGGREGATES,
   filter: { shape: 'scalar', empty: '' },
   value: {
     // A filter's value: the record schema leaves a computed field out

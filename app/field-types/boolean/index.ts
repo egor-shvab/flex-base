@@ -50,6 +50,7 @@ export const BOOLEAN_APP_FIELD_TYPE: IAppFieldType<'BOOLEAN'> = {
   cell: markRaw(BooleanFieldCell),
   summary: (value) => (value === true ? BOOLEAN_LABELS.true : BOOLEAN_LABELS.false),
   multiSummary: null,
+  formatAggregate: null,
   icon: 'material-symbols:check-box-outline-rounded',
   align: 'start',
   configSummary: (field) => (canBeUnset(field) ? 'can be left unset' : ''),

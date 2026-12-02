@@ -41,6 +41,7 @@ export const BARCODE_APP_FIELD_TYPE: IAppFieldType<'BARCODE'> = {
   cell: markRaw(BarcodeFieldCell),
   summary: summariseContains,
   multiSummary: null,
+  formatAggregate: null,
   icon: 'material-symbols:qr-code-rounded',
   align: 'start',
   configSummary: (field) => BARCODE_FORMAT_LABELS[readBarcodeFormat(field)],

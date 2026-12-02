@@ -6,6 +6,7 @@ import type {
   IFieldResponse,
   IFieldsResponse,
 } from '#shared/types/api'
+import type { TFieldAggregate } from '#shared/types/field'
 import type { TFieldInput } from '#shared/validation/field'
 
 export function useFieldsApi() {
@@ -30,6 +31,16 @@ export function useFieldsApi() {
         method: 'PATCH',
         body: input,
         headers: buildIfMatchHeaders(readUpdatedAt),
+      }),
+    setAggregate: (
+      workspaceAddress: string,
+      tableAddress: string,
+      fieldId: string,
+      aggregate: TFieldAggregate | null,
+    ) =>
+      api<IFieldResponse>(apiPath.fieldAggregate(workspaceAddress, tableAddress, fieldId), {
+        method: 'PUT',
+        body: { aggregate },
       }),
     remove: (workspaceAddress: string, tableAddress: string, fieldId: string) =>
       api<IFieldDeletedResponse>(apiPath.field(workspaceAddress, tableAddress, fieldId), {

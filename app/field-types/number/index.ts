@@ -56,6 +56,7 @@ export const NUMBER_APP_FIELD_TYPE: IAppFieldType<'NUMBER'> = {
   summary: (value, field) =>
     summariseAmountRange(value, (bound) => formatNumberValue(Number(bound), field)),
   multiSummary: null,
+  formatAggregate: (value, field) => formatNumberValue(Number(value), field),
   icon: 'material-symbols:numbers-rounded',
   align: 'end',
   configSummary: (field) => {

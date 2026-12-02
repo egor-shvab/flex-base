@@ -1,3 +1,4 @@
+import { PRESENCE_AGGREGATES } from '#shared/constants/aggregate'
 import { FILE_MAX_BYTES } from '#shared/constants/file'
 import { buildReferenceSchema } from '#shared/field-types/reference-value'
 import type { IFieldTypeModule } from '#shared/field-types/types'
@@ -13,6 +14,7 @@ export const FILE_FIELD_TYPE: IFieldTypeModule<'FILE'> = {
   reference: 'file',
   upload: { maxBytes: FILE_MAX_BYTES, isImageOnly: false },
   computed: null,
+  aggregates: PRESENCE_AGGREGATES,
   filter: null,
   value: {
     base: fileReference,

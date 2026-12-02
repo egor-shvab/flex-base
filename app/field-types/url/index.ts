@@ -18,6 +18,7 @@ export const URL_APP_FIELD_TYPE: IAppFieldType<'URL'> = {
   cell: markRaw(UrlFieldCell),
   summary: summariseContains,
   multiSummary: null,
+  formatAggregate: null,
   icon: 'material-symbols:link-rounded',
   align: 'start',
   configSummary: () => '',

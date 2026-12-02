@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { FIELD_AGGREGATES } from '#shared/constants/aggregate'
 import { isComputedField } from '#shared/field-types/computed'
 import { refineFieldOptions } from '#shared/field-types/options'
 import {
@@ -48,3 +49,10 @@ export const storedFieldOptionsSchema = z.object({
   ...FIELD_OPTION_STORED_SHAPE,
   multiple: z.boolean().optional(),
 })
+
+/** A field's footer calculation, set apart from the edit form: `null` clears it. */
+export const fieldAggregateInputSchema = z.object({
+  aggregate: z.enum(FIELD_AGGREGATES).nullable(),
+})
+
+export type TFieldAggregateInput = z.infer<typeof fieldAggregateInputSchema>
