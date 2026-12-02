@@ -22,6 +22,7 @@ export const TIME_APP_FIELD_TYPE: IAppFieldType<'TIME'> = {
   cell: markRaw(TimeFieldCell),
   summary: (value) => summariseMomentRange(value, String),
   multiSummary: null,
+  formatAggregate: String,
   icon: 'material-symbols:schedule-outline-rounded',
   align: 'start',
   configSummary: () => '',

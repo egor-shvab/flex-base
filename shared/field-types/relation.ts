@@ -1,3 +1,4 @@
+import { DISTINCT_AGGREGATES } from '#shared/constants/aggregate'
 import { z } from 'zod'
 import { buildReferenceSchema } from '#shared/field-types/reference-value'
 import type { IFieldTypeModule } from '#shared/field-types/types'
@@ -26,6 +27,7 @@ export const RELATION_FIELD_TYPE: IFieldTypeModule<
   reference: 'record',
   upload: null,
   computed: null,
+  aggregates: DISTINCT_AGGREGATES,
   filter: { shape: 'scalar', empty: '' },
   value: {
     base: relationReference,

@@ -157,3 +157,16 @@ export function matchesAnyElement(key: string, pattern: string): Prisma.Sql {
     WHERE element ILIKE ${pattern}
   )`
 }
+
+/**
+ * Whether the record holds a value for the field, never NULL: an empty text is blank, and so is an
+ * empty list — or a scalar left in a list field before it was widened, if it is empty.
+ */
+export function holdsValue(field: IField, expr: Prisma.Sql): Prisma.Sql {
+  if (!isMultiValue(field)) return Prisma.sql`COALESCE((${expr})::text <> '', FALSE)`
+
+  return Prisma.sql`COALESCE(CASE jsonb_typeof(${expr})
+    WHEN 'array' THEN jsonb_array_length(${expr}) > 0
+    WHEN 'string' THEN ${expr} #>> '{}' <> ''
+    ELSE FALSE END, FALSE)`
+}

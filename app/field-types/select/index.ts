@@ -46,6 +46,7 @@ export const SELECT_APP_FIELD_TYPE: IAppFieldType<'SELECT'> = {
   cell: markRaw(SelectFieldCell),
   summary: (value) => summariseList(value, (choice) => choice),
   multiSummary: null,
+  formatAggregate: null,
   icon: 'material-symbols:radio-button-checked-outline-rounded',
   align: 'start',
   configSummary: (field) => {

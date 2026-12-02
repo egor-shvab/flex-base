@@ -11,6 +11,7 @@ export function field(overrides: Partial<IField> & Pick<IField, 'key' | 'type'>)
     options: null,
     order: 0,
     indexed: false,
+    aggregate: null,
     ...overrides,
   }
 }

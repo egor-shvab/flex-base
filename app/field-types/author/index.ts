@@ -21,6 +21,7 @@ export const AUTHOR_APP_FIELD_TYPE: IAppFieldType<'AUTHOR'> = {
   cell: markRaw(MemberFieldCell),
   summary: (value, _field, ctx) => `is ${summariseMember(ctx, String(value))}`,
   multiSummary: null,
+  formatAggregate: null,
   icon: 'material-symbols:badge-outline-rounded',
   align: 'start',
   configSummary: (field) =>

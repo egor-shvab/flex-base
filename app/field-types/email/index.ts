@@ -18,6 +18,7 @@ export const EMAIL_APP_FIELD_TYPE: IAppFieldType<'EMAIL'> = {
   cell: markRaw(EmailFieldCell),
   summary: summariseContains,
   multiSummary: null,
+  formatAggregate: null,
   icon: 'material-symbols:mail-outline-rounded',
   align: 'start',
   configSummary: () => '',

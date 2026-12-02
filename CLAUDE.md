@@ -380,16 +380,16 @@ replaces the keyboard walk.
 
 - **`prisma/schema.prisma`** — the `FieldType` member (+ migration)
 - **`shared/field-types/<type>.ts`** — `IFieldTypeModule`: `label`, `canBeMultiValue`,
-  `canLabelRecords`, `reference`, `computed`, `upload`, `filter` (shape + empty) or `null`, `value`
-  (`base`, `listBase`,
-  `blank`, `fromQuery`), `options` (`input` · `stored` · `refine` · `toStored` · `findChangeError`)
-  or `null`
+  `canLabelRecords`, `reference`, `computed`, `upload`, `aggregates`, `filter` (shape + empty) or
+  `null`, `value` (`base`, `listBase`, `blank`, `fromQuery`), `options` (`input` · `stored` ·
+  `refine` · `toStored` · `findChangeError`) or `null`
 - **`server/db/field-types/<type>.ts`** — `IFieldSqlModule`: `sql` (`expr` · `filter` ·
   `searchPredicate` or `null` · `sortExpr` only if it orders differently · `sortJoin` only for a
   value in another row · **`filterIndex` and `sortIndex`**) and `multi`
-- **`app/field-types/<type>/index.ts`** — `IAppFieldType`: `input` (`null` if computed), `multiInput`, `filter`,
-  `multiFilter`, `cell`, `summary`, `multiSummary`, `icon`, `align`, `configSummary`,
-  `configControls`, `configEditor` — plus **one** cell component beside it
+- **`app/field-types/<type>/index.ts`** — `IAppFieldType`: `input` (`null` if computed),
+  `multiInput`, `filter`, `multiFilter`, `cell`, `summary`, `multiSummary`, `formatAggregate`,
+  `icon`, `align`, `configSummary`, `configControls`, `configEditor` — plus **one** cell component
+  beside it
 
 Then a line in each `registry.ts` (shared, `server/db`, app), its value shape in
 `IFilterValueByType` (`shared/types/filter.ts`), its option keys in `IFieldOptions` if it takes
@@ -404,7 +404,8 @@ any, and a fixture in `test/fixtures.ts`.
   local can cover it. Nothing is indexed until a field opts in (`docs/architecture.md` §9).
 - **Cardinality is per field** (`options.multiple`); `isMultiValue(field)` is its only reader, and
   each affected registry has a total `MULTI_*` override plus a resolver every consumer calls:
-  `sqlFor`, `inputFor`, `filterFor`, `summaryFor`, `cellComponent`, `filterShapeFor`.
+  `sqlFor`, `inputFor`, `filterFor`, `summaryFor`, `cellComponent`, `filterShapeFor`,
+  `aggregatesFor`.
 - **Inputs, filters and config summaries are data; only cells are components.** A control needing
   data beyond its own metadata, or that talks to the server, gets a component in its type's folder
   (the RELATION and MEMBER pickers, FILE's upload input), and so does a type's part of the field

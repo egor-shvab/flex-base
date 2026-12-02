@@ -1,3 +1,4 @@
+import { MOMENT_AGGREGATES } from '#shared/constants/aggregate'
 import { z } from 'zod'
 import type { IFieldTypeModule } from '#shared/field-types/types'
 
@@ -13,6 +14,7 @@ export const DATETIME_FIELD_TYPE: IFieldTypeModule<'DATETIME'> = {
   reference: null,
   upload: null,
   computed: null,
+  aggregates: MOMENT_AGGREGATES,
   filter: { shape: 'range', empty: { from: null, to: null } },
   value: {
     base: () =>

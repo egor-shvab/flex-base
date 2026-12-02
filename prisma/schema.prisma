@@ -29,6 +29,16 @@ enum FieldType {
   IMAGE
 }
 
+// What a field's cell in the table footer computes over every record a view matches
+enum FieldAggregate {
+  SUM
+  AVERAGE
+  RANGE
+  FILLED
+  EMPTY
+  UNIQUE
+}
+
 enum WorkspacePermission {
   WORKSPACE_UPDATE
   MEMBERS_INVITE
@@ -185,6 +195,8 @@ model Field {
   order    Int       @default(0)
 
   indexed Boolean @default(false)
+
+  aggregate FieldAggregate?
 
   roleAccess RoleFieldAccess[]
   files      FileAsset[]

@@ -6,6 +6,7 @@ import { RATING_MAX_HIGHEST, RATING_MAX_LOWEST, readRatingMax } from '#shared/fi
 import type { IField } from '#shared/types/field'
 import { summariseAmountRange } from '~/field-types/prose'
 import RatingFieldCell from '~/field-types/rating/RatingFieldCell.vue'
+import { formatNumber } from '~/utils/format'
 import type { IAppFieldType } from '~/field-types/types'
 import { QUERY_DEBOUNCE_MS } from '~/composables/useDebouncedModel'
 
@@ -35,6 +36,7 @@ export const RATING_APP_FIELD_TYPE: IAppFieldType<'RATING'> = {
   cell: markRaw(RatingFieldCell),
   summary: (value) => summariseAmountRange(value, String),
   multiSummary: null,
+  formatAggregate: (value) => formatNumber(Number(value)),
   icon: 'material-symbols:star-outline-rounded',
   align: 'start',
   configSummary: (field) => `out of ${readRatingMax(field)}`,

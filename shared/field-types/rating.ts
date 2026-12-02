@@ -1,3 +1,4 @@
+import { SCORE_AGGREGATES } from '#shared/constants/aggregate'
 import { z } from 'zod'
 import type { IFieldTypeModule } from '#shared/field-types/types'
 import type { IField } from '#shared/types/field'
@@ -35,6 +36,7 @@ export const RATING_FIELD_TYPE: IFieldTypeModule<
   reference: null,
   upload: null,
   computed: null,
+  aggregates: SCORE_AGGREGATES,
   filter: { shape: 'range', empty: { from: null, to: null } },
   value: {
     base: (field) => {

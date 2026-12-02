@@ -26,6 +26,7 @@ export const MEMBER_APP_FIELD_TYPE: IAppFieldType<'MEMBER'> = {
   cell: markRaw(MemberFieldCell),
   summary: (value, _field, ctx) => `is ${summariseMember(ctx, String(value))}`,
   multiSummary: (value, _field, ctx) => summariseList(value, (id) => summariseMember(ctx, id)),
+  formatAggregate: null,
   icon: 'material-symbols:person-outline-rounded',
   align: 'start',
   configSummary: () => '',

@@ -1,3 +1,4 @@
+import { DISTINCT_AGGREGATES } from '#shared/constants/aggregate'
 import { buildTextSchema, parseTextQuery, TEXT_FILTER_VALUE } from '#shared/field-types/typed-text'
 import type { IFieldTypeModule } from '#shared/field-types/types'
 
@@ -22,6 +23,7 @@ export const PHONE_FIELD_TYPE: IFieldTypeModule<'PHONE'> = {
   reference: null,
   upload: null,
   computed: null,
+  aggregates: DISTINCT_AGGREGATES,
   filter: TEXT_FILTER_VALUE,
   value: {
     // Kept as typed: a loose shape check, never a numbering plan

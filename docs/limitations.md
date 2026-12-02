@@ -266,11 +266,25 @@ deployment, not after the first complaint._
 The build is not awaited, so the toggle reports success and the index is simply absent until the
 next start-up, whose reconcile rebuilds it. _Revisit with the error-log sink._
 
-### A record count stops at 1000, and past it the UI says `1000+`
+### The pager's count stops at 1000; only the footer's is exact
 
 An exact count is `O(rows)` on every list. The pager reads `1–50 of 1000+`; Next still works
-(`decisions.md` → _The count is bounded, and Next does not read the page count_). _Revisit only if
-an exact total is asked for — as a second, opt-in count, never a higher cap._
+(`decisions.md` → _The count is bounded, and Next does not read the page count_). The footer, shown
+once a field has an aggregate, already reads every matching row, so its `N records` is exact and
+may stand beside `1000+`. _Revisit only if the pager should take the footer's count._
+
+### The footer reads every matching row, with no time limit
+
+While a field shows an aggregate, every change of view and every write runs `O(rows)` over the
+matching records; on a large table filtered by an un-indexed field it is as slow as that scan, and
+no `statement_timeout` bounds it. _Revisit with the first table where it shows: a timeout and a
+"too many records to calculate" state are the fix, never a capped sum._
+
+### A checkbox has no footer calculation
+
+Filled and Empty would count every box, since an unticked one is `false`, not blank; a count of
+ticked boxes is not among the reference's footer functions. _Revisit if asked — as a new aggregate,
+proposed to `docs/design/` first._
 
 ### A disabled `BaseButton` with `to` renders `<button disabled>`
 

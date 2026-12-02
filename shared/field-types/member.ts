@@ -1,3 +1,4 @@
+import { DISTINCT_AGGREGATES } from '#shared/constants/aggregate'
 import { buildReferenceSchema } from '#shared/field-types/reference-value'
 import type { IFieldTypeModule } from '#shared/field-types/types'
 
@@ -12,6 +13,7 @@ export const MEMBER_FIELD_TYPE: IFieldTypeModule<'MEMBER'> = {
   reference: 'user',
   upload: null,
   computed: null,
+  aggregates: DISTINCT_AGGREGATES,
   filter: { shape: 'scalar', empty: '' },
   value: {
     base: memberReference,

@@ -16,7 +16,17 @@ import type {
 } from '#shared/types/filter'
 
 function buildRecordColumn(key: string, name: string, type: TFieldType): IField {
-  return { id: key, key, name, type, required: false, options: null, order: 0, indexed: false }
+  return {
+    id: key,
+    key,
+    name,
+    type,
+    required: false,
+    options: null,
+    order: 0,
+    indexed: false,
+    aggregate: null,
+  }
 }
 
 const RECORD_NUMBER_FIELD = buildRecordColumn(RECORD_NUMBER_KEY, 'Record #', 'TEXT')

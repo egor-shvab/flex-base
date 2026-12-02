@@ -10,11 +10,16 @@ import { fieldSelect, toFieldOptions, toSharedField } from '#server/db/fields'
 import { prisma } from '#server/db/prisma'
 import { RelationService } from '#server/services/relations'
 import { recordBackgroundFailure } from '#server/utils/error-log-file'
-import { buildStaleWriteError, toHttpError } from '#server/utils/http-errors'
+import {
+  buildChangedMeanwhileError,
+  buildStaleWriteError,
+  toHttpError,
+} from '#server/utils/http-errors'
 import { isMissingRow, isUniqueViolationOn } from '#server/db/prisma-errors'
 import { buildFieldKey } from '#server/utils/field-key'
+import { canAggregate } from '#shared/field-types/aggregate'
 import { findOptionChangeError, toStoredFieldOptions } from '#shared/field-types/options'
-import type { IField } from '#shared/types/field'
+import type { IField, TFieldAggregate } from '#shared/types/field'
 import type { TFieldInput } from '#shared/validation/field'
 
 export const MAX_TABLE_FIELDS = 200
@@ -174,7 +179,7 @@ async function updateField(
 ): Promise<IField> {
   const field = await prisma.field.findFirst({
     where: { id: fieldId, tableId },
-    select: { key: true, type: true, options: true },
+    select: { key: true, type: true, options: true, aggregate: true },
   })
   if (!field) {
     throw createError({ statusCode: 404, statusMessage: fieldErrors.notFound })
@@ -184,12 +189,17 @@ async function updateField(
   }
 
   const storedOptions = toFieldOptions(fieldId, field.options)
-  const changeError = findOptionChangeError(input.type, storedOptions, toStoredFieldOptions(input))
+  const nextOptions = toStoredFieldOptions(input)
+  const changeError = findOptionChangeError(input.type, storedOptions, nextOptions)
   if (changeError !== undefined) {
     throw createError({ statusCode: 400, statusMessage: changeError })
   }
 
   const isStoredMultiple = storedOptions?.multiple === true
+  // Widening to a list leaves only the aggregates a list has
+  const shouldClearAggregate =
+    field.aggregate !== null &&
+    !canAggregate({ type: input.type, options: nextOptions }, field.aggregate)
 
   if (input.required) await assertRequiredFillable(tableId, fieldId, input.name)
 
@@ -204,6 +214,7 @@ async function updateField(
           required: input.required,
           options: buildOptions(input),
           indexed: input.indexed,
+          ...(shouldClearAggregate ? { aggregate: null } : {}),
         },
         select: fieldSelect,
       })
@@ -231,6 +242,38 @@ async function updateField(
     }
     throw toHttpError(error, fieldErrors)
   }
+}
+
+/**
+ * Keeps the field's version: the edit form neither shows nor sends the aggregate, so a footer
+ * change made while the form is open must not turn its save into a 412. The write lands only on
+ * the version read, so options changed in between cannot keep an aggregate they refuse.
+ */
+async function setFieldAggregate(
+  tableId: string,
+  fieldId: string,
+  aggregate: TFieldAggregate | null,
+): Promise<IField> {
+  const field = await prisma.field.findFirst({
+    where: { id: fieldId, tableId },
+    select: fieldSelect,
+  })
+  if (!field) {
+    throw createError({ statusCode: 404, statusMessage: fieldErrors.notFound })
+  }
+
+  const options = toFieldOptions(fieldId, field.options)
+  if (aggregate !== null && !canAggregate({ type: field.type, options }, aggregate)) {
+    throw createError({ statusCode: 400, statusMessage: 'This field cannot show that calculation' })
+  }
+
+  const { count } = await prisma.field.updateMany({
+    where: { id: fieldId, tableId, updatedAt: field.updatedAt },
+    data: { aggregate, updatedAt: field.updatedAt },
+  })
+  if (count === 0) throw buildChangedMeanwhileError('field')
+
+  return toSharedField({ ...field, aggregate })
 }
 
 async function deleteField(workspaceId: string, tableId: string, fieldId: string) {
@@ -261,5 +304,6 @@ export const FieldService = {
   reconcileIndexes,
   createField,
   updateField,
+  setFieldAggregate,
   deleteField,
 }

@@ -2,7 +2,7 @@ import { Prisma } from '#server/generated/prisma/client'
 import { prisma } from '#server/db/prisma'
 import { PERSONAL_WORKSPACE_NAME, createWorkspaceWithOwner } from '#server/db/workspaces'
 import { FULL_TABLE_ACCESS } from '#shared/constants/workspace'
-import type { IField, IFieldOptions, TFieldType } from '#shared/types/field'
+import type { IField, IFieldOptions, TFieldAggregate, TFieldType } from '#shared/types/field'
 import type { TRecordData } from '#shared/types/record'
 import type { ITableAccess } from '#shared/types/workspace'
 import { canReadRecords } from '#shared/utils/table-access'
@@ -134,6 +134,7 @@ interface IFieldSeed {
   options?: IFieldOptions | null
   order?: number
   indexed?: boolean
+  aggregate?: TFieldAggregate | null
 }
 
 export async function createField(tableId: string, seed: IFieldSeed): Promise<IField> {
@@ -147,6 +148,7 @@ export async function createField(tableId: string, seed: IFieldSeed): Promise<IF
       options: (seed.options as Prisma.InputJsonValue | undefined) ?? Prisma.JsonNull,
       order: seed.order ?? 0,
       indexed: seed.indexed ?? false,
+      aggregate: seed.aggregate ?? null,
     },
     select: {
       id: true,
@@ -157,6 +159,7 @@ export async function createField(tableId: string, seed: IFieldSeed): Promise<IF
       options: true,
       order: true,
       indexed: true,
+      aggregate: true,
     },
   })
 

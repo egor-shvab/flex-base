@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import type { IField, IFieldOptions, TFieldType } from '#shared/types/field'
+import type { IField, IFieldOptions, TFieldAggregate, TFieldType } from '#shared/types/field'
 import type { IFilterValueByType, IFilterValueRules } from '#shared/types/filter'
 import type { IRecord, TRecordSingleValue } from '#shared/types/record'
 
@@ -61,6 +61,8 @@ export interface IFieldTypeModule<
   computed: TComputedValue | null
   /** What an upload to the field may be; `null` for a type that stores no file. */
   upload: IFileUploadRules | null
+  /** What its footer cell may compute for a single value; a list only says whether it is there. */
+  aggregates: readonly TFieldAggregate[]
   /** `null` for a type nothing filters by: it claims no URL param and draws no control. */
   filter: IFilterValueRules<IFilterValueByType[K]> | null
   value: IValueSchemaRules

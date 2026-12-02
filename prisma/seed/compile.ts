@@ -1,3 +1,4 @@
+import { canAggregate } from '#shared/field-types/aggregate'
 import { isComputedField } from '#shared/field-types/computed'
 import { toStoredFieldOptions } from '#shared/field-types/options'
 import { isRecordReference, isUserReference } from '#shared/field-types/reference'
@@ -123,15 +124,22 @@ export function compileDataset(tables: ISeedTable[]): ICompiledTable[] {
         indexed: seed.indexed ?? false,
       })
 
+      const options = toStoredFieldOptions(input)
+      const aggregate = seed.aggregate ?? null
+      if (aggregate !== null && !canAggregate({ type: input.type, options }, aggregate)) {
+        throw new Error(`${seed.name}: a ${input.type} field cannot show ${aggregate}`)
+      }
+
       return {
         id: idFor(`field:${table.key}:${seed.name}`),
         name: input.name,
         key: requirePresent(keys.get(seed.name), `${seed.name}: no key was derived`),
         type: input.type,
         required: input.required,
-        options: toStoredFieldOptions(input),
+        options,
         order: fieldIndex,
         indexed: input.indexed,
+        aggregate,
       }
     })
 

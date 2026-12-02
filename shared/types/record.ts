@@ -39,6 +39,21 @@ export interface IRecordPage {
   referencedFiles: Record<string, IFileRef>
 }
 
+/** One field's footer cell, computed over every record the view matches — never one page. */
+export type TAggregateResult =
+  | { aggregate: 'SUM'; value: number | null }
+  /** `count` is how many values the average read: blanks are left out. */
+  | { aggregate: 'AVERAGE'; value: number | null; count: number }
+  | { aggregate: 'RANGE'; min: TRecordSingleValue; max: TRecordSingleValue }
+  | { aggregate: 'FILLED' | 'EMPTY' | 'UNIQUE'; count: number }
+
+export interface IRecordAggregates {
+  /** Exact, where a page's `total` is capped: the aggregates read every matching row anyway. */
+  recordCount: number
+  /** By field key; a field with no aggregate is absent. */
+  results: Record<string, TAggregateResult>
+}
+
 export interface ILinkedRecord {
   number: number
   label: string | null

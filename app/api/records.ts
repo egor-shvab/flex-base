@@ -6,6 +6,7 @@ import type {
   IRecordResponse,
 } from '#shared/types/api'
 import type {
+  IRecordAggregates,
   IRecordDetail,
   IRecordPage,
   IRecordQueryState,
@@ -24,6 +25,16 @@ export function useRecordsApi() {
       signal?: AbortSignal,
     ) =>
       api<IRecordPage>(apiPath.records(workspaceAddress, tableAddress), {
+        query: toRecordQueryParams(query),
+        signal,
+      }),
+    aggregates: (
+      workspaceAddress: string,
+      tableAddress: string,
+      query: IRecordQueryState,
+      signal?: AbortSignal,
+    ) =>
+      api<IRecordAggregates>(apiPath.recordAggregates(workspaceAddress, tableAddress), {
         query: toRecordQueryParams(query),
         signal,
       }),

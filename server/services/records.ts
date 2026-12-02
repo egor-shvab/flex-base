@@ -21,12 +21,14 @@ import {
   buildRecordWhere,
   type IRecordOrder,
 } from '#server/db/record-sql'
+import { buildAggregateQuery, type TAggregateRow } from '#server/db/record-aggregates'
 import { FileService } from '#server/services/files'
 import { MemberService } from '#server/services/members'
 import { RelationService } from '#server/services/relations'
 import type { IField } from '#shared/types/field'
 import type {
   IRecord,
+  IRecordAggregates,
   IRecordDetail,
   IRecordPage,
   IRecordQuery,
@@ -83,16 +85,28 @@ function countMatchingRecords(where: Prisma.Sql) {
   `
 }
 
+/** The rows a view matches: what the caller may read, narrowed by its filters and search. */
+async function buildQueryWhere(
+  tableId: string,
+  fields: IField[],
+  query: Pick<IRecordQuery, 'filters' | 'search'>,
+  actor: IRecordActor,
+) {
+  const resolvedFilters = await RelationService.resolveFilterTargets(fields, query.filters)
+  const reader = { tableId, readScope: actor.access.readScope, userId: actor.userId }
+  const where = buildRecordWhere(reader, fields, resolvedFilters, query.search)
+
+  return { where, resolvedFilters }
+}
+
 async function listRecords(
   tableId: string,
   fields: IField[],
   query: IRecordQuery,
   actor: IRecordActor,
 ): Promise<IRecordPage> {
-  const { page, pageSize, sort, filters, search } = query
-  const resolvedFilters = await RelationService.resolveFilterTargets(fields, filters)
-  const reader = { tableId, readScope: actor.access.readScope, userId: actor.userId }
-  const where = buildRecordWhere(reader, fields, resolvedFilters, search)
+  const { page, pageSize, sort, filters } = query
+  const { where, resolvedFilters } = await buildQueryWhere(tableId, fields, query, actor)
   const order = buildRecordOrderBy(fields, sort)
 
   const [rows, counts] = await prisma.$transaction([
@@ -122,6 +136,24 @@ async function listRecords(
     referencedUsers,
     referencedFiles,
   }
+}
+
+/**
+ * Every footer cell and the exact count in one pass over the matching rows — `O(rows)`, so asked
+ * for only while a field shows an aggregate. A field the caller cannot see is not in `fields`.
+ */
+async function listFieldAggregates(
+  tableId: string,
+  fields: IField[],
+  query: Pick<IRecordQuery, 'filters' | 'search'>,
+  actor: IRecordActor,
+): Promise<IRecordAggregates> {
+  const { where } = await buildQueryWhere(tableId, fields, query, actor)
+  const aggregates = buildAggregateQuery(fields)
+
+  const rows = await prisma.$queryRaw<TAggregateRow[]>`${aggregates.select} FROM "Record" ${where}`
+
+  return aggregates.read(rows[0])
 }
 
 async function getRecordDetail(
@@ -281,6 +313,7 @@ async function deleteRecord(
 
 export const RecordService = {
   listRecords,
+  listFieldAggregates,
   getRecordDetail,
   createRecord,
   updateRecord,

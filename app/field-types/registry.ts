@@ -26,6 +26,7 @@ import type {
   IAppFieldType,
   IFieldConfigControl,
   IFieldControl,
+  TAggregateFormat,
   TCellAlign,
   TFieldControlChoice,
   TFieldConfigSummary,
@@ -85,6 +86,9 @@ export const FIELD_CELLS: Record<TFieldType, Component> = pickSlot('cell')
 export const FILTER_SUMMARIES: Record<TFieldType, TFilterSummary> = pickSlot('summary')
 
 const MULTI_SUMMARIES: Record<TFieldType, TFilterSummary | null> = pickSlot('multiSummary')
+
+export const AGGREGATE_FORMATS: Record<TFieldType, TAggregateFormat | null> =
+  pickSlot('formatAggregate')
 
 export const FIELD_TYPE_ICONS: Record<TFieldType, string> = pickSlot('icon')
 

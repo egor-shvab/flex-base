@@ -29,6 +29,7 @@ export const JSON_APP_FIELD_TYPE: IAppFieldType<'JSON'> = {
   cell: markRaw(JsonFieldCell),
   summary: summariseContains,
   multiSummary: null,
+  formatAggregate: null,
   icon: 'material-symbols:data-object-rounded',
   align: 'start',
   configSummary: () => '',

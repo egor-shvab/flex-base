@@ -1,3 +1,4 @@
+import { DISTINCT_AGGREGATES } from '#shared/constants/aggregate'
 import { z } from 'zod'
 import { BADGE_COLORS, DEFAULT_BADGE_COLOR } from '#shared/constants/color'
 import { FIELD_CHOICE_MAX_LENGTH, FIELD_CHOICES_MAX } from '#shared/constants/field'
@@ -63,6 +64,7 @@ export const SELECT_FIELD_TYPE: IFieldTypeModule<
   reference: null,
   upload: null,
   computed: null,
+  aggregates: DISTINCT_AGGREGATES,
   filter: { shape: 'list', empty: [] },
   value: {
     base: choiceEnum,

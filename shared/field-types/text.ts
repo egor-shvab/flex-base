@@ -1,3 +1,4 @@
+import { DISTINCT_AGGREGATES } from '#shared/constants/aggregate'
 import { z } from 'zod'
 import type { IFieldTypeModule } from '#shared/field-types/types'
 import type { IField } from '#shared/types/field'
@@ -29,6 +30,7 @@ export const TEXT_FIELD_TYPE: IFieldTypeModule<
   reference: null,
   upload: null,
   computed: null,
+  aggregates: DISTINCT_AGGREGATES,
   filter: TEXT_FILTER_VALUE,
   value: {
     base: (field) => buildTextSchema(isMultiline(field) ? TEXT_LONG_MAX_LENGTH : TEXT_MAX_LENGTH),
