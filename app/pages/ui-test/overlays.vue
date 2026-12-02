@@ -35,6 +35,47 @@
       </UiTestSpecimen>
     </UiTestSection>
 
+    <UiTestSection title="Popover" component="BasePopover">
+      <template #description>
+        A non-modal panel anchored to its button. Escape or a click outside closes it, and a select
+        opened inside it does not. Below 640px it rises as a bottom sheet over a scrim.
+      </template>
+      <UiTestSpecimen label="controls inside">
+        <BasePopover label="Display options">
+          <template #trigger="{ triggerAttrs, setTriggerRef, toggle }">
+            <BaseButton
+              :ref="setTriggerRef"
+              v-bind="triggerAttrs"
+              variant="secondary"
+              prepend-icon="material-symbols:tune-rounded"
+              @click="toggle"
+            >
+              Display options
+            </BaseButton>
+          </template>
+          <template #default="{ dismiss }">
+            <div class="popover-demo">
+              <BaseCheckbox
+                id="popover-compact"
+                v-model="popoverForm.compact"
+                label="Compact rows"
+              />
+              <BaseSelect
+                id="popover-stage"
+                v-model="popoverForm.stage"
+                label="Group by"
+                :options="STAGES"
+              />
+              <BaseButton variant="secondary" @click="dismiss">Done</BaseButton>
+            </div>
+          </template>
+        </BasePopover>
+        <template #readout>
+          compact: {{ popoverForm.compact }} · group by: {{ popoverForm.stage || 'none' }}
+        </template>
+      </UiTestSpecimen>
+    </UiTestSection>
+
     <LazyConfirmModal
       v-if="openConfirm === 'plain'"
       title="Leave workspace"
@@ -133,6 +174,8 @@ import type { ISelectOption } from '~/types/select'
 import type { TBadgeColor } from '#shared/types/color'
 
 useSeoMeta({ title: 'Overlays · Component showcase' })
+
+const popoverForm = reactive({ compact: false, stage: '' })
 
 const openConfirm = ref<'plain' | 'danger' | null>(null)
 const confirmResult = ref('none')
@@ -299,6 +342,18 @@ const form = reactive<{
 </script>
 
 <style lang="scss" scoped>
+.popover-demo {
+  @include stack(12);
+
+  width: rem(280);
+  max-width: 100%;
+  padding: rem(16);
+
+  @include below-compact {
+    width: auto;
+  }
+}
+
 .demo-row {
   display: flex;
   flex-wrap: wrap;

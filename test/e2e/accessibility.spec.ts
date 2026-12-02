@@ -139,6 +139,11 @@ test.describe('the app screens', () => {
       await page.getByRole('button', { name: 'Filters' }).click()
       await expect(page.getByRole('dialog')).toBeVisible()
     },
+    'the columns panel': async (page) => {
+      await page.goto(url)
+      await page.getByRole('button', { name: 'Columns' }).click()
+      await expect(page.getByRole('dialog', { name: 'Columns' })).toBeVisible()
+    },
     'the workspace switcher': async (page) => {
       await page.goto(workspaceUrl)
       await page.getByRole('button', { name: /Owner$/ }).click()

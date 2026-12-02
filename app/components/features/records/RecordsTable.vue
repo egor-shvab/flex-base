@@ -10,8 +10,11 @@
             :aria-sort="ariaSort(column)"
             :class="{
               'records-table__number-head': column.key === RECORD_NUMBER_KEY,
+              'records-table__head--resizable': column.key !== RECORD_NUMBER_KEY,
+              'records-table__head--sized': widthOf(column) !== null,
               'records-table__cell-end': alignFor(column) === 'end',
             }"
+            :style="columnWidthStyle(column)"
           >
             <button
               type="button"
@@ -37,6 +40,12 @@
                 aria-hidden="true"
               />
             </button>
+            <RecordsColumnResizer
+              v-if="column.key !== RECORD_NUMBER_KEY"
+              :name="column.name"
+              :width="widthOf(column)"
+              @resize="emit('resize', column.key, $event)"
+            />
           </th>
           <th scope="col" class="records-table__actions-head">
             <Icon
@@ -55,7 +64,11 @@
             :key="column.key"
             :class="{ 'records-table__cell-end': alignFor(column) === 'end' }"
           >
-            <div class="records-table__cell">
+            <div
+              class="records-table__cell"
+              :class="{ 'records-table__cell--sized': widthOf(column) !== null }"
+              :style="columnWidthStyle(column)"
+            >
               <NuxtLink
                 v-if="column.key === RECORD_NUMBER_KEY"
                 class="records-table__number-link"
@@ -132,7 +145,9 @@ import { RECORD_NUMBER_KEY } from '#shared/constants/filter'
 import type { IField, TFieldAggregate } from '#shared/types/field'
 import type { IRecordSort } from '#shared/types/filter'
 import type { IRecord, IRecordAggregates } from '#shared/types/record'
+import { PINNED_COLUMN_KEY } from '#shared/constants/column-layout'
 import { buildQueryColumns } from '#shared/utils/filter'
+import { buildLayoutColumns, type ILayoutColumn } from '~/utils/column-layout'
 import { useDetailLink } from '~/composables/useDetailLink'
 import { FIELD_TYPE_ICONS, alignFor } from '~/field-types/registry'
 import type { TLoadStatus } from '~/types/load-status'
@@ -151,6 +166,8 @@ const props = withDefaults(
     aggregates?: IRecordAggregates | null
     aggregateStatus?: TLoadStatus
     canSetAggregates?: boolean
+    /** The caller's order, visibility and widths; the table's own when absent. */
+    layoutColumns?: ILayoutColumn[]
   }>(),
   {
     sort: null,
@@ -159,6 +176,7 @@ const props = withDefaults(
     aggregates: null,
     aggregateStatus: 'idle',
     canSetAggregates: false,
+    layoutColumns: undefined,
   },
 )
 
@@ -171,7 +189,32 @@ function recordDetailTo(record: IRecord) {
   })
 }
 
-const columns = computed(() => buildQueryColumns(props.fields))
+const queryColumns = computed(() => buildQueryColumns(props.fields))
+
+const shownLayoutColumns = computed(() =>
+  (props.layoutColumns ?? buildLayoutColumns(queryColumns.value, [])).filter(
+    (column) => !column.hidden,
+  ),
+)
+
+const columns = computed(() => [
+  ...queryColumns.value.filter((column) => column.key === PINNED_COLUMN_KEY),
+  ...shownLayoutColumns.value.map((column) => column.field),
+])
+
+const widths = computed(
+  () => new Map(shownLayoutColumns.value.map((column) => [column.field.key, column.width])),
+)
+
+function widthOf(column: IField): number | null {
+  return widths.value.get(column.key) ?? null
+}
+
+/** Read by the stylesheet, which knows the cell padding a content box takes off. */
+function columnWidthStyle(column: IField) {
+  const width = widthOf(column)
+  return width === null ? undefined : { '--column-width': `${width}px` }
+}
 
 /** The record columns compute nothing: only a field has a footer cell. */
 const fieldIds = computed(() => new Set(props.fields.map((field) => field.id)))
@@ -187,6 +230,7 @@ const emit = defineEmits<{
   sort: [key: string]
   setAggregate: [field: IField, aggregate: TFieldAggregate | null]
   retryAggregates: []
+  resize: [key: string, width: number | null]
 }>()
 
 function ariaSort(field: IField): 'ascending' | 'descending' | 'none' {
@@ -210,6 +254,9 @@ $cell-padding-x: rem(16);
 $actions-padding-x-compact: rem(6);
 
 $content-max-width: $column-max-width - $cell-padding-x * 2;
+
+// `RecordsColumnResizer` is 24px wide at the head's end; the sort button keeps clear of it
+$resizer-clearance: rem(28);
 
 .records-table {
   overflow: auto;
@@ -263,6 +310,11 @@ $content-max-width: $column-max-width - $cell-padding-x * 2;
     // `--focus-ring-halo`
     overflow: clip;
     overflow-clip-margin: rem(4);
+
+    &--sized {
+      width: calc(var(--column-width) - #{$cell-padding-x * 2});
+      max-width: calc(var(--column-width) - #{$cell-padding-x * 2});
+    }
   }
 
   th {
@@ -336,6 +388,26 @@ $content-max-width: $column-max-width - $cell-padding-x * 2;
     max-width: $content-max-width;
 
     @include truncate;
+  }
+
+  &__head--resizable > .records-table__sort {
+    padding-inline-end: $resizer-clearance;
+  }
+
+  // A sized column takes its width from here, so the label must not claim its own: at zero basis
+  // it fills what is left and truncates there
+  th.records-table__head--sized {
+    width: var(--column-width);
+
+    .records-table__sort-label {
+      flex: 1 1 0;
+      width: 0;
+      max-width: none;
+    }
+
+    &.records-table__cell-end .records-table__sort-label {
+      text-align: right;
+    }
   }
 
   &__type-icon {

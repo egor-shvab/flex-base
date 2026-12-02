@@ -19,10 +19,9 @@ import { isMissingRow, isUniqueViolationOn } from '#server/db/prisma-errors'
 import { buildFieldKey } from '#server/utils/field-key'
 import { canAggregate } from '#shared/field-types/aggregate'
 import { findOptionChangeError, toStoredFieldOptions } from '#shared/field-types/options'
+import { MAX_TABLE_FIELDS } from '#shared/constants/field'
 import type { IField, TFieldAggregate } from '#shared/types/field'
 import type { TFieldInput } from '#shared/validation/field'
-
-export const MAX_TABLE_FIELDS = 200
 
 const KEY_ATTEMPTS = 3
 

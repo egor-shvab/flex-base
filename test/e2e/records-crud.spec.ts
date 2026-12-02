@@ -106,7 +106,7 @@ test.describe('every field type', () => {
     await expect(page.getByRole('cell', { name: 'Acme' })).toBeVisible()
 
     await page.getByRole('button', { name: 'Edit record' }).click()
-    await page.getByLabel('Company').fill('Acme Renamed')
+    await page.getByLabel('Company', { exact: true }).fill('Acme Renamed')
     await page.getByRole('button', { name: 'Save' }).click()
 
     await expect(page.getByRole('cell', { name: 'Acme Renamed' })).toBeVisible()

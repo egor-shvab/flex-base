@@ -266,6 +266,16 @@ deployment, not after the first complaint._
 The build is not awaited, so the toggle reports success and the index is simply absent until the
 next start-up, whose reconcile rebuilds it. _Revisit with the error-log sink._
 
+### A column layout written from two tabs keeps the last write
+
+Each tab sends the whole layout, and nothing compares versions, so a change made in one tab is lost
+when the other writes. Only the person themself can collide. _Revisit if layouts become shared._
+
+### A column is as wide on a phone as on a desktop
+
+One layout per member and table, not per device: a column sized for a wide screen keeps its width
+on a narrow one, where the table scrolls sideways anyway. _Revisit if asked for per-device layouts._
+
 ### The pager's count stops at 1000; only the footer's is exact
 
 An exact count is `O(rows)` on every list. The pager reads `1–50 of 1000+`; Next still works

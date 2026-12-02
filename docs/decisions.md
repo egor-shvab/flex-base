@@ -437,6 +437,21 @@ URL carries no slug, only its number_ applies).
 `PUT …/visit` from the workspace page after its membership check, fire-and-forget. Rejected: writing
 it in `GET /api/workspaces/:ws` — a side effect in a read, which a prefetch would trigger.
 
+### A column layout is a member's row, not a cookie, local storage or the URL
+
+`TableColumnLayout` follows the person to any device, and SSR renders the columns they chose on
+first paint; browser storage would draw the defaults and then jump. The URL is shareable, and a
+layout is personal — sort, filters and search stay there. The row hangs off `WorkspaceMember`, not
+`User`, so leaving a workspace takes it along. **Hiding is presentation only**: a hidden field's
+values still reach the client, and access is `RoleFieldAccess`'s alone.
+
+The client writes the whole layout after a pause, **never before one has loaded** — a write over an
+unread layout would erase it — and keeps the entries of fields the caller's role hides today.
+**Writes go one at a time and are never aborted**: an aborted request can still land after a newer
+one, so a reset could come back as the layout it replaced.
+Rejected: one row per field (a reorder rewrites them all), and `If-Match` (the only conflict is a
+person against their own other tab).
+
 ### A relation stays inside its workspace because a table never moves
 
 `requireFieldTarget` looks the target up in the caller's workspace, and relation options and linked
@@ -932,6 +947,16 @@ first press. **`usePopover` registers no Escape listener and must never grow one
 focusable (the failed state's Retry) after the whole app. Forward only; leaving the panel does not
 cancel the default; `retry()` and `clear()` hand focus back to the control before unmounting the
 button pressed.
+
+### A popover opened inside another does not close it
+
+`usePopover` keeps the open panels in order: a pointerdown inside one opened later counts as inside
+the earlier ones. A `BaseSelect` in the columns panel teleports its listbox to `<body>`, so without
+this, picking a width would close the panel it sits in. Rejected: a marker attribute on every
+panel, which would also hold open a popover beside the one clicked.
+
+`BasePopover`'s bottom sheet overrides the anchored position with `!important`: that position is an
+inline style. Rejected: a second, JS breakpoint to skip the measurement below compact.
 
 ### The active option's indicator is a 2px accent edge, and only the keyboard creates one
 

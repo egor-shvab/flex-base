@@ -135,7 +135,11 @@ model WorkspaceMember {
   role        WorkspaceRole @relation(fields: [workspaceId, roleId], references: [workspaceId, id], onDelete: NoAction)
   createdAt   DateTime      @default(now())
 
+  columnLayouts TableColumnLayout[]
+
   @@unique([workspaceId, userId])
+  // The target of `TableColumnLayout`'s member key, which carries the workspace too
+  @@unique([workspaceId, id])
   @@index([userId])
   @@index([roleId])
 }
@@ -170,12 +174,13 @@ model Table {
   recordCounter Int @default(0)
   recordCount   Int @default(0)
 
-  fields     Field[]
-  records    Record[]
-  files      FileAsset[]
-  roleAccess RoleTableAccess[]
-  createdAt  DateTime          @default(now())
-  updatedAt  DateTime          @updatedAt
+  fields        Field[]
+  records       Record[]
+  files         FileAsset[]
+  roleAccess    RoleTableAccess[]
+  columnLayouts TableColumnLayout[]
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
 
   @@unique([workspaceId, name])
   @@unique([workspaceId, number])
@@ -264,6 +269,21 @@ model RoleFieldAccess {
 
   @@id([roleId, fieldId])
   @@index([fieldId])
+}
+
+/// One member's columns of one table: order, visibility and width over the table's own. Keyed with
+/// the workspace, so the member and the table cannot belong to different ones. Presentation only:
+/// nothing about access is ever read from it.
+model TableColumnLayout {
+  workspaceId String
+  memberId    String
+  member      WorkspaceMember @relation(fields: [workspaceId, memberId], references: [workspaceId, id], onDelete: Cascade)
+  tableId     String
+  table       Table           @relation(fields: [workspaceId, tableId], references: [workspaceId, id], onDelete: Cascade)
+  columns     Json
+
+  @@id([memberId, tableId])
+  @@index([tableId])
 }
 
 /// A file uploaded to a FILE or IMAGE field. `data` holds its id; the bytes sit in file storage

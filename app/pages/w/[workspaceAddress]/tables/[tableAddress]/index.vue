@@ -46,8 +46,23 @@
           Filters
           <BaseCount v-if="activeFilterCount > 0">{{ activeFilterCount }}</BaseCount>
         </BaseButton>
+        <RecordsColumnsPanel
+          :columns="layoutColumns"
+          :is-default="isLayoutDefault"
+          :status="columnLayoutStore.status"
+          @update:columns="applyLayoutColumns"
+          @reset="resetLayout"
+          @retry="retryLayout"
+        />
       </div>
     </div>
+
+    <RecordsHiddenSort
+      v-if="hasFields && hiddenSortField"
+      :field="hiddenSortField"
+      :direction="queryState.sort.direction"
+      @show="showColumn(hiddenSortField.key)"
+    />
 
     <RecordsFilterSummary
       v-if="hasFields && isNarrowed"
@@ -70,6 +85,12 @@
     </BaseErrorBanner>
 
     <BaseErrorBanner v-if="aggregateError" class="records-page__failed" :message="aggregateError" />
+
+    <BaseErrorBanner
+      v-if="columnLayoutStore.saveError"
+      class="records-page__failed"
+      :message="`Your column change wasn’t saved: ${columnLayoutStore.saveError}`"
+    />
 
     <div class="records-page__body">
       <!-- Nothing until the skeleton's delay passes: "no records" would be a claim about unseen data -->
@@ -123,11 +144,13 @@
             :aggregates="aggregatesStore.aggregates"
             :aggregate-status="aggregatesStore.status"
             :can-set-aggregates="canManageTables"
+            :layout-columns="layoutColumns"
             @edit="openEditRecord"
             @delete="deleteTarget = $event"
             @sort="applySort"
             @set-aggregate="setAggregate"
             @retry-aggregates="loadAggregates"
+            @resize="resizeColumn"
           />
 
           <BasePagination
@@ -208,8 +231,10 @@ import { useRecordAggregates } from '~/composables/useRecordAggregates'
 import { useRecordDetail } from '~/composables/useRecordDetail'
 import { useRecordListQuery } from '~/composables/useRecordListQuery'
 import { useTableLoader } from '~/composables/useTableLoader'
+import { useColumnLayout } from '~/composables/useColumnLayout'
 import { useAuthStore } from '~/stores/auth'
 import { useFieldsStore } from '~/stores/fields'
+import { useColumnLayoutStore } from '~/stores/column-layout'
 import { useRecordAggregatesStore } from '~/stores/record-aggregates'
 import { useRecordsStore } from '~/stores/records'
 import { useRelationsStore } from '~/stores/relations'
@@ -254,6 +279,17 @@ const {
 const { throwPageError } = useAccessResync()
 
 const aggregatesStore = useRecordAggregatesStore()
+const columnLayoutStore = useColumnLayoutStore()
+const {
+  layoutColumns,
+  isLayoutDefault,
+  hiddenSortField,
+  applyLayoutColumns,
+  resizeColumn,
+  showColumn,
+  resetLayout,
+  retryLayout,
+} = useColumnLayout({ fields: () => fieldsStore.fields, sort: () => queryState.value.sort })
 const { loadAggregates } = useRecordAggregates({
   workspaceAddress,
   tableAddress,
@@ -267,7 +303,10 @@ relationsStore.setOptionSource(workspaceAddress, tableAddress)
 const { data, error } = await useAsyncData(
   `table-records-${workspaceAddress}-${tableAddress}`,
   async () => {
-    const loaded = await loadTable(workspaceAddress, tableAddress)
+    const [loaded] = await Promise.all([
+      loadTable(workspaceAddress, tableAddress),
+      columnLayoutStore.fetchLayout(workspaceAddress, tableAddress),
+    ])
     await recordsStore.fetchRecords(workspaceAddress, tableAddress, queryState.value)
     await loadAggregates()
     return loaded

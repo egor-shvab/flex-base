@@ -10,6 +10,14 @@ import type { IRecordSort } from '#shared/types/filter'
 import type { IRecord, IRecordAggregates } from '#shared/types/record'
 import type { TLoadStatus } from '~/types/load-status'
 import RecordsTable from '~/components/features/records/RecordsTable.vue'
+import {
+  buildLayoutColumns,
+  setColumnHidden,
+  setColumnIndex,
+  setColumnWidth,
+  type ILayoutColumn,
+} from '~/utils/column-layout'
+import { buildQueryColumns } from '#shared/utils/filter'
 import { booleanField, numberField, record, selectField, textField } from '~~/test/fixtures'
 import { mountTracked, unmountAll } from '~~/test/mount'
 
@@ -31,6 +39,7 @@ interface ITableProps {
   aggregates?: IRecordAggregates | null
   aggregateStatus?: TLoadStatus
   canSetAggregates?: boolean
+  layoutColumns?: ILayoutColumn[]
 }
 
 function table(props: ITableProps = {}) {
@@ -45,6 +54,7 @@ function table(props: ITableProps = {}) {
       aggregates: props.aggregates ?? null,
       aggregateStatus: props.aggregateStatus ?? 'idle',
       canSetAggregates: props.canSetAggregates ?? false,
+      layoutColumns: props.layoutColumns,
     },
   })
 }
@@ -94,6 +104,58 @@ describe('RecordsTable', () => {
       const wrapper = await table()
 
       expect(headers(wrapper).every((th) => th.attributes('scope') === 'col')).toBe(true)
+    })
+  })
+
+  describe('the caller’s layout', () => {
+    const defaultLayout = () => buildLayoutColumns(buildQueryColumns(FIELDS), [])
+
+    it('leaves out hidden columns and follows the caller’s order, the record number first', async () => {
+      const layoutColumns = setColumnIndex(
+        setColumnHidden(defaultLayout(), CREATED_AT_KEY, true),
+        'total',
+        0,
+      )
+
+      const wrapper = await table({ layoutColumns })
+
+      expect(headerNames(wrapper)).toEqual([
+        'Record #',
+        'total',
+        'Company',
+        'Updated at',
+        'Actions',
+      ])
+      expect(rows(wrapper)[0]!.findAll('td')).toHaveLength(headers(wrapper).length)
+    })
+
+    it('gives every column but the record number a resize handle', async () => {
+      const wrapper = await table()
+
+      expect(
+        wrapper.findAll('[role="separator"]').map((handle) => handle.attributes('aria-label')),
+      ).toEqual(['Resize Company', 'Resize total', 'Resize Created at', 'Resize Updated at'])
+    })
+
+    it('sizes a column the caller sized, header and cells alike', async () => {
+      const wrapper = await table({
+        layoutColumns: setColumnWidth(defaultLayout(), 'company', 240),
+      })
+
+      const head = headers(wrapper)[1]!
+      expect(head.attributes('style')).toContain('--column-width: 240px')
+      expect(rows(wrapper)[0]!.findAll('td')[1]!.find('div').attributes('style')).toContain(
+        '--column-width: 240px',
+      )
+      expect(headers(wrapper)[2]!.attributes('style')).toBeUndefined()
+    })
+
+    it('reports a resize with the column it belongs to', async () => {
+      const wrapper = await table()
+
+      await wrapper.get('[aria-label="Resize Company"]').trigger('dblclick')
+
+      expect(wrapper.emitted('resize')).toEqual([['company', null]])
     })
   })
 
