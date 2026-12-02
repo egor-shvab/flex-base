@@ -71,6 +71,37 @@
         <BaseInput id="input-date" v-model="text.date" type="date" label="Signed on" />
         <template #readout>{{ JSON.stringify(text.date) }}</template>
       </UiTestSpecimen>
+      <UiTestSpecimen label="type · month">
+        <BaseInput id="input-month" v-model="text.month" type="month" label="Billing month" />
+        <template #readout>{{ JSON.stringify(text.month) }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="type · time">
+        <BaseInput id="input-time" v-model="text.time" type="time" label="Opens at" />
+        <template #readout>{{ JSON.stringify(text.time) }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="type · datetime-local">
+        <BaseInput
+          id="input-datetime"
+          v-model="text.datetime"
+          type="datetime-local"
+          label="Kickoff at"
+        />
+        <template #readout>{{ JSON.stringify(text.datetime) }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="type · tel">
+        <BaseInput id="input-tel" v-model="text.tel" type="tel" label="Phone" />
+        <template #readout>{{ JSON.stringify(text.tel) }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="type · url">
+        <BaseInput
+          id="input-url"
+          v-model="text.url"
+          type="url"
+          label="Website"
+          placeholder="https://"
+        />
+        <template #readout>{{ JSON.stringify(text.url) }}</template>
+      </UiTestSpecimen>
       <UiTestSpecimen label="no visible label (aria-label)">
         <BaseInput
           id="input-aria"
@@ -89,6 +120,48 @@
       <UiTestSpecimen label="trim">
         <BaseInput id="input-trim" v-model="text.trimmed" label="Trimmed" trim />
         <template #readout>model: {{ JSON.stringify(text.trimmed) }}</template>
+      </UiTestSpecimen>
+    </UiTestSection>
+
+    <UiTestSection title="Text area" component="BaseTextarea">
+      <UiTestSpecimen label="label + placeholder">
+        <BaseTextarea
+          id="textarea-empty"
+          v-model="longText.empty"
+          label="Notes"
+          placeholder="Anything worth remembering"
+        />
+      </UiTestSpecimen>
+      <UiTestSpecimen label="filled · several lines">
+        <BaseTextarea id="textarea-filled" v-model="longText.filled" label="Notes" />
+        <template #readout>{{ JSON.stringify(longText.filled) }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="hint">
+        <BaseTextarea
+          id="textarea-hint"
+          v-model="longText.hint"
+          label="Notes"
+          hint="Line breaks are kept."
+        />
+      </UiTestSpecimen>
+      <UiTestSpecimen label="error (replaces the hint)">
+        <BaseTextarea
+          id="textarea-error"
+          v-model="longText.error"
+          label="Notes"
+          hint="Line breaks are kept."
+          error="Must be at most 10000 characters"
+        />
+      </UiTestSpecimen>
+      <UiTestSpecimen label="mono (JSON)">
+        <BaseTextarea id="textarea-mono" v-model="longText.mono" label="Payload" mono />
+      </UiTestSpecimen>
+      <UiTestSpecimen label="rows · 2">
+        <BaseTextarea id="textarea-rows" v-model="longText.rows" label="Summary" :rows="2" />
+      </UiTestSpecimen>
+      <UiTestSpecimen label="trim">
+        <BaseTextarea id="textarea-trim" v-model="longText.trimmed" label="Trimmed" trim />
+        <template #readout>model: {{ JSON.stringify(longText.trimmed) }}</template>
       </UiTestSpecimen>
     </UiTestSection>
 
@@ -171,9 +244,83 @@
         <BaseRange id="range-date" v-model="ranges.date" type="date" label="Signed on" />
         <template #readout>{{ JSON.stringify(ranges.date) }}</template>
       </UiTestSpecimen>
+      <UiTestSpecimen label="month">
+        <BaseRange id="range-month" v-model="ranges.month" type="month" label="Billing month" />
+        <template #readout>{{ JSON.stringify(ranges.month) }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="time">
+        <BaseRange id="range-time" v-model="ranges.time" type="time" label="Opens at" />
+        <template #readout>{{ JSON.stringify(ranges.time) }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="datetime-local">
+        <BaseRange
+          id="range-datetime"
+          v-model="ranges.datetime"
+          type="datetime-local"
+          label="Kickoff at"
+        />
+        <template #readout>{{ JSON.stringify(ranges.datetime) }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="text (a caller parses the bounds)">
+        <BaseRange id="range-text" v-model="ranges.text" type="text" label="Time spent" />
+        <template #readout>{{ JSON.stringify(ranges.text) }}</template>
+      </UiTestSpecimen>
       <UiTestSpecimen label="no label">
         <BaseRange id="range-unlabelled" v-model="ranges.unlabelled" type="number" />
         <template #readout>{{ JSON.stringify(ranges.unlabelled) }}</template>
+      </UiTestSpecimen>
+    </UiTestSection>
+
+    <UiTestSection title="File drop" component="BaseFileDrop">
+      <template #description>
+        Picks files by its button or a drop, and hands them on; where they go is the caller’s.
+      </template>
+      <UiTestSpecimen label="one file">
+        <BaseFileDrop
+          button-label="Add file"
+          @select="pickedFiles = $event.map((file) => file.name)"
+        />
+        <template #readout>{{ JSON.stringify(pickedFiles) }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="several, images only">
+        <BaseFileDrop
+          button-label="Add images"
+          accept="image/png,image/jpeg"
+          multiple
+          @select="pickedFiles = $event.map((file) => file.name)"
+        />
+      </UiTestSpecimen>
+      <UiTestSpecimen label="busy">
+        <BaseFileDrop button-label="Add files" busy />
+      </UiTestSpecimen>
+      <UiTestSpecimen label="disabled">
+        <BaseFileDrop button-label="Add files" disabled />
+      </UiTestSpecimen>
+    </UiTestSection>
+
+    <UiTestSection title="Rating" component="BaseRating">
+      <template #description>
+        Arrows move the score, Home and End jump, Delete or Backspace clears; choosing the current
+        star again clears it too.
+      </template>
+      <UiTestSpecimen label="unrated · five stars">
+        <BaseRating id="rating-empty" v-model="ratings.empty" label="Score" />
+        <template #readout>{{ JSON.stringify(ratings.empty) }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="rated · ten stars">
+        <BaseRating id="rating-ten" v-model="ratings.ten" :max="10" label="Score" />
+        <template #readout>{{ JSON.stringify(ratings.ten) }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="error">
+        <BaseRating
+          id="rating-error"
+          v-model="ratings.error"
+          label="Score"
+          error="Score is required"
+        />
+      </UiTestSpecimen>
+      <UiTestSpecimen label="read-only (a table cell)">
+        <BaseRating :model-value="4" readonly />
       </UiTestSpecimen>
     </UiTestSection>
 
@@ -213,6 +360,16 @@
           :options="TWO_OPTIONS"
         />
         <template #readout>{{ JSON.stringify(segments.none) }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="error">
+        <BaseSegmented
+          id="segmented-error"
+          v-model="segments.error"
+          label="Signed"
+          :options="UNSET_OPTIONS"
+          error="Signed is required"
+        />
+        <template #readout>{{ JSON.stringify(segments.error) }}</template>
       </UiTestSpecimen>
       <UiTestSpecimen label="links · current page chosen">
         <BaseSegmented
@@ -290,9 +447,25 @@ const text = reactive({
   password: 'hunter2',
   number: '1250.50',
   date: '2026-09-30',
+  month: '2026-09',
+  time: '09:30',
+  datetime: '2026-03-10T09:30',
+  tel: '',
+  url: '',
   aria: '',
   long: 'Renewal pending legal review; the customer asked for a revised quote covering three additional regions and a longer support window.',
   debounced: '',
+  trimmed: '',
+})
+
+const longText = reactive({
+  empty: '',
+  filled:
+    'Renewal pending legal review.\nThe customer asked for a revised quote covering three regions.',
+  hint: '',
+  error: '',
+  rows: '',
+  mono: JSON.stringify({ seats: 12, regions: ['EU', 'UK'] }, null, 2),
   trimmed: '',
 })
 
@@ -311,12 +484,28 @@ const ranges = reactive<{
   numberEmpty: INumberRange
   numberFilled: INumberRange
   date: IDateRange
+  month: IDateRange
+  time: IDateRange
+  datetime: IDateRange
+  text: IDateRange
   unlabelled: INumberRange
 }>({
   numberEmpty: { from: null, to: null },
   numberFilled: { from: 100, to: 2500.5 },
   date: { from: '2026-01-01', to: null },
+  month: { from: '2026-01', to: '2026-03' },
+  time: { from: '09:00', to: '17:30' },
+  datetime: { from: '2026-03-10T09:00', to: null },
+  text: { from: '1h 30m', to: null },
   unlabelled: { from: null, to: 10 },
+})
+
+const pickedFiles = ref<string[]>([])
+
+const ratings = reactive<Record<'empty' | 'ten' | 'error', number | null>>({
+  empty: null,
+  ten: 7,
+  error: null,
 })
 
 const TWO_OPTIONS: ISelectOption[] = [
@@ -336,7 +525,13 @@ const FIVE_OPTIONS: ISelectOption[] = [
   { value: '5', label: 'P5' },
 ]
 
-const segments = reactive({ two: 'all', three: 'desc', five: '3', none: 'missing' })
+const UNSET_OPTIONS: ISelectOption[] = [
+  { value: 'true', label: 'Yes' },
+  { value: 'false', label: 'No' },
+  { value: '', label: 'Not set' },
+]
+
+const segments = reactive({ two: 'all', three: 'desc', five: '3', none: 'missing', error: '' })
 
 const retryCount = ref(0)
 

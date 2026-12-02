@@ -21,7 +21,7 @@ const RECORD_COLUMN_SQL: Record<string, { expr: Prisma.Sql; sortExpr: Prisma.Sql
 }
 
 function toValueExpr(field: IField): Prisma.Sql {
-  return RECORD_COLUMN_SQL[field.key]?.expr ?? sqlFor(field).expr(field.key)
+  return RECORD_COLUMN_SQL[field.key]?.expr ?? sqlFor(field).expr(field)
 }
 
 function toSortExpr(field: IField): Prisma.Sql {
@@ -30,7 +30,7 @@ function toSortExpr(field: IField): Prisma.Sql {
 
   const rules = sqlFor(field)
 
-  return rules.sortExpr ? rules.sortExpr(field) : rules.expr(field.key)
+  return rules.sortExpr ? rules.sortExpr(field) : rules.expr(field)
 }
 
 function toSearchPredicate(field: IField, pattern: string): Prisma.Sql | null {
@@ -78,7 +78,7 @@ export interface IRecordReader {
   userId: string
 }
 
-function buildScopeCondition(scope: TRecordScope, userId: string): Prisma.Sql | null {
+export function buildScopeCondition(scope: TRecordScope, userId: string): Prisma.Sql | null {
   if (scope === 'ALL') return null
   if (scope === 'OWN') return Prisma.sql`"createdById" = ${userId}`
   return Prisma.sql`FALSE`
@@ -208,6 +208,6 @@ export function buildRecordMergeUpdate(merge: IRecordMerge): Prisma.Sql {
         "updatedAt" = ${toTimestamp(merge.now)},
         "updatedById" = ${merge.userId}
     WHERE ${Prisma.join(conditions, ' AND ')}
-    RETURNING id, "number", "createdById", data, "createdAt", "updatedAt"
+    RETURNING id, "number", "createdById", "updatedById", data, "createdAt", "updatedAt"
   `
 }

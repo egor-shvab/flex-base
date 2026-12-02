@@ -1,6 +1,7 @@
 import { markRaw, type Component } from 'vue'
 import { CREATED_AT_KEY, RECORD_NUMBER_KEY, UPDATED_AT_KEY } from '#shared/constants/filter'
 import { isMultiValue } from '#shared/field-types/cardinality'
+import { readFieldValue } from '#shared/field-types/computed'
 import type { IField } from '#shared/types/field'
 import type { IRecord, TRecordSingleValue, TRecordValue } from '#shared/types/record'
 import { FIELD_CELLS } from '~/field-types/registry'
@@ -27,7 +28,7 @@ export const RECORD_COLUMNS: Record<string, IRecordColumn> = {
 const MULTI_VALUE_CELL = markRaw(MultiValueCell)
 
 export function readCellValue(record: IRecord, column: IField): TRecordValue {
-  return RECORD_COLUMNS[column.key]?.value(record) ?? record.data[column.key] ?? null
+  return RECORD_COLUMNS[column.key]?.value(record) ?? readFieldValue(record, column)
 }
 
 export function cellComponent(column: IField): Component {

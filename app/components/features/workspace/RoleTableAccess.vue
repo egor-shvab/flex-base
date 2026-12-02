@@ -65,7 +65,7 @@
             :id="`${panelId}-${field.id}`"
             class="role-table-access__field-select"
             :aria-label="`${field.name} in ${table.name}`"
-            :model-value="findFieldAccess(role.fields, field.id)"
+            :model-value="readFieldAccess(field)"
             :options="buildFieldOptions(field)"
             @update:model-value="
               emit('update:fields', applyFieldAccess(role.fields, field.id, $event))
@@ -91,6 +91,7 @@ import {
   type IAccessLimits,
 } from '~/utils/role-form'
 import { RECORD_ACCESS_TEXT } from '~/utils/workspace-permissions'
+import { isComputedField } from '#shared/field-types/computed'
 import { FIELD_ACCESS_LEVELS } from '#shared/constants/workspace'
 import type { IAccessField, IAccessTable, IRoleRows, TFieldAccess } from '#shared/types/workspace'
 import { canReadRecords } from '#shared/utils/table-access'
@@ -138,14 +139,24 @@ function mustStayEditable(field: IAccessField): boolean {
   return field.required && access.value.canCreate
 }
 
+/** A computed field is never written: its editable default reads as visible, all it can be. */
+function readFieldAccess(field: IAccessField): TFieldAccess {
+  const fieldAccess = findFieldAccess(props.role.fields, field.id)
+  return fieldAccess === 'EDIT' && isComputedField(field) ? 'READ' : fieldAccess
+}
+
 /** A field opens as far as the editor's own access to it, no further. */
 function buildFieldOptions(field: IAccessField): ISelectOption<TFieldAccess>[] {
   const limit = FIELD_ACCESS_LEVELS.indexOf(props.limits.fieldAccess(props.table.id, field.id))
+  const levels = isComputedField(field)
+    ? FIELD_ACCESS_LEVELS.filter((level) => level !== 'EDIT')
+    : FIELD_ACCESS_LEVELS
 
-  return FIELD_ACCESS_LEVELS.map((level, index) => ({
+  return levels.map((level) => ({
     value: level,
     label: FIELD_ACCESS_TEXT[level],
-    disabled: index > limit || (level !== 'EDIT' && mustStayEditable(field)),
+    disabled:
+      FIELD_ACCESS_LEVELS.indexOf(level) > limit || (level !== 'EDIT' && mustStayEditable(field)),
   }))
 }
 </script>

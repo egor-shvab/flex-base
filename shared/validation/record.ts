@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { isMultiValue } from '#shared/field-types/cardinality'
 import { VALUE_SCHEMA_BY_TYPE } from '#shared/field-types/registry'
+import { isComputedField } from '#shared/field-types/computed'
 import { TEXT_MAX_LENGTH } from '#shared/field-types/text'
 import {
   DEFAULT_SORT_DIRECTION,
@@ -23,7 +24,7 @@ import type {
 import { buildFilterParamClaims, filterShapeFor, buildQueryColumns } from '#shared/utils/filter'
 
 export function blankValueFor(field: IField): TRecordValue {
-  return isMultiValue(field) ? [] : VALUE_SCHEMA_BY_TYPE[field.type].blank
+  return isMultiValue(field) ? [] : VALUE_SCHEMA_BY_TYPE[field.type].blank(field)
 }
 
 function buildMultiValueSchema(
@@ -53,19 +54,27 @@ function buildValueSchema(field: IField): z.ZodType<TRecordValue> {
   if (isMultiValue(field) && rules.listBase) return buildMultiValueSchema(field, rules.listBase)
 
   const nullable = rules.base(field).nullable()
+  const blank = rules.blank(field)
 
-  const shouldEnforceRequired = field.required && rules.blank === null
+  const shouldEnforceRequired = field.required && blank === null
 
   return z.preprocess(
-    (value) => (value === '' || value === undefined ? rules.blank : value),
+    (value) => (value === '' || value === undefined ? blank : value),
     shouldEnforceRequired
       ? nullable.refine((value) => value !== null, { error: `${field.name} is required` })
       : nullable,
   )
 }
 
+/** A computed field is left out: its value is the record's own, and any sent for it is dropped. */
 export function buildRecordSchema(fields: IField[]): z.ZodType<TRecordData> {
-  return z.object(Object.fromEntries(fields.map((field) => [field.key, buildValueSchema(field)])))
+  return z.object(
+    Object.fromEntries(
+      fields
+        .filter((field) => !isComputedField(field))
+        .map((field) => [field.key, buildValueSchema(field)]),
+    ),
+  )
 }
 
 export function buildFilterValueSchema(field: IField): z.ZodType<TRecordSingleValue> {

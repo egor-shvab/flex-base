@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { registerEndpoint } from '@nuxt/test-utils/runtime'
-import { createError } from 'h3'
+import { createError, readBody } from 'h3'
 import { createPinia, setActivePinia } from 'pinia'
 import type { IField } from '#shared/types/field'
 import { fieldInputSchema } from '#shared/validation/field'
@@ -44,6 +44,16 @@ registerEndpoint('/api/workspaces/k3f9x2m8qa/tables/tbl_1/fields', {
 registerEndpoint('/api/workspaces/k3f9x2m8qa/tables/tbl_1/fields/fld_company', {
   method: 'PATCH',
   handler: () => ({ field: updated }),
+})
+
+let sentAggregateBody: unknown = null
+
+registerEndpoint('/api/workspaces/k3f9x2m8qa/tables/tbl_1/fields/fld_total/aggregate', {
+  method: 'PUT',
+  handler: async (event) => {
+    sentAggregateBody = await readBody(event)
+    return { field: { ...TOTAL, aggregate: 'SUM' } }
+  },
 })
 
 registerEndpoint('/api/workspaces/k3f9x2m8qa/tables/tbl_1/fields/fld_company', {
@@ -123,6 +133,16 @@ describe('useFieldsStore', () => {
     )
 
     expect(store.fields).toEqual([updated, TOTAL])
+  })
+
+  it('sets an aggregate and swaps the field the server answered in place', async () => {
+    const store = useFieldsStore()
+    await store.fetchFields(WS, 'tbl_1')
+
+    await store.setFieldAggregate(WS, 'tbl_1', TOTAL.id, 'SUM')
+
+    expect(sentAggregateBody).toEqual({ aggregate: 'SUM' })
+    expect(store.fields).toEqual([COMPANY, { ...TOTAL, aggregate: 'SUM' }])
   })
 
   it('removes only the deleted field', async () => {

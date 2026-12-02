@@ -57,14 +57,10 @@ function toIndexExpression(field: IField, purpose: TIndexPurpose): string {
   assertSafeLiteral(field.key, 'field key')
 
   const rules = sqlFor(field)
-  const literalKey = `'${field.key}'`
+  const projected =
+    purpose !== 'filter' && rules.sortExpr ? rules.sortExpr(field) : rules.expr(field)
 
-  if (purpose !== 'filter' && rules.sortExpr) {
-    return `data -> ${literalKey} ->> 0`
-  }
-
-  const projected = rules.expr(field.key).text
-  return projected.replace(/\$\d+::text/g, `${literalKey}::text`)
+  return projected.text.replace(/\$\d+::text/g, `'${field.key}'::text`)
 }
 
 export function buildFieldIndexes(tableId: string, field: IField): IFieldIndex[] {
@@ -143,7 +139,7 @@ function buildDropIndexStatement(name: string): string {
  * index expression changes:** names alone cannot tell an index built to an older shape, which
  * would stay in place forever.
  */
-const INDEX_SHAPE = 'flexbase field index v2'
+const INDEX_SHAPE = 'flexbase field index v3'
 
 async function createFieldIndex(index: IFieldIndex): Promise<void> {
   await prisma.$executeRawUnsafe(buildCreateIndexStatement(index))

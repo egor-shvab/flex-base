@@ -13,9 +13,14 @@ import { CREATED_AT_KEY, RECORD_NUMBER_KEY, UPDATED_AT_KEY } from '#shared/const
 import {
   ALL_TYPE_FIELDS,
   asMultiple,
+  authorField,
   booleanField,
   dateField,
+  durationField,
+  fileField,
+  memberField,
   numberField,
+  ratingField,
   relationField,
   selectField,
   textField,
@@ -75,6 +80,76 @@ describe('buildRecordWhere — per type', () => {
 
   it('matches TEXT partially', () => {
     expect(sqlText(whereFor(textField(), 'acme'))).toContain('data ->> $2::text ILIKE $3')
+  })
+
+  it('filters and sorts every type stored as typed text exactly as TEXT', () => {
+    const asText = (field: (typeof ALL_TYPE_FIELDS)['TEXT']) => ({
+      where: sqlText(whereFor({ ...field, key: 'contact' }, 'acme')),
+      orderBy: sqlText(
+        buildRecordOrderBy([{ ...field, key: 'contact' }], { key: 'contact', direction: 'asc' })
+          .orderBy,
+      ),
+    })
+
+    for (const type of ['EMAIL', 'PHONE', 'URL', 'JSON', 'BARCODE'] as const) {
+      expect(asText(ALL_TYPE_FIELDS[type])).toEqual(asText(textField()))
+    }
+  })
+
+  it('filters and sorts RATING and DURATION exactly as NUMBER', () => {
+    const asNumber = (field: (typeof ALL_TYPE_FIELDS)['NUMBER']) => ({
+      where: sqlText(whereFor({ ...field, key: 'amount' }, { from: 3, to: 5 })),
+      orderBy: sqlText(
+        buildRecordOrderBy([{ ...field, key: 'amount' }], { key: 'amount', direction: 'asc' })
+          .orderBy,
+      ),
+    })
+
+    for (const type of ['RATING', 'DURATION'] as const) {
+      expect(asNumber(ALL_TYPE_FIELDS[type])).toEqual(asNumber(numberField()))
+    }
+  })
+
+  it('filters and sorts DATETIME and TIME exactly as DATE', () => {
+    const asDate = (field: (typeof ALL_TYPE_FIELDS)['DATE']) => ({
+      where: sqlText(whereFor({ ...field, key: 'moment' }, { from: 'a', to: 'b' })),
+      orderBy: sqlText(
+        buildRecordOrderBy([{ ...field, key: 'moment' }], { key: 'moment', direction: 'asc' })
+          .orderBy,
+      ),
+    })
+
+    for (const type of ['DATETIME', 'TIME'] as const) {
+      expect(asDate(ALL_TYPE_FIELDS[type])).toEqual(asDate(dateField()))
+    }
+  })
+
+  it('compares a MEMBER on the user id it stores, and an AUTHOR on the record’s column', () => {
+    expect(sqlText(whereFor(memberField(), 'usr_anna'))).toContain('data ->> $2::text = $3')
+    expect(sqlText(whereFor(authorField(), 'usr_anna'))).toContain('"createdById" = $2')
+    expect(
+      sqlText(whereFor(authorField('edited_by', { options: { authorSource: 'updatedBy' } }), 'u')),
+    ).toContain('"updatedById" = $2')
+  })
+
+  it('sorts a MEMBER and an AUTHOR by the user’s name, reading no other column of theirs', () => {
+    const memberOrder = buildRecordOrderBy([memberField()], { key: 'lead', direction: 'asc' })
+    const authorOrder = buildRecordOrderBy([authorField()], { key: 'added_by', direction: 'asc' })
+
+    expect(sqlText(memberOrder.join)).toBe(
+      'LEFT JOIN (SELECT id AS ref_id, name AS ref_label FROM "User") AS "sort_target" ON "sort_target".ref_id = data ->> $1::text',
+    )
+    expect(sqlText(authorOrder.join)).toContain('ON "sort_target".ref_id = "createdById"')
+    expect(sqlText(authorOrder.orderBy)).toContain('"sort_target".ref_label ASC NULLS LAST')
+  })
+
+  it('sorts a FILE by its file’s name and filters by nothing', () => {
+    const order = buildRecordOrderBy([fileField()], { key: 'attachments', direction: 'asc' })
+
+    expect(sqlText(order.join)).toBe(
+      'LEFT JOIN (SELECT id AS ref_id, name AS ref_label FROM "FileAsset") AS "sort_target" ON "sort_target".ref_id = data ->> $1::text',
+    )
+    expect(sqlText(whereFor(fileField(), 'fil_1'))).toBe('WHERE "tableId" = $1')
   })
 
   it('casts NUMBER so 10 does not sort or compare below 9', () => {
@@ -259,6 +334,22 @@ describe('buildRecordWhere — free-text search', () => {
     )
   })
 
+  it('leaves RATING and DURATION out, where a digit would match any text', () => {
+    const text = sqlText(buildRecordWhere(READ_ALL, [ratingField(), durationField()], {}, '4'))
+
+    expect(text).toBe(
+      'WHERE "tableId" = $1 AND record_search_text(data, "number") ILIKE $2 AND ("number"::text ILIKE $3)',
+    )
+  })
+
+  it('leaves MEMBER and AUTHOR out: they store ids, not names', () => {
+    const text = sqlText(buildRecordWhere(READ_ALL, [memberField(), authorField()], {}, 'anna'))
+
+    expect(text).toBe(
+      'WHERE "tableId" = $1 AND record_search_text(data, "number") ILIKE $2 AND ("number"::text ILIKE $3)',
+    )
+  })
+
   it('leaves a multi-value RELATION out too, which widening only strengthens', () => {
     const text = sqlText(buildRecordWhere(READ_ALL, [asMultiple(relationField())], {}, 'acme'))
 
@@ -307,7 +398,15 @@ describe('buildRecordOrderBy', () => {
 
   it('sorts blanks last and breaks ties newest-first, which is what keeps paging stable', () => {
     expect(sqlText(buildRecordOrderBy(table, { key: 'company', direction: 'asc' }).orderBy)).toBe(
-      'data ->> $1::text ASC NULLS LAST, "createdAt" DESC, "number" DESC',
+      'left(data ->> $1::text, 255) ASC NULLS LAST, "createdAt" DESC, "number" DESC',
+    )
+  })
+
+  it('orders a TEXT by its first 255 characters, all a B-tree row can hold', () => {
+    const notes = textField('notes', { options: { multiline: true } })
+
+    expect(sqlText(buildRecordOrderBy([notes], { key: 'notes', direction: 'desc' }).orderBy)).toBe(
+      'left(data ->> $1::text, 255) DESC NULLS LAST, "createdAt" DESC, "number" DESC',
     )
   })
 
@@ -327,26 +426,26 @@ describe('buildRecordOrderBy', () => {
     const order = buildRecordOrderBy(table, { key: 'owner', direction: 'asc' })
 
     expect(sqlText(order.orderBy)).toBe(
-      '"sort_target".target_label ASC NULLS LAST, "createdAt" DESC, "number" DESC',
+      '"sort_target".ref_label ASC NULLS LAST, "createdAt" DESC, "number" DESC',
     )
     expect(sqlText(order.join)).toBe(
-      'LEFT JOIN ( SELECT id AS target_id, data ->> $1::text AS target_label FROM "Record" WHERE "tableId" = $2 ) AS "sort_target" ON "sort_target".target_id = data ->> $3::text',
+      'LEFT JOIN (SELECT id AS ref_id, data ->> $1::text AS ref_label FROM "Record" WHERE "tableId" = $2) AS "sort_target" ON "sort_target".ref_id = data ->> $3::text',
     )
     expect(order.join.values).toEqual(['full_name', 'tbl_people', 'owner'])
   })
 
   it('exposes only renamed columns, so nothing around it becomes ambiguous', () => {
     const { join } = buildRecordOrderBy(table, { key: 'owner', direction: 'asc' })
-    const exposed = sqlText(join).match(/AS (target_\w+)/g)
+    const exposed = sqlText(join).match(/AS (ref_\w+)/g)
 
-    expect(exposed).toEqual(['AS target_id', 'AS target_label'])
+    expect(exposed).toEqual(['AS ref_id', 'AS ref_label'])
   })
 
   it('orders a multi-value RELATION by its first link', () => {
     const multi = asMultiple(relationField())
     const { join } = buildRecordOrderBy([multi], { key: 'owner', direction: 'asc' })
 
-    expect(sqlText(join)).toContain('ON "sort_target".target_id = data -> $3::text ->> 0')
+    expect(sqlText(join)).toContain('ON "sort_target".ref_id = data -> $3::text ->> 0')
   })
 
   it('joins nothing for a type whose ordering is already in the row', () => {
@@ -475,7 +574,7 @@ describe('buildRecordMergeUpdate', () => {
 
   it('returns the columns a record is read with, the version among them', () => {
     expect(sqlText(buildRecordMergeUpdate(merge))).toMatch(
-      /RETURNING id, "number", "createdById", data, "createdAt", "updatedAt"$/,
+      /RETURNING id, "number", "createdById", "updatedById", data, "createdAt", "updatedAt"$/,
     )
   })
 })

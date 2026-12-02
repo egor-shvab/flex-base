@@ -9,7 +9,16 @@ import type { IField } from '#shared/types/field'
 import { createError } from 'h3'
 import FieldFormModal from '~/components/features/fields/FieldFormModal.vue'
 import { useTablesStore } from '~/stores/tables'
-import { asMultiple, relationField, selectField, textField } from '~~/test/fixtures'
+import {
+  asMultiple,
+  authorField,
+  booleanField,
+  numberField,
+  ratingField,
+  relationField,
+  selectField,
+  textField,
+} from '~~/test/fixtures'
 import { mountTracked, unmountAll } from '~~/test/mount'
 
 mockNuxtImport('useRoute', () => () => ({ params: { workspaceAddress: 'k3f9x2m8qa' }, query: {} }))
@@ -61,7 +70,9 @@ const controlFor = (label: string) => {
 }
 
 const choiceInputs = () => [
-  ...(dialog()?.querySelectorAll<HTMLInputElement>('.field-form__choice input[type="text"]') ?? []),
+  ...(dialog()?.querySelectorAll<HTMLInputElement>(
+    '.select-choices-editor__choice input[type="text"]',
+  ) ?? []),
 ]
 
 const button = (name: string) =>
@@ -106,12 +117,12 @@ describe('FieldFormModal', () => {
   describe('what the form offers for a type', () => {
     it('shows the choices editor only for SELECT', async () => {
       const wrapper = await mountForm({ mode: 'edit', field: textField() })
-      expect(dialog()?.querySelector('.field-form__choices')).toBeNull()
+      expect(dialog()?.querySelector('.select-choices-editor')).toBeNull()
       wrapper.unmount()
       document.body.innerHTML = ''
 
       await mountForm({ mode: 'edit', field: selectField() })
-      expect(dialog()?.querySelector('.field-form__choices')).not.toBeNull()
+      expect(dialog()?.querySelector('.select-choices-editor')).not.toBeNull()
     })
 
     it('offers “Allow multiple values” only where the type has a list form', async () => {
@@ -159,6 +170,109 @@ describe('FieldFormModal', () => {
     })
   })
 
+  describe('a type’s own option controls', () => {
+    it('shows only the controls of the type chosen', async () => {
+      await mountForm({ mode: 'edit', field: textField() })
+
+      expect(labelled('Multiple lines')).toBeDefined()
+      expect(text()).not.toContain('Show as')
+      expect(text()).not.toContain('Allow “Not set”')
+    })
+
+    it('fills each control from what the field stores', async () => {
+      await mountForm({
+        mode: 'edit',
+        field: booleanField('signed', { options: { canBeUnset: true } }),
+      })
+
+      expect(controlFor('Allow “Not set”')?.checked).toBe(true)
+    })
+
+    it('shows the currency only once the format asks for one', async () => {
+      await mountForm({ mode: 'edit', field: numberField() })
+      expect(text()).not.toContain('Currency ')
+
+      const currency = [...dialog()!.querySelectorAll('[role="radio"]')].find(
+        (radio) => radio.textContent?.trim() === 'Currency',
+      ) as HTMLElement
+      currency.click()
+      await nextTick()
+
+      expect(dialog()?.querySelector('[role="radio"][aria-checked="true"]')?.textContent).toContain(
+        'Currency',
+      )
+      expect(
+        [...dialog()!.querySelectorAll('.base-field__label')].map((label) =>
+          label.textContent?.trim(),
+        ),
+      ).toContain('Currency')
+    })
+
+    it('locks “Multiple lines” once saved that way, and says why', async () => {
+      await mountForm({ mode: 'edit', field: textField('notes', { options: { multiline: true } }) })
+
+      expect(controlFor('Multiple lines')?.disabled).toBe(true)
+      expect(text()).toContain('cannot be changed back to a single line')
+    })
+
+    it('offers a rating’s highest score from the stored one up, and submits it as a number', async () => {
+      const submitHandler = vi.fn(async () => {})
+      await mountForm({
+        mode: 'edit',
+        field: ratingField('score', { options: { ratingMax: 7 } }),
+        submitHandler,
+      })
+
+      const labelId = [...dialog()!.querySelectorAll('[id]')].find(
+        (element) => element.textContent?.trim() === 'Highest score',
+      )!.id
+      const trigger = dialog()!.querySelector<HTMLElement>(
+        `[aria-haspopup="listbox"][aria-labelledby^="${labelId} "]`,
+      )!
+      const valueId = trigger.getAttribute('aria-labelledby')!.split(' ')[1]!
+      expect(document.getElementById(valueId)?.textContent).toContain('7 stars')
+
+      trigger.click()
+      await nextTick()
+      const offered = [...document.querySelectorAll<HTMLElement>('[role="option"]')]
+
+      expect(offered.map((option) => option.textContent?.trim())).toEqual([
+        '7 stars',
+        '8 stars',
+        '9 stars',
+        '10 stars',
+      ])
+
+      offered[2]!.click()
+      await nextTick()
+      dialog()!.querySelector('form')!.dispatchEvent(new Event('submit'))
+      await vi.waitFor(() => expect(submitHandler).toHaveBeenCalled())
+
+      expect(submitHandler).toHaveBeenCalledWith(expect.objectContaining({ ratingMax: 9 }))
+    })
+
+    it('offers no Required for a field that fills itself in', async () => {
+      await mountForm({ mode: 'edit', field: authorField() })
+
+      expect(labelled('Required')).toBeUndefined()
+      expect(text()).toContain('Shows')
+    })
+
+    it('submits the option with the rest of the form', async () => {
+      const submitHandler = vi.fn(async () => {})
+      await mountForm({ mode: 'edit', field: textField(), submitHandler })
+
+      const checkbox = controlFor('Multiple lines')!
+      checkbox.checked = true
+      checkbox.dispatchEvent(new Event('change', { bubbles: true }))
+      await nextTick()
+      dialog()!.querySelector('form')!.dispatchEvent(new Event('submit'))
+      await vi.waitFor(() => expect(submitHandler).toHaveBeenCalled())
+
+      expect(submitHandler).toHaveBeenCalledWith(expect.objectContaining({ multiline: true }))
+    })
+  })
+
   describe('the choices editor', () => {
     it('adds a blank choice in the default colour', async () => {
       await mountForm({ mode: 'edit', field: selectField(['Won']) })
@@ -194,7 +308,7 @@ describe('FieldFormModal', () => {
     it('is a group named by its label and described by its error', async () => {
       await mountForm({ mode: 'edit', field: selectField(['Won', 'Won']) })
 
-      const group = dialog()?.querySelector('.field-form__choices')
+      const group = dialog()?.querySelector('.select-choices-editor')
       expect(group?.getAttribute('role')).toBe('group')
       const labelId = group?.getAttribute('aria-labelledby')
       expect(document.getElementById(labelId ?? '')?.textContent?.trim()).toBe('Choices')

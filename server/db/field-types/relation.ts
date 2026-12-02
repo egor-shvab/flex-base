@@ -1,7 +1,7 @@
 import {
   containsAny,
-  jsonArray,
-  jsonText,
+  fieldArray,
+  fieldText,
   matchesExactly,
   notSearchable,
   targetLabelJoin,
@@ -10,7 +10,7 @@ import type { IFieldSqlModule } from '#server/db/field-types/types'
 
 export const RELATION_FIELD_SQL: IFieldSqlModule = {
   sql: {
-    expr: jsonText,
+    expr: fieldText,
     searchPredicate: notSearchable,
     sortJoin: targetLabelJoin,
     filter: matchesExactly,
@@ -18,7 +18,7 @@ export const RELATION_FIELD_SQL: IFieldSqlModule = {
     sortIndex: null,
   },
   multi: {
-    expr: jsonArray,
+    expr: fieldArray,
     sortJoin: targetLabelJoin,
     searchPredicate: notSearchable,
     filter: containsAny,

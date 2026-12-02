@@ -7,6 +7,7 @@ import {
   MEMBERSHIP_WORKSPACE_ID as WORKSPACE_ID,
 } from '~~/test/membership'
 import { prismaMock, resetPrismaMock } from '~~/test/prisma-mock'
+import { asMultiple, authorField, memberField, record, textField } from '~~/test/fixtures'
 
 vi.mock('#server/db/prisma', async () => ({
   prisma: (await import('~~/test/prisma-mock')).prismaMock,
@@ -216,5 +217,138 @@ describe('MemberService.removeMember', () => {
       statusMessage: "You can't change or remove this member",
     })
     expect(prismaMock.workspaceMember.delete).not.toHaveBeenCalled()
+  })
+})
+
+describe('MemberService.listMemberOptions', () => {
+  beforeEach(resetPrismaMock)
+
+  it('offers the workspace’s members by name, as names alone', async () => {
+    prismaMock.user.findMany.mockResolvedValue([{ id: 'usr_anna', name: 'Anna' }])
+
+    expect(await MemberService.listMemberOptions(WORKSPACE_ID, 'ann')).toEqual([
+      { id: 'usr_anna', name: 'Anna' },
+    ])
+    expect(prismaMock.user.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          memberships: { some: { workspaceId: WORKSPACE_ID } },
+          name: { contains: 'ann', mode: 'insensitive' },
+        },
+        select: { id: true, name: true },
+      }),
+    )
+  })
+
+  it('narrows by nothing for an empty term', async () => {
+    prismaMock.user.findMany.mockResolvedValue([])
+
+    await MemberService.listMemberOptions(WORKSPACE_ID)
+
+    expect(prismaMock.user.findMany.mock.calls[0]?.[0].where).toEqual({
+      memberships: { some: { workspaceId: WORKSPACE_ID } },
+    })
+  })
+})
+
+describe('MemberService.resolveReferencedUsers', () => {
+  beforeEach(resetPrismaMock)
+
+  const lead = memberField('lead')
+  const team = asMultiple(memberField('team'))
+  const author = authorField('added_by')
+
+  it('reads every id shown, stored or a record column, in one query', async () => {
+    prismaMock.user.findMany.mockResolvedValue([{ id: 'usr_anna', name: 'Anna' }])
+
+    const users = await MemberService.resolveReferencedUsers(
+      [lead, team, author, textField()],
+      [
+        record({ createdById: 'usr_cleo', data: { lead: 'usr_anna', team: ['usr_bo'] } }),
+        record({ id: 'rec_2', createdById: 'usr_cleo', data: { lead: 'usr_anna' } }),
+      ],
+      {},
+      WORKSPACE_ID,
+    )
+
+    expect(users).toEqual({ usr_anna: { id: 'usr_anna', name: 'Anna' } })
+    expect(prismaMock.user.findMany).toHaveBeenCalledTimes(1)
+    const where = prismaMock.user.findMany.mock.calls[0]?.[0].where
+    expect(new Set(where.OR[0].id.in)).toEqual(new Set(['usr_anna', 'usr_bo', 'usr_cleo']))
+  })
+
+  it('resolves a filter’s ids only for current members, so a typed id names no stranger', async () => {
+    prismaMock.user.findMany.mockResolvedValue([])
+
+    await MemberService.resolveReferencedUsers([lead], [], { lead: 'usr_typed' }, WORKSPACE_ID)
+
+    expect(prismaMock.user.findMany.mock.calls[0]?.[0].where.OR[1]).toEqual({
+      id: { in: ['usr_typed'] },
+      memberships: { some: { workspaceId: WORKSPACE_ID } },
+    })
+  })
+
+  it('asks nothing where no visible field names users, or no user is named', async () => {
+    expect(
+      await MemberService.resolveReferencedUsers([textField()], [record()], {}, WORKSPACE_ID),
+    ).toEqual({})
+    expect(
+      await MemberService.resolveReferencedUsers([lead], [record()], {}, WORKSPACE_ID),
+    ).toEqual({})
+    expect(prismaMock.user.findMany).not.toHaveBeenCalled()
+  })
+})
+
+describe('MemberService.assertMemberReferences', () => {
+  beforeEach(resetPrismaMock)
+
+  const lead = memberField('lead', { name: 'Lead' })
+
+  it('lets a current member be named', async () => {
+    prismaMock.workspaceMember.findMany.mockResolvedValue([{ userId: 'usr_anna' }])
+
+    await expect(
+      MemberService.assertMemberReferences([lead], { lead: 'usr_anna' }, WORKSPACE_ID),
+    ).resolves.toBeUndefined()
+    expect(prismaMock.workspaceMember.findMany).toHaveBeenCalledWith({
+      where: { workspaceId: WORKSPACE_ID, userId: { in: ['usr_anna'] } },
+      select: { userId: true },
+    })
+  })
+
+  it('refuses anyone else with a 400 naming the field', async () => {
+    prismaMock.workspaceMember.findMany.mockResolvedValue([])
+
+    await expect(
+      MemberService.assertMemberReferences([lead], { lead: 'usr_stranger' }, WORKSPACE_ID),
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      statusMessage: 'Lead: choose a member of this workspace',
+    })
+  })
+
+  it('keeps a member who has left, if the record already named them', async () => {
+    prismaMock.workspaceMember.findMany.mockResolvedValue([])
+    const findStoredData = vi.fn(async () => ({ lead: 'usr_gone' }))
+
+    await expect(
+      MemberService.assertMemberReferences(
+        [lead],
+        { lead: 'usr_gone' },
+        WORKSPACE_ID,
+        findStoredData,
+      ),
+    ).resolves.toBeUndefined()
+    expect(findStoredData).toHaveBeenCalledTimes(1)
+  })
+
+  it('checks nothing for a write that names no member, or a computed field', async () => {
+    await MemberService.assertMemberReferences(
+      [lead, authorField()],
+      { lead: null, added_by: 'usr_x' },
+      WORKSPACE_ID,
+    )
+
+    expect(prismaMock.workspaceMember.findMany).not.toHaveBeenCalled()
   })
 })

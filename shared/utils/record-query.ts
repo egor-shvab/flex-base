@@ -11,6 +11,7 @@ import type { IRecordQueryState, TRecordSingleValue } from '#shared/types/record
 import {
   buildFilterParamClaims,
   filterShapeFor,
+  toFilterableFields,
   isFilterValueEmpty,
   isListFilterValue,
   isRangeFilterValue,
@@ -77,7 +78,8 @@ function parseFilterValues(fields: IField[], query: Record<string, unknown>): TR
 
   const values: TRecordFilterValues = {}
 
-  for (const field of columns) {
+  // Only a field that claims a param holds a value; a type nothing filters by claims none
+  for (const field of toFilterableFields(columns)) {
     const shape = filterShapeFor(field)
 
     if (shape === 'list') {

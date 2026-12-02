@@ -18,6 +18,7 @@ import {
   asMultiple,
   booleanField,
   dateField,
+  fileField,
   numberField,
   relationField,
   selectField,
@@ -390,5 +391,16 @@ describe('toRecordQueryKey', () => {
     expect(toRecordQueryKey(parse({ stage: ['Won', 'Lost'], company: 'acme' }))).toBe(
       'company=acme&stage=Lost,Won',
     )
+  })
+})
+
+describe('parseRecordQueryState — a type nothing filters by', () => {
+  it('reads no filter for it, whatever the URL carries under its key', () => {
+    const state = parseRecordQueryState([textField('company'), fileField()], {
+      attachments: 'fil_1',
+      company: 'acme',
+    })
+
+    expect(state.filters).toEqual({ company: 'acme' })
   })
 })

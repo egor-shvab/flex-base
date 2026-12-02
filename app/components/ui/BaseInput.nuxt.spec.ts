@@ -49,6 +49,7 @@ describe('BaseInput', () => {
       expect(field(await input()).attributes('type')).toBe('text')
       expect(field(await input({ type: 'number' })).attributes('type')).toBe('number')
       expect(field(await input({ type: 'date' })).attributes('type')).toBe('date')
+      expect(field(await input({ type: 'month' })).attributes('type')).toBe('month')
     })
 
     it('forwards placeholder and autocomplete', async () => {
@@ -131,6 +132,24 @@ describe('BaseInput', () => {
       await wrapper.setProps({ modelValue: 'Globex' })
 
       expect(field(wrapper).element.value).toBe('Globex')
+    })
+
+    it('keeps what is being typed when the model comes back rewritten, until blur', async () => {
+      const wrapper = await mountTracked(BaseInput, {
+        props: { id: 'estimate', modelValue: '' },
+        attachTo: document.body,
+      })
+
+      field(wrapper).element.focus()
+      await type(wrapper, '90')
+      await wrapper.setProps({ modelValue: '1h 30m' })
+
+      expect(field(wrapper).element.value).toBe('90')
+
+      field(wrapper).element.blur()
+      await nextTick()
+
+      expect(field(wrapper).element.value).toBe('1h 30m')
     })
 
     it('trims on the way to the model', async () => {

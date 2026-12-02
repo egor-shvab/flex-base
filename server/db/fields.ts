@@ -13,6 +13,7 @@ export const fieldSelect = {
   options: true,
   order: true,
   indexed: true,
+  aggregate: true,
   updatedAt: true,
 } satisfies Prisma.FieldSelect
 

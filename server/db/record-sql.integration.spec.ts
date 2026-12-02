@@ -646,3 +646,52 @@ describe('table scoping', () => {
     expect(again.records.map((record) => record.data.company)).not.toContain('Elsewhere')
   })
 })
+
+describe('a date and time, and a time of day', () => {
+  beforeEach(async () => {
+    const user = await createUser()
+    const table = await createTable(user.workspace.id)
+    tableId = table.id
+
+    fields = await createFields(tableId, [
+      { key: 'company', type: 'TEXT' },
+      { key: 'meeting_at', type: 'DATETIME' },
+      { key: 'opens_at', type: 'TIME' },
+    ])
+
+    await createRecords(tableId, [
+      { company: 'Acme', meeting_at: '2026-03-04T09:05', opens_at: '09:00' },
+      { company: 'Beta', meeting_at: '2026-03-04T14:30', opens_at: '13:30' },
+      { company: 'Gamma', meeting_at: '2026-03-05T08:00', opens_at: '08:15' },
+    ])
+  })
+
+  it('bounds a date and time to the minute, both ends inclusive', async () => {
+    expect(
+      await matching({ meeting_at: { from: '2026-03-04T09:05', to: '2026-03-04T14:30' } }),
+    ).toEqual(['Beta', 'Acme'])
+    expect(await matching({ meeting_at: { from: '2026-03-04T09:06', to: null } })).toEqual([
+      'Gamma',
+      'Beta',
+    ])
+  })
+
+  it('bounds a time of day whatever the date', async () => {
+    expect(await matching({ opens_at: { from: null, to: '09:00' } })).toEqual(['Gamma', 'Acme'])
+  })
+
+  it('sorts both chronologically through their stored text', async () => {
+    const ordered = async (key: string) => {
+      const page = await RecordService.listRecords(
+        tableId,
+        fields,
+        query({ sort: { key, direction: 'asc' } }),
+        FULL_RECORD_ACTOR,
+      )
+      return page.records.map((record) => record.data.company)
+    }
+
+    expect(await ordered('meeting_at')).toEqual(['Acme', 'Beta', 'Gamma'])
+    expect(await ordered('opens_at')).toEqual(['Gamma', 'Acme', 'Beta'])
+  })
+})

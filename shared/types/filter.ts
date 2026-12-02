@@ -12,11 +12,25 @@ export type TFilterValue = string | string[] | number | boolean | null | INumber
 
 export interface IFilterValueByType extends Record<TFieldType, TFilterValue> {
   TEXT: string
+  EMAIL: string
+  PHONE: string
+  URL: string
+  JSON: string
+  BARCODE: string
   NUMBER: INumberRange
+  RATING: INumberRange
+  DURATION: INumberRange
   BOOLEAN: boolean | null
   DATE: IDateRange
+  DATETIME: IDateRange
+  TIME: IDateRange
   SELECT: string[]
   RELATION: string
+  MEMBER: string
+  AUTHOR: string
+  // Nothing filters by a file: their modules' `filter` is `null`
+  FILE: never
+  IMAGE: never
 }
 
 export type TRecordFilterValues = Record<string, TFilterValue>

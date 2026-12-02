@@ -10,6 +10,25 @@ export function jsonText(key: string): Prisma.Sql {
   return Prisma.sql`data ->> ${key}::text`
 }
 
+/**
+ * A B-tree refuses a row over ~2.7 kB, failing the write that stored it; 255 characters stay under
+ * that at four bytes each. A sort index covers this, never the whole text.
+ */
+const TEXT_SORT_PREFIX_LENGTH = Prisma.raw('255')
+
+export function jsonTextPrefix(field: IField): Prisma.Sql {
+  return Prisma.sql`left(${jsonText(field.key)}, ${TEXT_SORT_PREFIX_LENGTH})`
+}
+
+/** A field's stored value as text — the `expr` of every type kept under its key in `data`. */
+export function fieldText(field: IField): Prisma.Sql {
+  return jsonText(field.key)
+}
+
+export function fieldArray(field: IField): Prisma.Sql {
+  return jsonArray(field.key)
+}
+
 export function jsonArray(key: string): Prisma.Sql {
   return Prisma.sql`data -> ${key}::text`
 }
@@ -70,9 +89,21 @@ export const withinRange: TFilterSql = (expr, value) => {
 }
 
 /**
- * A derived table with renamed columns, not a plain `LEFT JOIN "Record"`: that self-join would make
- * every unqualified `data`, `id` and `"tableId"` in the surrounding query ambiguous.
+ * Orders by a label read from another row: `source` selects it as `ref_label` beside its `ref_id`.
+ * A derived table with renamed columns, not a plain `LEFT JOIN "Record"`, which would make every
+ * unqualified `data`, `id` and `"tableId"` around it ambiguous; `LEFT`, so a dangling id keeps its
+ * row and sorts last.
  */
+function labelJoin(source: Prisma.Sql, storedId: Prisma.Sql, alias: string): IJoinedSort {
+  const joined = Prisma.raw(`"${alias}"`)
+
+  return {
+    join: Prisma.sql`LEFT JOIN (${source}) AS ${joined} ON ${joined}.ref_id = ${storedId}`,
+    expr: Prisma.sql`${joined}.ref_label`,
+  }
+}
+
+/** Orders by the linked record's label field, read from the target table alone. */
 export function targetLabelJoin(field: IField, alias: string): IJoinedSort {
   const storedId = isMultiValue(field)
     ? Prisma.sql`data -> ${field.key}::text ->> 0`
@@ -85,16 +116,30 @@ export function targetLabelJoin(field: IField, alias: string): IJoinedSort {
     return { join: Prisma.empty, expr: storedId }
   }
 
-  const joined = Prisma.raw(`"${alias}"`)
-
-  return {
-    join: Prisma.sql`LEFT JOIN (
-      SELECT id AS target_id, data ->> ${labelFieldKey}::text AS target_label
-      FROM "Record" WHERE "tableId" = ${targetTableId}
-    ) AS ${joined} ON ${joined}.target_id = ${storedId}`,
-    expr: Prisma.sql`${joined}.target_label`,
-  }
+  return labelJoin(
+    Prisma.sql`SELECT id AS ref_id, data ->> ${labelFieldKey}::text AS ref_label
+      FROM "Record" WHERE "tableId" = ${targetTableId}`,
+    storedId,
+    alias,
+  )
 }
+
+/** Orders by the name of the user an id names — a user's email or hash never reaches the query. */
+export function userNameJoin(storedId: Prisma.Sql, alias: string): IJoinedSort {
+  return labelJoin(Prisma.sql`SELECT id AS ref_id, name AS ref_label FROM "User"`, storedId, alias)
+}
+
+/** Orders by an uploaded file's name, reading nothing else of its row. */
+export function fileNameJoin(storedId: Prisma.Sql, alias: string): IJoinedSort {
+  return labelJoin(
+    Prisma.sql`SELECT id AS ref_id, name AS ref_label FROM "FileAsset"`,
+    storedId,
+    alias,
+  )
+}
+
+/** For a type nothing filters by: its shared module claims no param, so this is never reached. */
+export const notFilterable: TFilterSql = () => null
 
 export function firstElement(field: IField): Prisma.Sql {
   return Prisma.sql`${jsonArray(field.key)} ->> 0`
@@ -111,4 +156,17 @@ export function matchesAnyElement(key: string, pattern: string): Prisma.Sql {
     SELECT 1 FROM jsonb_array_elements_text(${jsonArrayElements(key)}) AS element
     WHERE element ILIKE ${pattern}
   )`
+}
+
+/**
+ * Whether the record holds a value for the field, never NULL: an empty text is blank, and so is an
+ * empty list — or a scalar left in a list field before it was widened, if it is empty.
+ */
+export function holdsValue(field: IField, expr: Prisma.Sql): Prisma.Sql {
+  if (!isMultiValue(field)) return Prisma.sql`COALESCE((${expr})::text <> '', FALSE)`
+
+  return Prisma.sql`COALESCE(CASE jsonb_typeof(${expr})
+    WHEN 'array' THEN jsonb_array_length(${expr}) > 0
+    WHEN 'string' THEN ${expr} #>> '{}' <> ''
+    ELSE FALSE END, FALSE)`
 }

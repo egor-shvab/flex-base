@@ -7,6 +7,7 @@ import SelectFieldCell from '~/field-types/select/SelectFieldCell.vue'
 import { summariseList } from '~/field-types/prose'
 import type { IAppFieldType } from '~/field-types/types'
 import { shouldSearch } from '~/utils/select'
+import SelectChoicesEditor from '~/field-types/select/SelectChoicesEditor.vue'
 
 function selectProps(
   field: IField,
@@ -45,6 +46,7 @@ export const SELECT_APP_FIELD_TYPE: IAppFieldType<'SELECT'> = {
   cell: markRaw(SelectFieldCell),
   summary: (value) => summariseList(value, (choice) => choice),
   multiSummary: null,
+  formatAggregate: null,
   icon: 'material-symbols:radio-button-checked-outline-rounded',
   align: 'start',
   configSummary: (field) => {
@@ -52,4 +54,6 @@ export const SELECT_APP_FIELD_TYPE: IAppFieldType<'SELECT'> = {
 
     return `${count} ${count === 1 ? 'choice' : 'choices'}`
   },
+  configControls: [],
+  configEditor: markRaw(SelectChoicesEditor),
 }

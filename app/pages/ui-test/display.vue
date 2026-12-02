@@ -59,6 +59,34 @@
       </UiTestSpecimen>
     </UiTestSection>
 
+    <UiTestSection title="Value link" component="BaseValueLink">
+      <template #description>
+        A stored value that is also an address. Never under 24px, so it stands alone in a cell.
+      </template>
+      <UiTestSpecimen label="in the tab">
+        <span class="text"
+          ><BaseValueLink href="mailto:anna@acme.example">anna@acme.example</BaseValueLink></span
+        >
+      </UiTestSpecimen>
+      <UiTestSpecimen label="external (new tab)">
+        <span class="text"
+          ><BaseValueLink
+            href="https://acme.example/pricing"
+            title="https://acme.example/pricing"
+            external
+            >acme.example/pricing</BaseValueLink
+          ></span
+        >
+      </UiTestSpecimen>
+      <UiTestSpecimen label="long address in a truncating box">
+        <span class="text truncating">
+          <BaseValueLink href="https://acme.example/" external
+            >acme.example/customers/enterprise/renewals/2026/terms-and-conditions</BaseValueLink
+          >
+        </span>
+      </UiTestSpecimen>
+    </UiTestSection>
+
     <UiTestSection title="Avatar" component="BaseAvatar">
       <template #description>
         Decorative: the name it stands for is always written beside it. Round for a person, square

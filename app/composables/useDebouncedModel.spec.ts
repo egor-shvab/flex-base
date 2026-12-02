@@ -140,3 +140,104 @@ describe('useDebouncedModel', () => {
     expect(draft.value).toBe('initial')
   })
 })
+
+describe('useDebouncedModel — while the control has focus', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  /** The two things the composable asks of the control: who has focus, and its blur. */
+  class FakeControl extends EventTarget {
+    ownerDocument: { activeElement: unknown } = { activeElement: null }
+
+    focus() {
+      this.ownerDocument.activeElement = this
+    }
+
+    blur() {
+      this.ownerDocument.activeElement = null
+      this.dispatchEvent(new Event('blur'))
+    }
+  }
+
+  async function withControl(
+    delay: number,
+    run: (model: Ref<string>, draft: Ref<string>, control: FakeControl) => Promise<void>,
+  ) {
+    const scope = effectScope()
+    const model = ref('')
+    const control = new FakeControl()
+    const editedIn = ref(control as unknown as HTMLElement)
+
+    try {
+      const draft = scope.run(() => useDebouncedModel(model, { delay, editedIn }))!
+      await nextTick()
+      await run(model, draft, control)
+    } finally {
+      scope.stop()
+    }
+  }
+
+  it('holds a model arriving mid-typing until blur, then shows it', async () => {
+    await withControl(0, async (model, draft, control) => {
+      control.focus()
+      draft.value = '90'
+      await nextTick()
+      model.value = '1h 30m'
+      await nextTick()
+
+      expect(draft.value).toBe('90')
+
+      control.blur()
+      expect(draft.value).toBe('1h 30m')
+    })
+  })
+
+  it('sends a debounced write on blur, and takes its echo once unfocused', async () => {
+    await withControl(QUERY_DEBOUNCE_MS, async (model, draft, control) => {
+      control.focus()
+      draft.value = '90'
+      await nextTick()
+
+      control.blur()
+      expect(model.value).toBe('90')
+
+      model.value = '1h 30m'
+      await nextTick()
+      expect(draft.value).toBe('1h 30m')
+
+      vi.advanceTimersByTime(QUERY_DEBOUNCE_MS)
+      expect(model.value).toBe('1h 30m')
+    })
+  })
+
+  it('takes an outside change at once when the control is not focused', async () => {
+    await withControl(0, async (model, draft) => {
+      model.value = 'from elsewhere'
+      await nextTick()
+
+      expect(draft.value).toBe('from elsewhere')
+    })
+  })
+
+  it('stops listening to a control that is replaced', async () => {
+    const scope = effectScope()
+    const model = ref('')
+    const first = new FakeControl()
+    const editedIn = ref<HTMLElement | null>(first as unknown as HTMLElement)
+
+    try {
+      const draft = scope.run(() => useDebouncedModel(model, { delay: 0, editedIn }))!
+      editedIn.value = null
+      await nextTick()
+
+      first.focus()
+      model.value = 'arrived'
+      await nextTick()
+      first.blur()
+
+      expect(draft.value).toBe('arrived')
+    } finally {
+      scope.stop()
+    }
+  })
+})

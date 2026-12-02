@@ -5,13 +5,23 @@
     </NuxtLink>
   </nav>
 
-  <BaseField v-else-if="id" :id="id" v-slot="{ labelId }" class="base-segmented" :label="label">
+  <BaseField
+    v-else
+    :id="controlId"
+    v-slot="{ labelId, describedBy }"
+    class="base-segmented"
+    :label="label"
+    :error="error"
+  >
     <div
-      :id="id"
+      :id="controlId"
       class="base-segmented__track"
+      :class="{ 'base-segmented__track--invalid': error }"
       role="radiogroup"
       :aria-labelledby="labelId"
       :aria-label="labelId ? undefined : ariaLabel"
+      :aria-invalid="error ? true : undefined"
+      :aria-describedby="describedBy"
       @keydown="onKeydown"
     >
       <button
@@ -32,7 +42,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import type { ComponentPublicInstance } from 'vue'
 import type { INavLink } from '~/types/nav-link'
 import type { ISelectOption } from '~/types/select'
@@ -48,9 +58,20 @@ const props = withDefaults(
     links?: INavLink[]
     label?: string
     ariaLabel?: string
+    error?: string
   }>(),
-  { id: undefined, options: () => [], links: undefined, label: undefined, ariaLabel: undefined },
+  {
+    id: undefined,
+    options: () => [],
+    links: undefined,
+    label: undefined,
+    ariaLabel: undefined,
+    error: undefined,
+  },
 )
+
+const fallbackId = useId()
+const controlId = computed(() => props.id ?? fallbackId)
 
 const model = defineModel<string>()
 
@@ -107,6 +128,10 @@ function onKeydown(event: KeyboardEvent) {
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     background: var(--color-surface-muted);
+
+    &--invalid {
+      border-color: var(--color-danger);
+    }
   }
 
   &__segment {

@@ -5,6 +5,7 @@ import RelationFieldCell from '~/field-types/relation/RelationFieldCell.vue'
 import RelationFieldSelect from '~/field-types/relation/RelationFieldSelect.vue'
 import { summariseLinkedRecord, summariseList } from '~/field-types/prose'
 import type { IAppFieldType } from '~/field-types/types'
+import RelationTargetEditor from '~/field-types/relation/RelationTargetEditor.vue'
 
 function relationProps(
   field: IField,
@@ -45,6 +46,7 @@ export const RELATION_APP_FIELD_TYPE: IAppFieldType<'RELATION'> = {
   summary: (value, field, ctx) => `is ${summariseLinkedRecord(ctx, field, String(value))}`,
   multiSummary: (value, field, ctx) =>
     summariseList(value, (id) => summariseLinkedRecord(ctx, field, id)),
+  formatAggregate: null,
   icon: 'material-symbols:arrow-outward-rounded',
   align: 'start',
   configSummary: (field, ctx) => {
@@ -53,4 +55,6 @@ export const RELATION_APP_FIELD_TYPE: IAppFieldType<'RELATION'> = {
 
     return `links to ${name ?? 'another table'}`
   },
+  configControls: [],
+  configEditor: markRaw(RelationTargetEditor),
 }

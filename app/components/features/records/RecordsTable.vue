@@ -97,6 +97,31 @@
           </td>
         </tr>
       </tbody>
+      <tfoot v-if="isFooterShown">
+        <tr>
+          <td v-for="column in columns" :key="column.key">
+            <span v-if="column.key === RECORD_NUMBER_KEY" class="records-table__scope">
+              <template v-if="aggregateStatus === 'failed'">
+                <span class="g-eyebrow">Not calculated</span>
+                <BaseButton variant="link" @click="emit('retryAggregates')">Retry</BaseButton>
+              </template>
+              <span v-else-if="aggregates" class="g-eyebrow">{{
+                formatCount(aggregates.recordCount, 'record')
+              }}</span>
+            </span>
+            <RecordAggregateCell
+              v-else-if="fieldIds.has(column.id)"
+              :field="column"
+              :result="aggregates?.results[column.key]"
+              :status="aggregateStatus"
+              :can-set="canSetAggregates"
+              :align="alignFor(column)"
+              @set="emit('setAggregate', column, $event)"
+            />
+          </td>
+          <td class="records-table__actions" />
+        </tr>
+      </tfoot>
     </table>
   </BaseCard>
 </template>
@@ -104,12 +129,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RECORD_NUMBER_KEY } from '#shared/constants/filter'
-import type { IField } from '#shared/types/field'
+import type { IField, TFieldAggregate } from '#shared/types/field'
 import type { IRecordSort } from '#shared/types/filter'
-import type { IRecord } from '#shared/types/record'
+import type { IRecord, IRecordAggregates } from '#shared/types/record'
 import { buildQueryColumns } from '#shared/utils/filter'
 import { useDetailLink } from '~/composables/useDetailLink'
 import { FIELD_TYPE_ICONS, alignFor } from '~/field-types/registry'
+import type { TLoadStatus } from '~/types/load-status'
+import { formatCount } from '~/utils/format'
 
 const props = withDefaults(
   defineProps<{
@@ -120,8 +147,19 @@ const props = withDefaults(
     /** Asked per row: under an `OWN` scope one record may be the caller's and the next not. */
     canEdit?: (record: IRecord) => boolean
     canDelete?: (record: IRecord) => boolean
+    /** Over every record the view matches, not this page; `null` until first fetched. */
+    aggregates?: IRecordAggregates | null
+    aggregateStatus?: TLoadStatus
+    canSetAggregates?: boolean
   }>(),
-  { sort: null, canEdit: () => false, canDelete: () => false },
+  {
+    sort: null,
+    canEdit: () => false,
+    canDelete: () => false,
+    aggregates: null,
+    aggregateStatus: 'idle',
+    canSetAggregates: false,
+  },
 )
 
 const detailLinkTo = useDetailLink()
@@ -135,10 +173,20 @@ function recordDetailTo(record: IRecord) {
 
 const columns = computed(() => buildQueryColumns(props.fields))
 
+/** The record columns compute nothing: only a field has a footer cell. */
+const fieldIds = computed(() => new Set(props.fields.map((field) => field.id)))
+
+/** Optional: blank unless a field shows an aggregate, or the caller may make one show. */
+const isFooterShown = computed(
+  () => props.canSetAggregates || props.fields.some((field) => field.aggregate !== null),
+)
+
 const emit = defineEmits<{
   edit: [record: IRecord]
   delete: [record: IRecord]
   sort: [key: string]
+  setAggregate: [field: IField, aggregate: TFieldAggregate | null]
+  retryAggregates: []
 }>()
 
 function ariaSort(field: IField): 'ascending' | 'descending' | 'none' {
@@ -319,6 +367,33 @@ $content-max-width: $column-max-width - $cell-padding-x * 2;
 
   tbody tr:last-child td {
     border-bottom: none;
+  }
+
+  // Pinned under the rows as the header is over them; a shadow for the edge, as there
+  tfoot td {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding: 0;
+    border-bottom: none;
+    background: var(--color-surface-raised);
+    box-shadow: inset 0 1px 0 var(--color-border);
+
+    &.records-table__actions {
+      z-index: 2;
+      box-shadow:
+        inset 0 1px 0 var(--color-border),
+        inset 1px 0 0 var(--color-border-subtle),
+        var(--shadow-pinned-edge);
+    }
+  }
+
+  &__scope {
+    display: flex;
+    align-items: center;
+    gap: rem(8);
+    min-height: var(--control-height);
+    padding: 0 $cell-padding-x;
   }
 
   // Both together: the pinned actions cell paints its own background over the row's

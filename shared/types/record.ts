@@ -1,5 +1,6 @@
 import type { IUserRef } from '#shared/types/auth'
 import type { IField } from '#shared/types/field'
+import type { IFileRef } from '#shared/types/file'
 import type { IRecordSort, TRecordFilterValues, TSortDirection } from '#shared/types/filter'
 import type { ITable } from '#shared/types/table'
 
@@ -14,6 +15,8 @@ export interface IRecord {
   number: number
   /** Whose record it is under an `OWN` scope; `null` once its author's account is gone. */
   createdById: string | null
+  /** Who saved it last; `null` once that account is gone. */
+  updatedById: string | null
   data: TRecordData
   createdAt: string
   updatedAt: string
@@ -32,6 +35,23 @@ export interface IRecordPage {
   page: number
   pageSize: number
   linkedRecords: Record<string, Record<string, ILinkedRecord>>
+  referencedUsers: Record<string, IUserRef>
+  referencedFiles: Record<string, IFileRef>
+}
+
+/** One field's footer cell, computed over every record the view matches — never one page. */
+export type TAggregateResult =
+  | { aggregate: 'SUM'; value: number | null }
+  /** `count` is how many values the average read: blanks are left out. */
+  | { aggregate: 'AVERAGE'; value: number | null; count: number }
+  | { aggregate: 'RANGE'; min: TRecordSingleValue; max: TRecordSingleValue }
+  | { aggregate: 'FILLED' | 'EMPTY' | 'UNIQUE'; count: number }
+
+export interface IRecordAggregates {
+  /** Exact, where a page's `total` is capped: the aggregates read every matching row anyway. */
+  recordCount: number
+  /** By field key; a field with no aggregate is absent. */
+  results: Record<string, TAggregateResult>
 }
 
 export interface ILinkedRecord {
@@ -53,6 +73,8 @@ export interface IRecordDetail {
   fields: IField[]
   record: IRecordWithAuthors
   linkedRecords: Record<string, Record<string, ILinkedRecord>>
+  referencedUsers: Record<string, IUserRef>
+  referencedFiles: Record<string, IFileRef>
 }
 
 export interface IRecordQueryState {

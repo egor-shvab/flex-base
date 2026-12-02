@@ -388,6 +388,22 @@ without the value. Saving a role checks the same from the other side. A new fiel
 every field and never blocks it. Rejected: letting the create through with
 the field empty — `required` would stop meaning anything for that role.
 
+### A file's owners are `SetNull`, and a reaper removes what nothing reaches
+
+`FileAsset.tableId` and `fieldId` are `SetNull`: a cascade would drop the row in the same
+statement as the table and leave the bytes on disk with nothing naming them. The reaper deletes
+a batch's rows in the statement that checks them, then removes their bytes: a file attached
+before the statement is never taken, and a failed removal leaves bytes no row names — the smaller
+harm, as a crashed upload does — rather than a record naming a file whose bytes are gone. Rejected: deleting files inside each delete path — record, field, table, workspace,
+a value replaced in the form — five places to keep right, none of them transactional with the disk.
+
+### One file per upload request, and no generated previews
+
+A request carries one file, so the size cap is the declared length checked before the body is
+read, and a batch that fails part-way keeps what made it. An image is shown at its original size,
+scaled by CSS: `sharp` and stored thumbnails are deferred until the original's weight is a
+reported problem (`limitations.md`).
+
 ### A record update merges over the stored data
 
 `updateRecord` is one raw `UPDATE … SET data = data || patch`, the patch holding only the fields the
@@ -500,8 +516,34 @@ must never import `MultiValueCell`.**
 A cell carries markup and scoped styles, so it is a component; an input or filter names a `Base*`
 control plus adapters, so it is a row; a config summary is a function returning a string, with its
 context supplied by the caller — a registry entry reading a store itself would use Pinia's
-module-global instance, a cross-request hazard under SSR. `RelationFieldSelect` is the one exception
-(its candidates come from another table).
+module-global instance, a cross-request hazard under SSR. A control that talks to the server is
+the exception — `RelationFieldSelect` and `MemberFieldSelect` (their candidates come from the
+server), `FileFieldInput` (it uploads) — and so is a type's `configEditor` (its part of the field
+form has markup and state of its own).
+
+### Whoever reads a member field may list every member's name
+
+The member picker's options — every member of the workspace, by name — answer to reading the
+table, not to `MEMBERS_VIEW`: a reader who filters by a member must be able to pick one, and the
+names already reach them on every record that names a member or an author. The id and name only,
+never an email. Rejected: requiring an edit right on the field — the filter would offer nothing to
+the readers it is for.
+
+### Authorship is a field type, and the barcode encoder loads on demand
+
+Who created or last saved a record is an AUTHOR field a table adds when it wants one — a computed
+type (`computed`), never stored in `data` — rather than fixed `Created by` / `Updated by` columns
+every table carries. `bwip-js` is imported only by the barcode cell, in the browser, when a detail
+opens: it is the largest dependency, and nothing else needs it. Rejected: drawing barcodes on the
+server — an SVG per row for a value most pages never show.
+
+### A type's options live in its module, and the body stays flat
+
+Each module declares its option keys, checks and stored form (`options`); the field schema, service
+and form only merge and dispatch. Without it every type with options adds a branch to the schema's
+`superRefine`, `FieldService.buildOptions` and `FieldFormModal`. Rejected: a body discriminated by
+`type` with a nested `options` object — it changes the wire format and every client of it for no
+gain, since a flat key owned by one module cannot be misread by another.
 
 ### A choice's identity is its own text
 
@@ -624,7 +666,8 @@ strength of the word "search".
 
 A per-row label subquery cost ~1.5 s over 800k rows; a join costs ~0.4 s, ~0.17 s with the field
 opted in (the join probes `data ->> key`, which the relation's _filter_ index covers). **The join
-must be a derived table exposing renamed columns** (`target_id`, `target_label`): a plain self-join
+must be a derived table exposing renamed columns** (`ref_id`, `ref_label`, from `labelJoin`, which
+the member, author and file sorts share): a plain self-join
 on `"Record"` makes every unqualified column ambiguous. It is `LEFT` and narrowed to the target
 table, so a dangling or foreign link keeps its row and sorts last. `sortIndex` stays `null`.
 
@@ -744,6 +787,13 @@ between server and browser (hydration mismatch), and UTC keeps the displayed day
 `::date` filter matches. `DateFieldCell` needs no zone because a date-only value parses to local
 midnight.
 
+### A date and time is wall-clock minutes, with no zone
+
+DATETIME stores `YYYY-MM-DDTHH:mm` as typed and TIME `HH:mm`, both shown as stored: everyone reads
+the same digits, SSR and the browser agree, and range and sort stay a comparison of fixed-width
+text (`DATE_SQL`). Rejected: a UTC instant shown in the reader's zone — it would need the zone
+this app does not know (the locale entry above) and would make an inclusive `to` depend on it.
+
 ### The active-table check compares `route.params.tableId`, not the path
 
 `/w/:ws/tables/:id` is a prefix of `/w/:ws/tables/:id/settings`; the param marks the table active
@@ -754,10 +804,10 @@ on both.
 Pages pass the `ITable` they fetched, which is also what produces their 404; deriving the name in
 the layout from the store would delete that guard.
 
-### `FieldFormModal` fetches the target's fields outside the fields store
+### `RelationTargetEditor` fetches the target's fields outside the fields store
 
 That store holds the table being edited; loading another table's fields would clobber the page
-behind the modal. Both of the form's fetches **catch** and drive a four-way `empty-label` (an empty
+behind the modal. Both of the editor's fetches **catch** and drive a four-way `empty-label` (an empty
 list and an unanswered request look the same by `.length`); the target's fields carry a monotonic
 request id, as `useSelectOptions` does.
 
@@ -802,6 +852,10 @@ and stays operable. Declare native form attributes and bind them to the **inner 
 `v-model` casts a `type="number"` value and writes `1.5` back while the user types `1.50`. The IME
 composition guard is kept by hand. `BaseRange` resyncs **only a bound that disagrees with the
 screen**, which separates an outside change from an echo.
+
+**While a text control has focus, its draft is the user's** (`useDebouncedModel`'s `editedIn`): a
+model arriving then waits for blur. An adapter that rewrites what it stores — a duration typed `90`
+comes back `1h 30m` — would otherwise overwrite the field under the caret on every keystroke.
 
 ### `BaseSelect` is an ARIA listbox **or** a combobox, never a `<select>`
 

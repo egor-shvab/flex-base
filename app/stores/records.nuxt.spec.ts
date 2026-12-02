@@ -134,6 +134,8 @@ function page(overrides: Partial<IRecordPage> = {}): IRecordPage {
     page: 1,
     pageSize: RECORD_PAGE_SIZE,
     linkedRecords: {},
+    referencedUsers: {},
+    referencedFiles: {},
     ...overrides,
   }
 }

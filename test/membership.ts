@@ -59,8 +59,9 @@ export function buildRecordActor(
   userId: string,
   access: ITableAccess = FULL_TABLE_ACCESS,
   targetScopes: ReadonlyMap<string, TRecordScope> = new Map(),
+  workspaceId = 'wsp_1',
 ): IRecordActor {
-  return { userId, access, targetScopes }
+  return { userId, workspaceId, access, targetScopes }
 }
 
 /** A caller who reaches every record of a table, for specs about something other than access. */

@@ -3,8 +3,9 @@ import BaseInput from '~/components/ui/BaseInput.vue'
 import BaseRange from '~/components/ui/BaseRange.vue'
 import BaseSegmented from '~/components/ui/BaseSegmented.vue'
 import BaseSelect from '~/components/ui/BaseSelect/BaseSelect.vue'
-import { FIELD_TYPES } from '#shared/field-types/registry'
+import { FIELD_TYPES, FILTER_VALUE_BY_TYPE } from '#shared/field-types/registry'
 import type { TFieldType } from '#shared/types/field'
+import MemberFieldSelect from '~/field-types/member/MemberFieldSelect.vue'
 import RelationFieldSelect from '~/field-types/relation/RelationFieldSelect.vue'
 import { FIELD_FILTERS, filterFor } from '~/field-types/registry'
 import { QUERY_DEBOUNCE_MS } from '~/composables/useDebouncedModel'
@@ -14,26 +15,41 @@ import {
   asMultiple,
   booleanField,
   dateField,
+  durationField,
+  fileField,
   numberField,
   relationField,
   selectField,
   textField,
 } from '~~/test/fixtures'
 
+const FILTERED_TYPES = FIELD_TYPES.filter((type) => FILTER_VALUE_BY_TYPE[type] !== null)
+
 describe('FIELD_FILTERS', () => {
   it.each([
     ['TEXT', BaseInput],
+    ['EMAIL', BaseInput],
+    ['PHONE', BaseInput],
+    ['URL', BaseInput],
+    ['JSON', BaseInput],
+    ['BARCODE', BaseInput],
     ['NUMBER', BaseRange],
+    ['RATING', BaseRange],
+    ['DURATION', BaseRange],
     ['BOOLEAN', BaseSegmented],
     ['DATE', BaseRange],
+    ['DATETIME', BaseRange],
+    ['TIME', BaseRange],
     ['SELECT', BaseSelect],
     ['RELATION', RelationFieldSelect],
+    ['MEMBER', MemberFieldSelect],
+    ['AUTHOR', MemberFieldSelect],
   ] as const)('filters a %s with the right control', (type, component) => {
     expect(filterFor(ALL_TYPE_FIELDS[type as TFieldType]).component).toBe(component)
   })
 
   it('gives no control an operator to choose from', () => {
-    for (const type of FIELD_TYPES) {
+    for (const type of FILTERED_TYPES) {
       const field = ALL_TYPE_FIELDS[type]
       const props = filterFor(field).props(field)
 
@@ -68,7 +84,9 @@ describe('filterFor', () => {
 
   it('leaves every other type on its flat entry when widened', () => {
     for (const type of ['TEXT', 'NUMBER', 'BOOLEAN', 'DATE', 'SELECT'] as const) {
-      expect(filterFor(asMultiple(ALL_TYPE_FIELDS[type]))).toBe(FIELD_FILTERS[type])
+      const field = ALL_TYPE_FIELDS[type]
+
+      expect(filterFor(asMultiple(field))).toBe(filterFor(field))
     }
   })
 })
@@ -77,7 +95,7 @@ describe('adapters', () => {
   it.each(['TEXT', 'NUMBER', 'DATE', 'SELECT', 'RELATION'] as const)(
     'leaves %s unadapted, because its model is already the filter value',
     (type) => {
-      const control = FIELD_FILTERS[type]
+      const control = filterFor(ALL_TYPE_FIELDS[type])
 
       expect(control.toControl).toBeUndefined()
       expect(control.fromControl).toBeUndefined()
@@ -85,12 +103,12 @@ describe('adapters', () => {
   )
 
   it('adapts BOOLEAN, the one control whose model is a different shape', () => {
-    expect(FIELD_FILTERS.BOOLEAN.toControl).toBeTypeOf('function')
-    expect(FIELD_FILTERS.BOOLEAN.fromControl).toBeTypeOf('function')
+    expect(filterFor(booleanField()).toControl).toBeTypeOf('function')
+    expect(filterFor(booleanField()).fromControl).toBeTypeOf('function')
   })
 
   describe('BOOLEAN', () => {
-    const { toControl, fromControl } = FIELD_FILTERS.BOOLEAN
+    const { toControl, fromControl } = filterFor(booleanField())
 
     it('shows a filtered value as the control’s string', () => {
       expect(toControl!(true)).toBe('true')
@@ -120,9 +138,55 @@ describe('adapters', () => {
   })
 })
 
+describe('DATE by precision', () => {
+  const monthField = dateField('billed_in', { options: { datePrecision: 'month' } })
+  const yearField = dateField('founded', { options: { datePrecision: 'year' } })
+
+  it('ranges a month field by month and a year field by number', () => {
+    expect(filterFor(monthField).props(monthField).type).toBe('month')
+    expect(filterFor(yearField).props(yearField).type).toBe('number')
+  })
+
+  it('shows the stored bounds as the period they fall in', () => {
+    const range = { from: '2024-03-01', to: '2024-05-31' }
+
+    expect(filterFor(monthField).toControl!(range)).toEqual({ from: '2024-03', to: '2024-05' })
+    expect(filterFor(yearField).toControl!(range)).toEqual({ from: 2024, to: 2024 })
+  })
+
+  it('runs a range from the first day of its first period to the last of its last', () => {
+    expect(filterFor(monthField).fromControl!({ from: '2024-02', to: '2024-02' })).toEqual({
+      from: '2024-02-01',
+      to: '2024-02-29',
+    })
+    expect(filterFor(yearField).fromControl!({ from: 2023, to: 2024 })).toEqual({
+      from: '2023-01-01',
+      to: '2024-12-31',
+    })
+  })
+
+  it('drops a bound that names no period rather than send it', () => {
+    expect(filterFor(monthField).fromControl!({ from: '2024-13', to: '2024-0' })).toEqual({
+      from: null,
+      to: null,
+    })
+    expect(filterFor(yearField).fromControl!({ from: 24, to: null })).toEqual({
+      from: null,
+      to: null,
+    })
+  })
+})
+
+describe('a type nothing filters by', () => {
+  it('has no filter control to ask for', () => {
+    expect(FIELD_FILTERS.FILE).toBeNull()
+    expect(() => filterFor(fileField())).toThrow('FILE fields are not filtered')
+  })
+})
+
 describe('the props each control is handed', () => {
   it('always labels the control with the field name', () => {
-    for (const type of FIELD_TYPES) {
+    for (const type of FILTERED_TYPES) {
       const field = ALL_TYPE_FIELDS[type]
 
       expect(filterFor(field).props(field).label).toBe(field.name)
@@ -190,5 +254,19 @@ describe('the props each control is handed', () => {
     const field = relationField()
 
     expect(filterFor(field).props(field).fieldId).toBe(field.id)
+  })
+})
+
+describe('the DURATION filter', () => {
+  const control = filterFor(durationField())
+
+  it('types its bounds as text and keeps seconds in the URL', () => {
+    expect(control.props(durationField()).type).toBe('text')
+    expect(control.toControl?.({ from: 5400, to: null })).toEqual({ from: '1h 30m', to: null })
+    expect(control.fromControl?.({ from: '90m', to: '2h' })).toEqual({ from: 5400, to: 7200 })
+  })
+
+  it('drops a bound it cannot read', () => {
+    expect(control.fromControl?.({ from: 'soon', to: '' })).toEqual({ from: null, to: null })
   })
 })

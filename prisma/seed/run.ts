@@ -120,6 +120,7 @@ async function writeTable(
       options: (field.options as Prisma.InputJsonValue | null) ?? Prisma.JsonNull,
       order: field.order,
       indexed: field.indexed,
+      aggregate: field.aggregate,
     })),
   })
 
