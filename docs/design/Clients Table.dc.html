@@ -95,6 +95,37 @@
           <input type="text" placeholder="Search records" value="{{ query }}" onChange="{{ onQuery }}" style="width:100%;height:36px;padding:0 12px 0 36px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-size:14px;outline:none" style-focus="border-color:#2f9e6b;box-shadow:0 0 0 4px #e6f2eb">
         </div>
         <button onClick="{{ onToggleFilters }}" style="height:36px;padding:0 12px;border:1px solid {{ filterBtnBorder }};border-radius:8px;background:{{ filterBtnBg }};color:{{ filterBtnFg }};font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:7px;flex:none"><span style="font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;font-size:19px;flex:none">filter_list</span>Filter<span style="width:17px;height:17px;border-radius:50%;background:{{ filterBadgeBg }};color:#fff;font-family:'IBM Plex Mono',monospace;font-size:10px;display:flex;align-items:center;justify-content:center">{{ filterCount }}</span></button>
+        <div style="position:relative;flex:none">
+          <button onClick="{{ onToggleColumns }}" aria-expanded="{{ colPanelOpen }}" style="height:36px;padding:0 12px;border:1px solid {{ colBtnBorder }};border-radius:8px;background:{{ colBtnBg }};color:{{ colBtnFg }};font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:7px"><span style="font-size:19px;flex:none;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">view_column</span>Columns<sc-if value="{{ hasHiddenCols }}"><span style="height:17px;padding:0 6px;border-radius:999px;background:#1c6b4a;color:#fff;font-family:'IBM Plex Mono',monospace;font-size:10px;display:flex;align-items:center">{{ hiddenColsLabel }}</span></sc-if></button>
+          <sc-if value="{{ colPanelDesktop }}" hint-placeholder-val="{{ false }}">
+            <div onClick="{{ onCloseColumns }}" style="position:fixed;inset:0;z-index:29"></div>
+            <div role="dialog" aria-label="Columns" style="position:absolute;top:42px;left:0;z-index:30;width:456px;background:#fff;border:1px solid #d1d1d6;border-radius:10px;box-shadow:0 12px 32px rgba(24,24,27,.14);display:flex;flex-direction:column">
+              <div style="display:flex;align-items:flex-start;gap:10px;padding:14px 12px 12px 16px;border-bottom:1px solid #ededef">
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding-top:2px"><span style="font-size:16px;font-weight:600">Columns</span><span style="font-size:12px;color:#5c5c66">Only you see this layout. Drag a header's edge for an exact width.</span></div>
+                <button aria-label="Close" onClick="{{ onCloseColumns }}" style="width:36px;height:36px;flex:none;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">close</button>
+              </div>
+              <div style="padding:6px;display:flex;flex-direction:column;gap:2px;max-height:420px;overflow-y:auto">
+                <div style="display:flex;align-items:center;gap:10px;height:40px;padding:0 10px">
+                  <span style="flex:none;color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">lock</span>
+                  <span style="flex:1;min-width:0;font-size:14px;color:#5c5c66"><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#6d6d77;margin-right:8px">#</span>Record number</span>
+                  <span style="flex:none;font-size:12px;color:#6d6d77">Always shown</span>
+                </div>
+                <sc-for list="{{ panelCols }}" as="p" hint-placeholder-count="6">
+                  <div style="display:flex;align-items:center;gap:4px;padding:2px 0">
+                    <label style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:8px;cursor:pointer" style-hover="background:#f6f6f7"><input type="checkbox" checked="{{ p.visible }}" onChange="{{ p.onToggle }}" style="flex:none;width:16px;height:16px;margin:0;accent-color:#1c6b4a;cursor:pointer"><span style="flex:none;color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ p.glyph }}</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;color:{{ p.fg }}">{{ p.name }}</span></label>
+                    <select aria-label="{{ p.widthLabel }}" value="{{ p.widthValue }}" onChange="{{ p.onWidth }}" style="flex:none;width:124px;height:36px;padding:0 8px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;cursor:pointer" style-focus="border-color:#2f9e6b;box-shadow:0 0 0 4px #e6f2eb;outline:none"><sc-for list="{{ p.widthOptions }}" as="o" hint-placeholder-count="5"><option value="{{ o.value }}">{{ o.label }}</option></sc-for></select>
+                    <button aria-label="{{ p.upLabel }}" disabled="{{ p.isFirst }}" onClick="{{ p.onUp }}" style="width:36px;height:36px;flex:none;border:1px solid transparent;border-radius:8px;background:transparent;color:{{ p.upColor }};font-size:18px;display:flex;align-items:center;justify-content:center;cursor:{{ p.upCursor }};font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2">arrow_upward</button>
+                    <button aria-label="{{ p.downLabel }}" disabled="{{ p.isLast }}" onClick="{{ p.onDown }}" style="width:36px;height:36px;flex:none;border:1px solid transparent;border-radius:8px;background:transparent;color:{{ p.downColor }};font-size:18px;display:flex;align-items:center;justify-content:center;cursor:{{ p.downCursor }};font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2">arrow_downward</button>
+                  </div>
+                </sc-for>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;min-height:57px;padding:10px 12px 10px 16px;border-top:1px solid #ededef">
+                <span style="flex:1;font-size:12px;color:#5c5c66">{{ colSummary }}</span>
+                <sc-if value="{{ isLayoutCustomised }}" hint-placeholder-val="{{ false }}"><button onClick="{{ onResetColumns }}" style="height:36px;padding:0 14px;flex:none;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer" style-hover="background:#fafafa;border-color:#a1a1aa">Reset to default</button></sc-if>
+              </div>
+            </div>
+          </sc-if>
+        </div>
       </div>
     </div>
 
@@ -102,6 +133,15 @@
       <div style="flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;padding:20px 24px 0;position:relative">
 
         <div style="flex:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px">
+          <sc-if value="{{ hasHiddenSort }}" hint-placeholder-val="{{ false }}">
+            <span style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 2px 0 10px;border:1px solid #e4e4e7;border-radius:999px;background:#fff;font-size:13px">
+              <span style="color:#6d6d77;font-size:16px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">visibility_off</span>
+              <span style="color:#5c5c66">Sorted by</span>
+              <span style="font-weight:500;color:#18181b">{{ hiddenSortName }}</span>
+              <span style="color:#6d6d77;font-size:16px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ hiddenSortGlyph }}</span>
+              <button onClick="{{ onShowSortColumn }}" style="height:24px;padding:0 10px;border:none;border-radius:999px;background:#f0f0f2;color:#1c6b4a;font-family:inherit;font-size:12px;font-weight:500;cursor:pointer" style-hover="background:#e6f2eb">Show column</button>
+            </span>
+          </sc-if>
           <sc-for list="{{ chips }}" as="chip" hint-placeholder-count="2">
             <span style="display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 4px 0 10px;border:1px solid {{ chip.border }};border-radius:999px;background:{{ chip.bg }};font-size:13px">
               <span style="color:{{ chip.labelFg }}">{{ chip.field }}</span>
@@ -120,12 +160,9 @@
               <tr style="background:#fafafa">
                 <th style="vertical-align:middle;width:1px;padding:0 8px 0 12px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa"><button onClick="{{ onToggleAll }}" style="width:16px;height:16px;padding:0;border:1px solid {{ allCheckBorder }};border-radius:4px;background:{{ allCheckBg }};color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ allCheckGlyph }}</button></th>
                 <th style="vertical-align:middle;width:1px;padding:10px 16px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;color:#6d6d77;white-space:nowrap"><span onClick="{{ onSortNo }}" style="display:flex;align-items:center;gap:5px;cursor:pointer">#<span style="color:{{ noSortColor }};font-size:16px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ noSortGlyph }}</span></span></th>
-                <th style="vertical-align:middle;padding:10px 16px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span onClick="{{ onSortCompany }}" style="display:flex;align-items:center;gap:7px;line-height:1.2;cursor:pointer"><span style="color:#a1a1aa;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">text_fields</span>Company<span style="color:{{ companySortColor }};font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ companySortGlyph }}</span></span></th>
-                <th style="vertical-align:middle;padding:10px 16px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span style="display:flex;align-items:center;gap:7px;line-height:1.2;cursor:pointer" onClick="{{ onSortStage }}"><span style="color:#a1a1aa;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">radio_button_checked</span>Stage<span style="color:{{ stageSortColor }};font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ stageSortGlyph }}</span></span></th>
-                <th style="vertical-align:middle;padding:10px 16px;text-align:right;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span onClick="{{ onSortValue }}" style="display:flex;align-items:center;gap:7px;line-height:1.2;justify-content:flex-end;cursor:pointer"><span style="color:#a1a1aa;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">euro</span>Contract value<span style="color:{{ valueSortColor }};font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ valueSortGlyph }}</span></span></th>
-                <th style="vertical-align:middle;padding:10px 16px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span style="display:flex;align-items:center;gap:7px;line-height:1.2;cursor:pointer" onClick="{{ onSortOwner }}"><span style="color:#a1a1aa;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">person</span>Owner<span style="color:{{ ownerSortColor }};font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ ownerSortGlyph }}</span></span></th>
-                <th style="vertical-align:middle;padding:10px 16px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span style="display:flex;align-items:center;gap:7px;line-height:1.2;cursor:pointer" onClick="{{ onSortRenewal }}"><span style="color:#a1a1aa;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">event</span>Renewal<span style="color:{{ renewalSortColor }};font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ renewalSortGlyph }}</span></span></th>
-                <th style="vertical-align:middle;padding:10px 16px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span style="display:flex;align-items:center;gap:7px;line-height:1.2;cursor:pointer" onClick="{{ onSortProjects }}"><span style="color:#a1a1aa;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">arrow_outward</span>Projects<span style="color:{{ projectsSortColor }};font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ projectsSortGlyph }}</span></span></th>
+                <sc-for list="{{ headCols }}" as="col" hint-placeholder-count="6">
+                  <th style="vertical-align:middle;width:{{ col.thWidth }};padding:0;text-align:{{ col.align }};border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span onClick="{{ col.onSort }}" style="display:flex;align-items:center;gap:7px;line-height:1.2;justify-content:{{ col.justify }};padding:10px 24px 10px 16px;overflow:hidden;cursor:pointer"><span style="flex:none;color:#a1a1aa;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ col.glyph }}</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">{{ col.name }}</span><span style="flex:none;color:{{ col.sortColor }};font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ col.sortGlyph }}</span></span><span role="separator" aria-orientation="vertical" aria-label="{{ col.resizeLabel }}" aria-valuemin="80" aria-valuemax="800" aria-valuenow="{{ col.valueNow }}" aria-valuetext="{{ col.valueText }}" tabIndex="0" onPointerDown="{{ col.onGripDown }}" onPointerMove="{{ col.onGripMove }}" onPointerUp="{{ col.onGripUp }}" onPointerCancel="{{ col.onGripUp }}" onKeyDown="{{ col.onGripKey }}" onDoubleClick="{{ col.onGripReset }}" style="position:absolute;top:0;right:0;width:24px;height:100%;border-radius:4px;box-shadow:{{ col.gripShadow }};outline:none;cursor:col-resize;touch-action:none" style-hover="box-shadow:inset -2px 0 0 #a1a1aa" style-focus="box-shadow:inset -2px 0 0 #1c6b4a;outline:2px solid #1c6b4a;outline-offset:-2px"></span></th>
+                </sc-for>
                 <th style="vertical-align:middle;width:1px;padding:10px 16px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;right:0;z-index:2;background:#fafafa;border-left:1px solid #ededef;box-shadow:-8px 0 8px -8px rgba(24,24,27,.10);font-size:13px;font-weight:600;color:#5c5c66">Actions</th>
               </tr>
             </thead>
@@ -134,12 +171,9 @@
                 <tr style="background:{{ row.rowBg }}" style-hover="background:#fafafa">
                   <td style="padding:0 8px 0 10px;border-bottom:1px solid #ededef;border-left:2px solid {{ row.edge }};height:{{ rowHeight }}"><button onClick="{{ row.onToggle }}" style="width:16px;height:16px;padding:0;border:1px solid {{ row.checkBorder }};border-radius:4px;background:{{ row.checkBg }};color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ row.checkGlyph }}</button></td>
                   <td style="padding:4px 16px;border-bottom:1px solid #ededef;font-family:'IBM Plex Mono',monospace;font-size:13px;color:#5c5c66">{{ row.no }}</td>
-                  <td style="padding:4px 16px;border-bottom:1px solid #ededef;font-weight:400"><span style="display:block;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:{{ row.companyFg }}">{{ row.company }}</span></td>
-                  <td style="padding:4px 16px;border-bottom:1px solid #ededef"><span style="display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:6px;background:{{ row.stageBg }};color:{{ row.stageFg }};font-size:12px;font-weight:500;white-space:nowrap"><span style="width:6px;height:6px;border-radius:2px;background:{{ row.stageDot }}"></span>{{ row.stage }}</span></td>
-                  <td style="padding:4px 16px;border-bottom:1px solid #ededef;font-family:'IBM Plex Mono',monospace;font-size:13px;text-align:right;white-space:nowrap">{{ row.money }}</td>
-                  <td style="padding:4px 16px;border-bottom:1px solid #ededef"><span style="display:inline-flex;align-items:center;gap:7px;font-size:13px;white-space:nowrap"><span style="width:22px;height:22px;border-radius:50%;background:{{ row.ownerBg }};color:{{ row.ownerFg }};font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none">{{ row.ownerInitials }}</span>{{ row.owner }}</span></td>
-                  <td style="padding:4px 16px;border-bottom:1px solid #ededef;font-size:13px;color:#5c5c66;white-space:nowrap">{{ row.renewal }}</td>
-                  <td style="padding:4px 16px;border-bottom:1px solid #ededef"><span style="display:inline-flex;gap:5px;align-items:center"><span style="color:#a1a1aa;font-size:13px">{{ row.projDash }}</span><sc-for list="{{ row.projShown }}" as="chip" hint-placeholder-count="0"><span style="display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff;white-space:nowrap"><span style="font-family:'IBM Plex Mono',monospace;color:#6d6d77">{{ chip.no }}</span>{{ chip.name }}</span></sc-for><sc-for list="{{ row.projRest }}" as="more" hint-placeholder-count="0"><span style="display:inline-flex;align-items:center;height:22px;padding:0 7px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff;color:#5c5c66;white-space:nowrap">{{ more.label }}</span></sc-for></span></td>
+                  <sc-for list="{{ row.cells }}" as="cell" hint-placeholder-count="6">
+                    <td style="padding:4px 16px;border-bottom:1px solid #ededef;text-align:{{ cell.align }}"><div style="width:{{ cell.width }};max-width:{{ cell.maxWidth }};overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><sc-if value="{{ cell.isCompany }}"><span style="color:{{ cell.fg }}">{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isStage }}"><span style="display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:6px;background:{{ cell.bg }};color:{{ cell.fg }};font-size:12px;font-weight:500;vertical-align:middle"><span style="width:6px;height:6px;border-radius:2px;background:{{ cell.dot }}"></span>{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isMoney }}"><span style="font-family:'IBM Plex Mono',monospace;font-size:13px">{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isOwner }}"><span style="display:inline-flex;align-items:center;gap:7px;font-size:13px;vertical-align:middle"><span style="width:22px;height:22px;border-radius:50%;background:{{ cell.bg }};color:{{ cell.fg }};font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none">{{ cell.initials }}</span>{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isRenewal }}"><span style="font-size:13px;color:#5c5c66">{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isProjects }}"><span style="display:inline-flex;gap:5px;align-items:center;vertical-align:middle"><span style="color:#a1a1aa;font-size:13px">{{ cell.projDash }}</span><sc-for list="{{ cell.projShown }}" as="chip" hint-placeholder-count="0"><span style="display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff"><span style="font-family:'IBM Plex Mono',monospace;color:#6d6d77">{{ chip.no }}</span>{{ chip.name }}</span></sc-for><sc-for list="{{ cell.projRest }}" as="more" hint-placeholder-count="0"><span style="display:inline-flex;align-items:center;height:22px;padding:0 7px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff;color:#5c5c66">{{ more.label }}</span></sc-for></span></sc-if></div></td>
+                  </sc-for>
                   <td style="padding:4px 8px;border-bottom:1px solid #ededef;border-left:1px solid #ededef;box-shadow:-8px 0 8px -8px rgba(24,24,27,.10);position:sticky;right:0;background:{{ row.actionsBg }}"><span style="display:flex;gap:2px"><button style="width:36px;height:36px;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:18px;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">open_in_full</button><button style="width:36px;height:36px;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:18px;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">edit</button><button style="width:36px;height:36px;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:18px;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">more_horiz</button></span></td>
                 </tr>
               </sc-for>
@@ -147,13 +181,10 @@
             <tfoot>
               <tr>
                 <td style="height:34px;padding:0 8px 0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1"></td>
-                <td style="height:34px;padding:0 16px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1"></td>
                 <td style="height:34px;padding:0 16px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77;white-space:nowrap">{{ footScope }}</td>
-                <td style="height:34px;padding:0 16px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1"></td>
-                <td style="height:34px;padding:0 16px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1;text-align:right;white-space:nowrap"><span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77;margin-right:7px">Sum</span><span style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-variant-numeric:tabular-nums;color:#1c1c1f">{{ footSum }}</span></td>
-                <td style="height:34px;padding:0 16px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1"></td>
-                <td style="height:34px;padding:0 16px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1"></td>
-                <td style="height:34px;padding:0 16px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1;white-space:nowrap"><span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77;margin-right:7px">Filled</span><span style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-variant-numeric:tabular-nums;color:#1c1c1f">{{ footFilled }}</span></td>
+                <sc-for list="{{ footCells }}" as="f" hint-placeholder-count="6">
+                  <td style="height:34px;padding:0 16px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1;text-align:{{ f.align }};white-space:nowrap"><sc-if value="{{ f.hasValue }}"><span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77;margin-right:7px">{{ f.label }}</span><span style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-variant-numeric:tabular-nums;color:#1c1c1f">{{ f.value }}</span></sc-if></td>
+                </sc-for>
                 <td style="height:34px;padding:0 16px;border-top:1px solid #ededef;background:#f6f6f7;border-left:1px solid #ededef;box-shadow:-8px 0 8px -8px rgba(24,24,27,.10);position:sticky;right:0;bottom:0;z-index:2"></td>
               </tr>
             </tfoot>
@@ -369,6 +400,7 @@
           <input type="text" placeholder="Search records" value="{{ query }}" onChange="{{ onQuery }}" style="width:100%;height:40px;padding:0 12px 0 36px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-size:14px;outline:none" style-focus="border-color:#2f9e6b;box-shadow:0 0 0 4px #e6f2eb">
         </div>
         <button onClick="{{ onToggleFilters }}" style="height:40px;padding:0 12px;flex:none;border:1px solid {{ filterBtnBorder }};border-radius:8px;background:{{ filterBtnBg }};color:{{ filterBtnFg }};font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:7px"><span style="font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;font-size:19px;flex:none">filter_list</span><span style="width:17px;height:17px;border-radius:50%;background:{{ filterBadgeBg }};color:#fff;font-family:'IBM Plex Mono',monospace;font-size:10px;display:flex;align-items:center;justify-content:center">{{ filterCount }}</span></button>
+        <button onClick="{{ onToggleColumns }}" aria-label="Columns" aria-expanded="{{ colPanelOpen }}" style="width:40px;height:40px;flex:none;border:1px solid {{ colBtnBorder }};border-radius:8px;background:{{ colBtnBg }};color:{{ colBtnFg }};font-size:19px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">view_column</button>
       </div>
     </div>
 
@@ -465,18 +497,22 @@
       </sc-if>
 
       <sc-if value="{{ isTableView }}" hint-placeholder-val="{{ true }}">
+      <sc-if value="{{ hasHiddenSort }}" hint-placeholder-val="{{ false }}">
+        <div style="flex:none;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 4px 0 10px;border:1px solid #e4e4e7;border-radius:10px;background:#fff;font-size:13px">
+          <span style="color:#6d6d77;font-size:16px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">visibility_off</span>
+          <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#5c5c66">Sorted by <span style="font-weight:500;color:#18181b">{{ hiddenSortName }}</span></span>
+          <button onClick="{{ onShowSortColumn }}" style="height:32px;padding:0 10px;flex:none;border:none;border-radius:8px;background:#f0f0f2;color:#1c6b4a;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer">Show column</button>
+        </div>
+      </sc-if>
       <div style="flex:1;min-height:0;background:#fff;border:1px solid #e4e4e7;border-radius:10px;overflow:auto;-webkit-overflow-scrolling:touch">
         <table style="width:100%;font-size:14px">
           <thead>
             <tr style="background:#fafafa">
               <th style="vertical-align:middle;width:1px;padding:0 8px 0 12px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa"><button onClick="{{ onToggleAll }}" style="width:18px;height:18px;padding:0;border:1px solid {{ allCheckBorder }};border-radius:4px;background:{{ allCheckBg }};color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ allCheckGlyph }}</button></th>
               <th style="vertical-align:middle;width:1px;padding:10px 12px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;color:#6d6d77;white-space:nowrap"><span onClick="{{ onSortNo }}" style="display:flex;align-items:center;gap:5px;cursor:pointer">#<span style="color:{{ noSortColor }};font-size:16px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ noSortGlyph }}</span></span></th>
-              <th style="vertical-align:middle;padding:10px 12px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span onClick="{{ onSortCompany }}" style="display:flex;align-items:center;gap:6px;line-height:1.2;cursor:pointer"><span style="color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">text_fields</span>Company<span style="color:{{ companySortColor }};font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ companySortGlyph }}</span></span></th>
-              <th style="vertical-align:middle;padding:10px 12px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span onClick="{{ onSortStage }}" style="display:flex;align-items:center;gap:6px;line-height:1.2;cursor:pointer"><span style="color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">radio_button_checked</span>Stage<span style="color:{{ stageSortColor }};font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ stageSortGlyph }}</span></span></th>
-              <th style="vertical-align:middle;padding:10px 12px;text-align:right;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span onClick="{{ onSortValue }}" style="display:flex;align-items:center;gap:6px;line-height:1.2;justify-content:flex-end;cursor:pointer"><span style="color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">euro</span>Contract value<span style="color:{{ valueSortColor }};font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ valueSortGlyph }}</span></span></th>
-              <th style="vertical-align:middle;padding:10px 12px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span onClick="{{ onSortOwner }}" style="display:flex;align-items:center;gap:6px;line-height:1.2;cursor:pointer"><span style="color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">person</span>Owner<span style="color:{{ ownerSortColor }};font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ ownerSortGlyph }}</span></span></th>
-              <th style="vertical-align:middle;padding:10px 12px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span onClick="{{ onSortRenewal }}" style="display:flex;align-items:center;gap:6px;line-height:1.2;cursor:pointer"><span style="color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">event</span>Renewal<span style="color:{{ renewalSortColor }};font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ renewalSortGlyph }}</span></span></th>
-              <th style="vertical-align:middle;padding:10px 12px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span onClick="{{ onSortProjects }}" style="display:flex;align-items:center;gap:6px;line-height:1.2;cursor:pointer"><span style="color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">arrow_outward</span>Projects<span style="color:{{ projectsSortColor }};font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ projectsSortGlyph }}</span></span></th>
+              <sc-for list="{{ headCols }}" as="col" hint-placeholder-count="6">
+                <th style="vertical-align:middle;width:{{ col.thWidth }};padding:0;text-align:{{ col.align }};border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span onClick="{{ col.onSort }}" style="display:flex;align-items:center;gap:6px;line-height:1.2;justify-content:{{ col.justify }};padding:10px 24px 10px 12px;overflow:hidden;cursor:pointer"><span style="flex:none;color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ col.glyph }}</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">{{ col.name }}</span><span style="flex:none;color:{{ col.sortColor }};font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ col.sortGlyph }}</span></span><span role="separator" aria-orientation="vertical" aria-label="{{ col.resizeLabel }}" aria-valuemin="80" aria-valuemax="800" aria-valuenow="{{ col.valueNow }}" aria-valuetext="{{ col.valueText }}" tabIndex="0" onPointerDown="{{ col.onGripDown }}" onPointerMove="{{ col.onGripMove }}" onPointerUp="{{ col.onGripUp }}" onPointerCancel="{{ col.onGripUp }}" onKeyDown="{{ col.onGripKey }}" onDoubleClick="{{ col.onGripReset }}" style="position:absolute;top:0;right:0;width:24px;height:100%;border-radius:4px;box-shadow:{{ col.gripShadow }};outline:none;cursor:col-resize;touch-action:none" style-hover="box-shadow:inset -2px 0 0 #a1a1aa" style-focus="box-shadow:inset -2px 0 0 #1c6b4a;outline:2px solid #1c6b4a;outline-offset:-2px"></span></th>
+              </sc-for>
               <th style="vertical-align:middle;width:1px;padding:10px 12px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;border-left:1px solid #ededef;font-size:13px;font-weight:600;color:#5c5c66">Actions</th>
             </tr>
           </thead>
@@ -485,12 +521,9 @@
               <tr style="background:{{ row.rowBg }}" style-hover="background:#fafafa">
                 <td style="padding:0 8px 0 10px;border-bottom:1px solid #ededef;border-left:2px solid {{ row.edge }};height:48px"><button onClick="{{ row.onToggle }}" style="width:18px;height:18px;padding:0;border:1px solid {{ row.checkBorder }};border-radius:4px;background:{{ row.checkBg }};color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ row.checkGlyph }}</button></td>
                 <td style="padding:4px 12px;border-bottom:1px solid #ededef;font-family:'IBM Plex Mono',monospace;font-size:13px;color:#5c5c66">{{ row.no }}</td>
-                <td style="padding:4px 12px;border-bottom:1px solid #ededef;font-weight:400"><span style="display:block;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:{{ row.companyFg }}">{{ row.company }}</span></td>
-                <td style="padding:4px 12px;border-bottom:1px solid #ededef"><span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:6px;background:{{ row.stageBg }};color:{{ row.stageFg }};font-size:12px;font-weight:500;white-space:nowrap"><span style="width:6px;height:6px;border-radius:2px;background:{{ row.stageDot }}"></span>{{ row.stage }}</span></td>
-                <td style="padding:4px 12px;border-bottom:1px solid #ededef;font-family:'IBM Plex Mono',monospace;font-size:13px;text-align:right;white-space:nowrap">{{ row.money }}</td>
-                <td style="padding:4px 12px;border-bottom:1px solid #ededef"><span style="display:inline-flex;align-items:center;gap:7px;font-size:13px;white-space:nowrap"><span style="width:24px;height:24px;border-radius:50%;background:{{ row.ownerBg }};color:{{ row.ownerFg }};font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none">{{ row.ownerInitials }}</span>{{ row.owner }}</span></td>
-                <td style="padding:4px 12px;border-bottom:1px solid #ededef;font-size:13px;color:#5c5c66;white-space:nowrap">{{ row.renewal }}</td>
-                <td style="padding:4px 12px;border-bottom:1px solid #ededef"><span style="display:inline-flex;gap:5px;align-items:center"><span style="color:#a1a1aa;font-size:13px">{{ row.projDash }}</span><sc-for list="{{ row.projShown }}" as="chip" hint-placeholder-count="0"><span style="display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff;white-space:nowrap"><span style="font-family:'IBM Plex Mono',monospace;color:#6d6d77">{{ chip.no }}</span>{{ chip.name }}</span></sc-for><sc-for list="{{ row.projRest }}" as="more" hint-placeholder-count="0"><span style="display:inline-flex;align-items:center;height:24px;padding:0 7px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff;color:#5c5c66;white-space:nowrap">{{ more.label }}</span></sc-for></span></td>
+                <sc-for list="{{ row.cells }}" as="cell" hint-placeholder-count="6">
+                  <td style="padding:4px 12px;border-bottom:1px solid #ededef;text-align:{{ cell.align }}"><div style="width:{{ cell.mWidth }};max-width:{{ cell.mMaxWidth }};overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><sc-if value="{{ cell.isCompany }}"><span style="color:{{ cell.fg }}">{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isStage }}"><span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:6px;background:{{ cell.bg }};color:{{ cell.fg }};font-size:12px;font-weight:500;vertical-align:middle"><span style="width:6px;height:6px;border-radius:2px;background:{{ cell.dot }}"></span>{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isMoney }}"><span style="font-family:'IBM Plex Mono',monospace;font-size:13px">{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isOwner }}"><span style="display:inline-flex;align-items:center;gap:7px;font-size:13px;vertical-align:middle"><span style="width:24px;height:24px;border-radius:50%;background:{{ cell.bg }};color:{{ cell.fg }};font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none">{{ cell.initials }}</span>{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isRenewal }}"><span style="font-size:13px;color:#5c5c66">{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isProjects }}"><span style="display:inline-flex;gap:5px;align-items:center;vertical-align:middle"><span style="color:#a1a1aa;font-size:13px">{{ cell.projDash }}</span><sc-for list="{{ cell.projShown }}" as="chip" hint-placeholder-count="0"><span style="display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff"><span style="font-family:'IBM Plex Mono',monospace;color:#6d6d77">{{ chip.no }}</span>{{ chip.name }}</span></sc-for><sc-for list="{{ cell.projRest }}" as="more" hint-placeholder-count="0"><span style="display:inline-flex;align-items:center;height:24px;padding:0 7px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff;color:#5c5c66">{{ more.label }}</span></sc-for></span></sc-if></div></td>
+                </sc-for>
                 <td style="padding:4px 6px;border-bottom:1px solid #ededef;border-left:1px solid #ededef;background:{{ row.actionsBg }}"><span style="display:flex;gap:2px"><button style="width:40px;height:40px;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:19px;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">open_in_full</button><button style="width:40px;height:40px;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:19px;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">edit</button><button style="width:40px;height:40px;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:19px;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">more_horiz</button></span></td>
               </tr>
             </sc-for>
@@ -498,13 +531,10 @@
           <tfoot>
             <tr>
               <td style="height:38px;padding:0 8px 0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1"></td>
-              <td style="height:38px;padding:0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1"></td>
               <td style="height:38px;padding:0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77;white-space:nowrap">{{ footScope }}</td>
-              <td style="height:38px;padding:0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1"></td>
-              <td style="height:38px;padding:0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1;text-align:right;white-space:nowrap"><span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77;margin-right:7px">Sum</span><span style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-variant-numeric:tabular-nums;color:#1c1c1f">{{ footSum }}</span></td>
-              <td style="height:38px;padding:0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1"></td>
-              <td style="height:38px;padding:0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1"></td>
-              <td style="height:38px;padding:0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1;white-space:nowrap"><span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77;margin-right:7px">Filled</span><span style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-variant-numeric:tabular-nums;color:#1c1c1f">{{ footFilled }}</span></td>
+              <sc-for list="{{ footCells }}" as="f" hint-placeholder-count="6">
+                <td style="height:38px;padding:0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1;text-align:{{ f.align }};white-space:nowrap"><sc-if value="{{ f.hasValue }}"><span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77;margin-right:7px">{{ f.label }}</span><span style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-variant-numeric:tabular-nums;color:#1c1c1f">{{ f.value }}</span></sc-if></td>
+              </sc-for>
               <td style="height:38px;padding:0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1;border-left:1px solid #ededef"></td>
             </tr>
           </tfoot>
@@ -606,6 +636,37 @@
         </div>
       </div>
     </sc-if>
+    <sc-if value="{{ colPanelMobile }}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ onCloseColumns }}" style="position:absolute;inset:0;z-index:40;background:rgba(24,24,27,.32)"></div>
+      <div role="dialog" aria-label="Columns" style="position:absolute;left:0;right:0;bottom:0;z-index:41;max-height:80%;background:#fff;border-top:1px solid #d1d1d6;border-radius:16px 16px 0 0;box-shadow:0 -12px 32px rgba(24,24,27,.16);display:flex;flex-direction:column">
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:14px 12px 12px 16px;border-bottom:1px solid #ededef">
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding-top:2px"><span style="font-size:16px;font-weight:600">Columns</span><span style="font-size:12px;color:#5c5c66">Only you see this layout. Drag a header's edge for an exact width.</span></div>
+          <button aria-label="Close" onClick="{{ onCloseColumns }}" style="width:40px;height:40px;flex:none;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">close</button>
+        </div>
+        <div style="padding:6px;display:flex;flex-direction:column;gap:2px;max-height:none;overflow-y:auto">
+          <div style="display:flex;align-items:center;gap:10px;height:44px;padding:0 10px">
+            <span style="flex:none;color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">lock</span>
+            <span style="flex:1;min-width:0;font-size:14px;color:#5c5c66"><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#6d6d77;margin-right:8px">#</span>Record number</span>
+            <span style="flex:none;font-size:12px;color:#6d6d77">Always shown</span>
+          </div>
+          <sc-for list="{{ panelCols }}" as="p" hint-placeholder-count="6">
+            <div style="display:flex;align-items:center;gap:4px;padding:2px 0">
+              <label style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:40px;padding:0 10px;border-radius:8px;cursor:pointer" style-hover="background:#f6f6f7"><input type="checkbox" checked="{{ p.visible }}" onChange="{{ p.onToggle }}" style="flex:none;width:16px;height:16px;margin:0;accent-color:#1c6b4a;cursor:pointer"><span style="flex:none;color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ p.glyph }}</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;color:{{ p.fg }}">{{ p.name }}</span></label>
+              <select aria-label="{{ p.widthLabel }}" value="{{ p.widthValue }}" onChange="{{ p.onWidth }}" style="flex:none;width:108px;height:40px;padding:0 8px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;cursor:pointer" style-focus="border-color:#2f9e6b;box-shadow:0 0 0 4px #e6f2eb;outline:none"><sc-for list="{{ p.widthOptions }}" as="o" hint-placeholder-count="5"><option value="{{ o.value }}">{{ o.label }}</option></sc-for></select>
+              <button aria-label="{{ p.upLabel }}" disabled="{{ p.isFirst }}" onClick="{{ p.onUp }}" style="width:40px;height:40px;flex:none;border:1px solid transparent;border-radius:8px;background:transparent;color:{{ p.upColor }};font-size:18px;display:flex;align-items:center;justify-content:center;cursor:{{ p.upCursor }};font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2">arrow_upward</button>
+              <button aria-label="{{ p.downLabel }}" disabled="{{ p.isLast }}" onClick="{{ p.onDown }}" style="width:40px;height:40px;flex:none;border:1px solid transparent;border-radius:8px;background:transparent;color:{{ p.downColor }};font-size:18px;display:flex;align-items:center;justify-content:center;cursor:{{ p.downCursor }};font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2">arrow_downward</button>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;padding:12px 16px 16px;border-top:1px solid #ededef">
+          <span style="font-size:13px;color:#5c5c66;text-align:center">{{ colSummary }}</span>
+          <div style="display:flex;align-items:center;gap:8px">
+            <sc-if value="{{ isLayoutCustomised }}" hint-placeholder-val="{{ false }}"><button onClick="{{ onResetColumns }}" style="height:44px;padding:0 14px;flex:1;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer" style-hover="background:#fafafa;border-color:#a1a1aa">Reset to default</button></sc-if>
+            <button onClick="{{ onCloseColumns }}" style="flex:1;height:44px;border:1px solid #1c6b4a;border-radius:8px;background:#1c6b4a;color:#fff;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer" style-hover="background:#165c3f;border-color:#165c3f">Done</button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
   </div>
 </div>
 </sc-if>
@@ -703,6 +764,29 @@ const DEFAULT_FILTERS = [
   { id: 'f2', field: 'Contract value', glyph: 'attach_money', op: 'is at least', value: '10 000', mono: true, kind: 'valueMin', arg: 10000 }
 ];
 
+const COLUMNS = [
+  { key: 'company', name: 'Company', glyph: 'text_fields', align: 'left' },
+  { key: 'stage', name: 'Stage', glyph: 'radio_button_checked', align: 'left' },
+  { key: 'value', name: 'Contract value', glyph: 'euro', align: 'right' },
+  { key: 'owner', name: 'Owner', glyph: 'person', align: 'left' },
+  { key: 'renewal', name: 'Renewal', glyph: 'event', align: 'left' },
+  { key: 'projects', name: 'Projects', glyph: 'arrow_outward', align: 'left' }
+];
+const COLUMN_BY_KEY = Object.fromEntries(COLUMNS.map((c) => [c.key, c]));
+// A column's whole width, padding included; Auto keeps the content-sized column and its cap
+const WIDTH_PRESETS = [
+  { value: 'auto', label: 'Auto' },
+  { value: '120', label: 'Narrow' },
+  { value: '200', label: 'Medium' },
+  { value: '320', label: 'Wide' },
+  { value: '480', label: 'Extra wide' }
+];
+const MIN_WIDTH = 80;
+const MAX_WIDTH = 800;
+const WIDTH_STEP = 16;
+const DEFAULT_LAYOUT = COLUMNS.map((c) => ({ key: c.key, hidden: false, width: null }));
+const clampWidth = (w) => Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, Math.round(w)));
+
 class Component extends DCLogic {
   state = {
     view: 'Table',
@@ -720,8 +804,55 @@ class Component extends DCLogic {
     calM: TODAY.m,
     calSel: dayKey(TODAY.y, TODAY.m, TODAY.d),
     boardShown: {},
-    boardTab: STAGES[0].name
+    boardTab: STAGES[0].name,
+    columns: DEFAULT_LAYOUT,
+    colPanelOpen: false,
+    dragKey: null
   };
+
+  updateColumn(key, patch) {
+    this.setState((s) => ({ columns: s.columns.map((c) => (c.key === key ? Object.assign({}, c, patch) : c)) }));
+  }
+
+  moveColumn(key, delta) {
+    this.setState((s) => {
+      const next = s.columns.slice();
+      const i = next.findIndex((c) => c.key === key);
+      const j = i + delta;
+      if (j < 0 || j >= next.length) return null;
+      const moved = next[i];
+      next[i] = next[j];
+      next[j] = moved;
+      return { columns: next };
+    });
+  }
+
+  gripHandlers(c) {
+    const headWidth = (e) => e.currentTarget.parentElement.getBoundingClientRect().width;
+    return {
+      onGripDown: (e) => {
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        this.drag = { key: c.key, startX: e.clientX, startW: headWidth(e) };
+        this.setState({ dragKey: c.key });
+      },
+      onGripMove: (e) => {
+        if (!this.drag || this.drag.key !== c.key) return;
+        this.updateColumn(c.key, { width: clampWidth(this.drag.startW + e.clientX - this.drag.startX) });
+      },
+      onGripUp: () => {
+        this.drag = null;
+        this.setState({ dragKey: null });
+      },
+      onGripKey: (e) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        const current = c.width === null ? headWidth(e) : c.width;
+        this.updateColumn(c.key, { width: clampWidth(current + (e.key === 'ArrowRight' ? WIDTH_STEP : -WIDTH_STEP)) });
+      },
+      onGripReset: () => this.updateColumn(c.key, { width: null })
+    };
+  }
 
   calStep(delta) {
     this.setState((s) => {
@@ -775,12 +906,92 @@ class Component extends DCLogic {
     const slice = matched.slice(start, start + per);
     const sel = this.state.selected;
 
+    const layoutCols = this.state.columns.map((l) => Object.assign({}, COLUMN_BY_KEY[l.key], l));
+    const shownCols = layoutCols.filter((c) => !c.hidden);
+    const hiddenCount = layoutCols.length - shownCols.length;
+    const isLayoutCustomised = this.state.columns.some((l, i) => l.hidden || l.width !== null || l.key !== DEFAULT_LAYOUT[i].key);
+    const contentWidth = (c, padding, autoMax) => (c.width === null
+      ? { w: 'auto', max: autoMax }
+      : { w: (c.width - padding) + 'px', max: (c.width - padding) + 'px' });
+    const headCols = shownCols.map((c) => Object.assign({
+      name: c.name,
+      glyph: c.glyph,
+      align: c.align,
+      justify: c.align === 'right' ? 'flex-end' : 'flex-start',
+      thWidth: c.width === null ? 'auto' : c.width + 'px',
+      sortGlyph: sortGlyph(c.key),
+      sortColor: sortColor(c.key),
+      onSort: sortClick(c.key),
+      resizeLabel: 'Resize ' + c.name,
+      valueNow: c.width === null ? undefined : c.width,
+      valueText: c.width === null ? 'Auto' : c.width + ' pixels',
+      gripShadow: this.state.dragKey === c.key ? 'inset -2px 0 0 #1c6b4a' : 'inset -1px 0 0 #e4e4e7'
+    }, this.gripHandlers(c)));
+    const buildCell = (c, r) => {
+      const desk = contentWidth(c, 32, '320px');
+      const mob = contentWidth(c, 24, '220px');
+      const cell = {
+        align: c.align, width: desk.w, maxWidth: desk.max, mWidth: mob.w, mMaxWidth: mob.max,
+        isCompany: false, isStage: false, isMoney: false, isOwner: false, isRenewal: false, isProjects: false
+      };
+      if (c.key === 'company') return Object.assign(cell, { isCompany: true, text: r.company, fg: r.named ? '#18181b' : '#6d6d77' });
+      if (c.key === 'stage') {
+        const k = CATS[r.stageCat];
+        return Object.assign(cell, { isStage: true, text: r.stage, bg: k.bg, fg: k.fg, dot: k.dot });
+      }
+      if (c.key === 'value') return Object.assign(cell, { isMoney: true, text: money(r.value) });
+      if (c.key === 'owner') {
+        const k = CATS[r.owner.cat];
+        return Object.assign(cell, { isOwner: true, text: r.owner.name, initials: r.owner.initials, bg: k.bg, fg: k.fg });
+      }
+      if (c.key === 'renewal') return Object.assign(cell, { isRenewal: true, text: r.renewal });
+      return Object.assign(cell, {
+        isProjects: true,
+        projShown: r.projChips.slice(0, 1),
+        projRest: r.projChips.length > 1 ? [{ label: '+' + (r.projChips.length - 1) }] : [],
+        projDash: r.projChips.length ? '' : '—'
+      });
+    };
+    const panelCols = layoutCols.map((c, i) => {
+      const isPreset = c.width === null || WIDTH_PRESETS.some((p) => p.value === String(c.width));
+      const widthValue = c.width === null ? 'auto' : (isPreset ? String(c.width) : 'custom');
+      const isFirst = i === 0;
+      const isLast = i === layoutCols.length - 1;
+      return {
+        name: c.name,
+        glyph: c.glyph,
+        visible: !c.hidden,
+        fg: c.hidden ? '#6d6d77' : '#18181b',
+        onToggle: () => this.updateColumn(c.key, { hidden: !c.hidden }),
+        widthLabel: 'Width of ' + c.name,
+        widthValue: widthValue,
+        widthOptions: isPreset ? WIDTH_PRESETS : WIDTH_PRESETS.concat([{ value: 'custom', label: c.width + ' px' }]),
+        onWidth: (e) => {
+          const v = e.target.value;
+          if (v !== 'custom') this.updateColumn(c.key, { width: v === 'auto' ? null : Number(v) });
+        },
+        upLabel: 'Move ' + c.name + ' up',
+        downLabel: 'Move ' + c.name + ' down',
+        isFirst: isFirst,
+        isLast: isLast,
+        upColor: isFirst ? '#c4c4cc' : '#5c5c66',
+        downColor: isLast ? '#c4c4cc' : '#5c5c66',
+        upCursor: isFirst ? 'default' : 'pointer',
+        downCursor: isLast ? 'default' : 'pointer',
+        onUp: () => this.moveColumn(c.key, -1),
+        onDown: () => this.moveColumn(c.key, 1)
+      };
+    });
+    const sortCol = layoutCols.find((c) => c.key === this.state.sortKey);
+    const hasHiddenSort = !!(sortCol && sortCol.hidden);
+
     const rows = slice.map((r) => {
       const cat = CATS[r.stageCat];
       const oc = CATS[r.owner.cat];
       const isSel = !!sel[r.no];
       return {
         no: r.no,
+        cells: shownCols.map((c) => buildCell(c, r)),
         company: r.company,
         stage: r.stage,
         stageBg: cat.bg,
@@ -816,6 +1027,13 @@ class Component extends DCLogic {
     const footSet = selCount ? matched.filter((r) => sel[r.no]) : matched;
     const footSum = footSet.reduce((a, r) => a + r.value, 0);
     const footFilled = footSet.filter((r) => r.projChips.length).length;
+
+    const footCells = shownCols.map((c) => ({
+      align: c.align,
+      hasValue: c.key === 'value' || c.key === 'projects',
+      label: c.key === 'value' ? 'Sum' : 'Filled',
+      value: c.key === 'value' ? money(footSum) : String(footFilled)
+    }));
 
     const nums = [];
     const push = (n) => nums.push(n);
@@ -1041,6 +1259,26 @@ class Component extends DCLogic {
     return {
       views,
       rows,
+      headCols,
+      footCells,
+      panelCols,
+      hasHiddenSort,
+      hiddenSortName: hasHiddenSort ? sortCol.name : '',
+      hiddenSortGlyph: sortGlyph(this.state.sortKey),
+      onShowSortColumn: () => sortCol && this.updateColumn(sortCol.key, { hidden: false }),
+      colPanelOpen: this.state.colPanelOpen,
+      colPanelDesktop: !isMobile && this.state.colPanelOpen,
+      colPanelMobile: isMobile && this.state.colPanelOpen,
+      onToggleColumns: () => this.setState((s) => ({ colPanelOpen: !s.colPanelOpen })),
+      onCloseColumns: () => this.setState({ colPanelOpen: false }),
+      hasHiddenCols: hiddenCount > 0,
+      hiddenColsLabel: hiddenCount + ' hidden',
+      colSummary: shownCols.length + ' of ' + layoutCols.length + ' columns shown',
+      isLayoutCustomised,
+      onResetColumns: () => this.setState({ columns: DEFAULT_LAYOUT }),
+      colBtnBg: isLayoutCustomised || this.state.colPanelOpen ? '#e6f2eb' : 'transparent',
+      colBtnFg: isLayoutCustomised || this.state.colPanelOpen ? '#1c6b4a' : '#18181b',
+      colBtnBorder: isLayoutCustomised || this.state.colPanelOpen ? '#b9dbc8' : 'transparent',
       isTableView: this.state.view === 'Table',
       isCalView: this.state.view === 'Calendar',
       isBoardView: this.state.view === 'Kanban',

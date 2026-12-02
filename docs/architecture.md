@@ -201,6 +201,11 @@ Only two registries know better:
 
 `DEFAULT_SORT_KEY` is `createdAt`, so the default view shows a descending arrow on Created at.
 
+**A member's column layout orders, hides and sizes every column but `Record #`**
+(`PINNED_COLUMN_KEY`), the two timestamps included. `buildLayoutColumns` (`app/utils/`) lays it over
+`buildQueryColumns`; `RecordsTable` renders what it returns, and nothing else reads it — a hidden
+column still filters, searches, sorts and aggregates.
+
 ---
 
 ## 6. Relations
@@ -400,6 +405,9 @@ name, whatever its type, which would inherit the old values or fail to cast them
 `Table.recordCounter` is never in `tableSelect`; `Table.recordCount` reaches the wire as
 `_count.records` (`decisions.md` → _The count is bounded, and Next does not read the page count_),
 `null` for a caller who reads only some of the table's records (`canCountRecords`).
+`TableColumnLayout` is one member's columns of one table, keyed `(memberId, tableId)` with the
+workspace in both foreign keys and cascading with either; a write drops the keys of fields the table
+no longer has, checked against all its fields, not the writer's visible ones.
 
 **One index covers `data` for every table:** `Record_search_trgm_idx`, a `gin_trgm_ops` GIN over
 `record_search_text(data, "number")`. It, the function and the `pg_trgm` extension are hand-written
@@ -622,6 +630,9 @@ _(unit)_ logic a component spec pins. Four clauses are approximated rather than 
   is not clipped; `Open in …` absent for the current table; badge height equal in row and dialog.
 - **Table footer:** a schema manager sets a column's calculation from the keyboard and it survives
   a reload; it counts every matching record, not the page; a search narrows it.
+- **Column layout:** hidden, moved and sized from the keyboard, it survives a reload; a reset brings
+  back the table's own columns; rows sorted by a hidden column say so and offer it back; a width
+  picked in the panel keeps the panel open.
 - **Row actions:** Delete in the `⋯` menu; keyboard focus into it; Escape closes the menu alone.
 - **Members:** an invited person sees the switcher's count, accepts, and lands in the workspace; a
   role change takes effect on their next page; removal sends them to the workspace's 404; a revoked
