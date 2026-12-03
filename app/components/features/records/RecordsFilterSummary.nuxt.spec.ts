@@ -23,7 +23,7 @@ async function summary(
   overrides: {
     fields?: IField[]
     search?: string
-    total?: number
+    total?: number | null
     totalCapped?: boolean
     pending?: boolean
   } = {},
@@ -33,7 +33,7 @@ async function summary(
       fields: overrides.fields ?? [COMPANY, VALUE, STAGE, OWNER],
       filters,
       search: overrides.search ?? '',
-      total: overrides.total ?? 12,
+      total: overrides.total === undefined ? 12 : overrides.total,
       totalCapped: overrides.totalCapped ?? false,
       pending: overrides.pending ?? false,
     },
@@ -165,6 +165,13 @@ describe('RecordsFilterSummary', () => {
       const wrapper = await summary({ company: 'acme' }, { total: 1 })
 
       expect(wrapper.get('.filter-summary__count').text()).toBe('Showing 1 matching record:')
+    })
+
+    it('is left out where the view counts its records itself', async () => {
+      const wrapper = await summary({ company: 'acme' }, { total: null })
+
+      expect(wrapper.find('.filter-summary__count').exists()).toBe(false)
+      expect(chips(wrapper)).toHaveLength(1)
     })
 
     it('reads plural otherwise, including at zero', async () => {

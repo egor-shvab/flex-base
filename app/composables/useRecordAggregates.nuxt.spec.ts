@@ -72,13 +72,15 @@ describe('useRecordAggregates', () => {
   function setup(initialFields: IField[]) {
     const fields = ref(initialFields)
     const queryState = ref(query())
+    const isEnabled = ref(true)
     const { loadAggregates } = useRecordAggregates({
       workspaceAddress: 'k3f9x2m8qa',
       tableAddress: '1',
       fields: () => fields.value,
       queryState: () => queryState.value,
+      isEnabled: () => isEnabled.value,
     })
-    return { fields, queryState, loadAggregates }
+    return { fields, queryState, isEnabled, loadAggregates }
   }
 
   it('asks the server nothing while no field shows an aggregate', async () => {
@@ -112,5 +114,16 @@ describe('useRecordAggregates', () => {
     await settle()
 
     expect(useRecordAggregatesStore().aggregates).toBeNull()
+  })
+
+  it('refetches nothing by itself while another view is on screen', async () => {
+    const { queryState, isEnabled, loadAggregates } = setup([AMOUNT])
+    await loadAggregates()
+    isEnabled.value = false
+
+    queryState.value = query({ search: 'acme' })
+    await settle()
+
+    expect(requestCount).toBe(1)
   })
 })

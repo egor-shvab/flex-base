@@ -25,6 +25,7 @@
       </BasePageHead>
 
       <div v-if="hasFields" class="records-page__toolbar">
+        <RecordsViewSwitcher class="records-page__views" />
         <BaseInput
           id="records-search"
           class="records-page__search"
@@ -69,22 +70,24 @@
       :fields="fieldsStore.fields"
       :filters="filters"
       :search="queryState.search"
-      :total="recordsStore.total"
+      :total="listTotal"
       :total-capped="recordsStore.totalCapped"
-      :pending="recordsStore.status === 'loading'"
+      :pending="isListPending"
       @update:filters="applyFilters"
       @update:search="applySearch"
       @clear="clearNarrowing"
     />
 
-    <BaseErrorBanner v-if="recordsStore.status === 'failed'" class="records-page__failed">
-      That view couldn’t be loaded. Check the web address, or
-      <NuxtLink :to="pagePath.table(workspaceAddress, tableAddress)" class="g-text-link"
-        >start again with all records</NuxtLink
-      >.
+    <BaseErrorBanner v-if="viewSettingsStore.status === 'failed'" class="records-page__failed">
+      Your saved view couldn’t be loaded, so the table is shown.
+      <BaseButton variant="link" @click="retryViewSettings">Try again</BaseButton>
     </BaseErrorBanner>
 
-    <BaseErrorBanner v-if="aggregateError" class="records-page__failed" :message="aggregateError" />
+    <BaseErrorBanner
+      v-if="viewSettingsStore.saveError"
+      class="records-page__failed"
+      :message="`Your view change wasn’t saved: ${viewSettingsStore.saveError}`"
+    />
 
     <BaseErrorBanner
       v-if="columnLayoutStore.saveError"
@@ -93,13 +96,8 @@
     />
 
     <div class="records-page__body">
-      <!-- Nothing until the skeleton's delay passes: "no records" would be a claim about unseen data -->
-      <template v-if="isRowsLoading || isSkeletonShown">
-        <RecordsTableSkeleton v-if="isSkeletonShown" class="records-page__skeleton" />
-      </template>
-
       <BaseEmptyState
-        v-else-if="!hasFields"
+        v-if="!hasFields"
         class="records-page__empty"
         icon="material-symbols:view-column-outline-rounded"
       >
@@ -113,58 +111,39 @@
         <template v-else>This table has no fields yet.</template>
       </BaseEmptyState>
 
-      <template v-else>
-        <BaseEmptyState
-          v-if="recordsStore.records.length === 0 && recordsStore.status !== 'failed'"
-          class="records-page__empty"
-          role="status"
-          :title="emptyTitle"
-          :icon="emptyIcon"
-        >
-          {{
-            isNarrowed || canCreateRecords
-              ? emptyMessage
-              : 'Records added to this table appear here.'
-          }}
-          <template v-if="isNarrowed || canCreateRecords" #action>
-            <BaseButton v-if="isNarrowed" @click="clearNarrowing">Show all records</BaseButton>
-            <BaseButton v-else @click="openCreateRecord">Add record</BaseButton>
-          </template>
-        </BaseEmptyState>
+      <RecordsCalendarView v-else-if="activeView === 'CALENDAR'" />
 
-        <template v-else>
-          <RecordsTable
-            class="records-page__table"
-            :table-number="tableNumber"
-            :fields="fieldsStore.fields"
-            :records="recordsStore.records"
-            :sort="queryState.sort"
-            :can-edit="canEditRow"
-            :can-delete="canDeleteRow"
-            :aggregates="aggregatesStore.aggregates"
-            :aggregate-status="aggregatesStore.status"
-            :can-set-aggregates="canManageTables"
-            :layout-columns="layoutColumns"
-            @edit="openEditRecord"
-            @delete="deleteTarget = $event"
-            @sort="applySort"
-            @set-aggregate="setAggregate"
-            @retry-aggregates="loadAggregates"
-            @resize="resizeColumn"
-          />
+      <RecordsBoardView
+        v-else-if="activeView === 'BOARD'"
+        :settings-to="
+          canManageTables ? pagePath.tableSettings(workspaceAddress, tableAddress) : null
+        "
+      />
 
-          <BasePagination
-            class="records-page__pagination"
-            :page="recordsStore.page"
-            :page-count="recordsStore.pageCount"
-            :page-size="recordsStore.pageSize"
-            :total="recordsStore.total"
-            :total-capped="recordsStore.totalCapped"
-            :has-next="recordsStore.hasNextPage"
-            @update:page="goToPage"
-          />
-        </template>
-      </template>
+      <RecordsTableView
+        v-else
+        :workspace-address="workspaceAddress"
+        :table-address="tableAddress"
+        :table-number="tableNumber"
+        :sort="queryState.sort"
+        :layout-columns="layoutColumns"
+        :can-edit="canEditRow"
+        :can-delete="canDeleteRow"
+        :can-create="canCreateRecords"
+        :can-set-aggregates="canManageTables"
+        :is-narrowed="isNarrowed"
+        :empty-title="emptyTitle"
+        :empty-message="emptyMessage"
+        :empty-icon="emptyIcon"
+        @edit="openEditRecord"
+        @delete="deleteTarget = $event"
+        @sort="applySort"
+        @resize="resizeColumn"
+        @retry-aggregates="loadAggregates"
+        @update:page="goToPage"
+        @create="openCreateRecord"
+        @clear-narrowing="clearNarrowing"
+      />
     </div>
 
     <LazyRecordsFilterPanel
@@ -172,9 +151,9 @@
       :fields="fieldsStore.fields"
       :filters="filters"
       :sort="queryState.sort"
-      :total="recordsStore.total"
+      :total="listTotal"
       :total-capped="recordsStore.totalCapped"
-      :pending="recordsStore.status === 'loading'"
+      :pending="isListPending"
       @update:filters="applyFilters"
       @update:sort="setSort"
       @close="isFilterPanelOpen = false"
@@ -225,7 +204,6 @@ import { useAccessResync } from '~/composables/useAccessResync'
 import { useActiveWorkspace } from '~/composables/useActiveWorkspace'
 import { QUERY_DEBOUNCE_MS } from '~/composables/useDebouncedModel'
 import { useDeleteConfirm } from '~/composables/useDeleteConfirm'
-import { useDelayedFlag } from '~/composables/useDelayedFlag'
 import { useEntityFormModal } from '~/composables/useEntityFormModal'
 import { useRecordAggregates } from '~/composables/useRecordAggregates'
 import { useRecordDetail } from '~/composables/useRecordDetail'
@@ -235,15 +213,13 @@ import { useColumnLayout } from '~/composables/useColumnLayout'
 import { useAuthStore } from '~/stores/auth'
 import { useFieldsStore } from '~/stores/fields'
 import { useColumnLayoutStore } from '~/stores/column-layout'
-import { useRecordAggregatesStore } from '~/stores/record-aggregates'
 import { useRecordsStore } from '~/stores/records'
 import { useRelationsStore } from '~/stores/relations'
+import { useViewSettingsStore } from '~/stores/view-settings'
 import { parseTableAddress } from '#shared/utils/address'
 import { pagePath } from '~/utils/page-path'
 import type { IBreadcrumb } from '~/types/breadcrumb'
-import type { IField, TFieldAggregate } from '#shared/types/field'
 import type { IRecord, TRecordData } from '#shared/types/record'
-import { getApiErrorMessage } from '~/utils/api-error'
 import { hasRecordAction } from '#shared/utils/permissions'
 import { canDeleteRecord, canUpdateRecord } from '#shared/utils/table-access'
 
@@ -253,6 +229,7 @@ const authStore = useAuthStore()
 const fieldsStore = useFieldsStore()
 const recordsStore = useRecordsStore()
 const relationsStore = useRelationsStore()
+const viewSettingsStore = useViewSettingsStore()
 const workspaceAddress = route.params.workspaceAddress as string
 const tableAddress = route.params.tableAddress as string
 const { hasPermission } = useActiveWorkspace()
@@ -278,7 +255,6 @@ const {
 
 const { throwPageError } = useAccessResync()
 
-const aggregatesStore = useRecordAggregatesStore()
 const columnLayoutStore = useColumnLayoutStore()
 const {
   layoutColumns,
@@ -290,11 +266,16 @@ const {
   resetLayout,
   retryLayout,
 } = useColumnLayout({ fields: () => fieldsStore.fields, sort: () => queryState.value.sort })
+
+/** The view the caller last chose; the table until their settings load, or if they never do. */
+const activeView = computed(() => viewSettingsStore.settings.view)
+
 const { loadAggregates } = useRecordAggregates({
   workspaceAddress,
   tableAddress,
   fields: () => fieldsStore.fields,
   queryState: () => queryState.value,
+  isEnabled: () => activeView.value === 'TABLE',
 })
 
 // Only where to ask: a picker loads its options when a form or the filter panel first shows it
@@ -306,22 +287,53 @@ const { data, error } = await useAsyncData(
     const [loaded] = await Promise.all([
       loadTable(workspaceAddress, tableAddress),
       columnLayoutStore.fetchLayout(workspaceAddress, tableAddress),
+      viewSettingsStore.fetchSettings(workspaceAddress, tableAddress),
     ])
-    await recordsStore.fetchRecords(workspaceAddress, tableAddress, queryState.value)
-    await loadAggregates()
+    await loadActiveView()
     return loaded
   },
 )
 
-// Swallowed deliberately: the store sets `status`, which the template shows; out of a watcher a
-// rejection would be unhandled
-watch(queryKey, async () => {
-  try {
+/** Everything the view on screen shows; the table's list throws, so the first load can 404. */
+async function loadActiveView() {
+  if (activeView.value === 'TABLE') {
     await recordsStore.fetchRecords(workspaceAddress, tableAddress, queryState.value)
-  } catch {
-    // surfaced through `recordsStore.status === 'failed'`
+    await loadAggregates()
   }
-})
+}
+
+// Swallowed deliberately: each store sets a `status` its view shows; out of a watcher a rejection
+// would be unhandled
+async function reloadQuietly(load: () => Promise<void>) {
+  try {
+    await load()
+  } catch {
+    // surfaced through the store's `status === 'failed'`
+  }
+}
+
+watch(activeView, () => reloadQuietly(loadActiveView))
+
+watch(queryKey, () =>
+  reloadQuietly(async () => {
+    if (activeView.value === 'TABLE') {
+      await recordsStore.fetchRecords(workspaceAddress, tableAddress, queryState.value)
+    }
+  }),
+)
+
+/** The list's query while the table is on screen; `null` tells a write there is no list to refresh. */
+const listQuery = computed(() => (activeView.value === 'TABLE' ? queryState.value : null))
+
+/** The filter summary's count is the list's; another view counts its records itself. */
+const listTotal = computed(() => (activeView.value === 'TABLE' ? recordsStore.total : null))
+const isListPending = computed(
+  () => activeView.value === 'TABLE' && recordsStore.status === 'loading',
+)
+
+async function retryViewSettings() {
+  await viewSettingsStore.fetchSettings(workspaceAddress, tableAddress)
+}
 
 if (error.value) {
   throwPageError(error.value)
@@ -356,11 +368,6 @@ const breadcrumbs = computed<IBreadcrumb[]>(() => [
 
 const hasFields = computed(() => fieldsStore.fields.length > 0)
 
-const isRowsLoading = computed(
-  () => recordsStore.status === 'loading' && recordsStore.records.length === 0,
-)
-const isSkeletonShown = useDelayedFlag(isRowsLoading)
-
 const isFilterPanelOpen = ref(false)
 
 const {
@@ -371,9 +378,17 @@ const {
   close: closeRecordModal,
 } = useEntityFormModal<IRecord>()
 
+/**
+ * After a create, an edit or a delete. The table's list is refreshed by the write itself, which
+ * knows the page to land on, so what is left here is the rest of whichever view is on screen.
+ */
+function refreshActiveView() {
+  if (activeView.value === 'TABLE') void loadAggregates()
+}
+
 async function submitRecord(data: TRecordData) {
   await saveRecord(data)
-  void loadAggregates()
+  refreshActiveView()
 }
 
 async function saveRecord(data: TRecordData) {
@@ -383,7 +398,7 @@ async function saveRecord(data: TRecordData) {
       tableAddress,
       editingRecord.value,
       data,
-      queryState.value,
+      listQuery.value,
     )
     return
   }
@@ -392,21 +407,10 @@ async function saveRecord(data: TRecordData) {
     workspaceAddress,
     tableAddress,
     data,
-    queryState.value,
+    listQuery.value,
   )
-  if (nextPage !== queryState.value.page) {
+  if (nextPage !== null && nextPage !== queryState.value.page) {
     await goToPage(nextPage, true)
-  }
-}
-
-const aggregateError = ref<string | null>(null)
-
-async function setAggregate(field: IField, aggregate: TFieldAggregate | null) {
-  aggregateError.value = null
-  try {
-    await fieldsStore.setFieldAggregate(workspaceAddress, tableAddress, field.id, aggregate)
-  } catch (error) {
-    aggregateError.value = getApiErrorMessage(error)
   }
 }
 
@@ -437,8 +441,8 @@ const {
   confirm: confirmDeleteRecord,
   cancel: cancelDelete,
 } = useDeleteConfirm(async (record: IRecord) => {
-  await recordsStore.deleteRecord(workspaceAddress, tableAddress, record.id, queryState.value)
-  void loadAggregates()
+  await recordsStore.deleteRecord(workspaceAddress, tableAddress, record.id, listQuery.value)
+  refreshActiveView()
 })
 </script>
 
@@ -468,6 +472,12 @@ const {
     gap: rem(10);
   }
 
+  &__views {
+    @include below-compact {
+      flex: 1 1 100%;
+    }
+  }
+
   &__search {
     flex: 1 1 rem(160);
     min-width: 0;
@@ -486,22 +496,8 @@ const {
     min-height: 0;
   }
 
-  &__table {
-    flex: 0 1 auto;
-    min-height: 0;
-  }
-
-  &__skeleton {
-    flex: none;
-  }
-
   &__body &__empty {
     margin-block: auto;
-  }
-
-  &__pagination {
-    flex: none;
-    margin-top: rem(12);
   }
 }
 </style>

@@ -23,7 +23,7 @@ function panel(
     fields?: IField[]
     filters?: TRecordFilterValues
     sort?: IRecordSort
-    total?: number
+    total?: number | null
     totalCapped?: boolean
     pending?: boolean
   } = {},
@@ -33,7 +33,7 @@ function panel(
       fields: props.fields ?? FIELDS,
       filters: props.filters ?? {},
       sort: props.sort ?? { key: RECORD_NUMBER_KEY, direction: 'desc' },
-      total: props.total ?? 12,
+      total: props.total === undefined ? 12 : props.total,
       totalCapped: props.totalCapped ?? false,
       pending: props.pending ?? false,
     },
@@ -311,6 +311,12 @@ describe('RecordsFilterPanel', () => {
       await panel({ total: 12 })
 
       expect(count()).toBe('12 matching records')
+    })
+
+    it('counts nothing where the view counts its records itself', async () => {
+      await panel({ total: null })
+
+      expect(document.querySelector('.filter-panel__count')).toBeNull()
     })
 
     it('reads singular at one and plural at zero', async () => {

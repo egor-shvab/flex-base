@@ -7,21 +7,17 @@ import {
   viewSettingsSelect,
 } from '#server/db/view-settings'
 import { buildTableNotFoundError } from '#server/utils/table-access'
-import {
-  CALENDAR_RECORD_COLUMN_KEYS,
-  DEFAULT_TABLE_VIEW_SETTINGS,
-} from '#shared/constants/table-view'
-import { canColourRecords, canDateRecords, canGroupRecords } from '#shared/field-types/table-view'
+import { DEFAULT_TABLE_VIEW_SETTINGS } from '#shared/constants/table-view'
+import { canColourRecords, canGroupRecords } from '#shared/field-types/table-view'
 import type { IField } from '#shared/types/field'
 import type { ITableViewSettings } from '#shared/types/view-settings'
+import { toCalendarColumns } from '#shared/utils/table-view'
 
 interface IViewSettingsOwner {
   workspaceId: string
   memberId: string
   tableId: string
 }
-
-const CALENDAR_RECORD_COLUMNS: readonly string[] = CALENDAR_RECORD_COLUMN_KEYS
 
 function isFieldKeyEligible(
   key: string,
@@ -33,7 +29,7 @@ function isFieldKeyEligible(
 }
 
 function isCalendarKeyEligible(key: string, fields: readonly IField[]): boolean {
-  return CALENDAR_RECORD_COLUMNS.includes(key) || isFieldKeyEligible(key, fields, canDateRecords)
+  return toCalendarColumns(fields).some((column) => column.key === key)
 }
 
 function toEligibleKey(key: string | null, isEligible: (key: string) => boolean): string | null {

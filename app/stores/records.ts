@@ -89,14 +89,20 @@ export const useRecordsStore = defineStore('records', () => {
     }
   }
 
+  /**
+   * The list's write actions take its query, or `null` while another view is on screen: then no
+   * list is refreshed, since that view reloads its own data. A create answers the page the list
+   * should show, `null` without a list.
+   */
   async function createRecord(
     workspaceAddress: string,
     tableAddress: string,
     data: TRecordData,
-    query: IRecordQueryState,
-  ): Promise<number> {
+    query: IRecordQueryState | null,
+  ): Promise<number | null> {
     const created = await api.create(workspaceAddress, tableAddress, data)
     tables.applyTableRow(created.table)
+    if (query === null) return null
 
     const nextPage = isDefaultView(query) ? 1 : query.page
     if (nextPage === query.page) await fetchRecords(workspaceAddress, tableAddress, query)
@@ -109,20 +115,22 @@ export const useRecordsStore = defineStore('records', () => {
     tableAddress: string,
     edited: Pick<IRecord, 'id' | 'updatedAt'>,
     data: TRecordData,
-    query: IRecordQueryState,
+    query: IRecordQueryState | null,
   ) {
     let response: IRecordResponse
     try {
       response = await api.update(workspaceAddress, tableAddress, edited.id, data, edited.updatedAt)
     } catch (error) {
       // The list still holds the version that lost; refreshed, so reopening shows the one that won
-      if (isStaleWrite(error)) {
+      if (query !== null && isStaleWrite(error)) {
         void fetchRecords(workspaceAddress, tableAddress, { ...query, page: page.value }).catch(
           () => {},
         )
       }
       throw error
     }
+
+    if (query === null) return
 
     if (!isDefaultView(query)) {
       await fetchRecords(workspaceAddress, tableAddress, { ...query, page: page.value })
@@ -139,10 +147,12 @@ export const useRecordsStore = defineStore('records', () => {
     workspaceAddress: string,
     tableAddress: string,
     recordAddress: string,
-    query: IRecordQueryState,
+    query: IRecordQueryState | null,
   ) {
     const removed = await api.remove(workspaceAddress, tableAddress, recordAddress)
     tables.applyTableRow(removed.table)
+    if (query === null) return
+
     const lastPage = Math.max(1, Math.ceil(Math.max(0, total.value - 1) / pageSize.value))
     const next = totalCapped.value ? page.value : Math.min(page.value, lastPage)
     await fetchRecords(workspaceAddress, tableAddress, { ...query, page: next })
