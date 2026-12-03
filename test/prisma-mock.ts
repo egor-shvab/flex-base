@@ -47,6 +47,7 @@ export const prismaMock = {
   roleFieldAccess: modelMock(),
   fileAsset: modelMock(),
   tableColumnLayout: modelMock(),
+  tableViewSettings: modelMock(),
   $queryRaw: vi.fn(),
   $executeRaw: vi.fn(),
   $transaction: vi.fn(),
@@ -77,6 +78,7 @@ export function resetPrismaMock(): void {
     prismaMock.roleFieldAccess,
     prismaMock.fileAsset,
     prismaMock.tableColumnLayout,
+    prismaMock.tableViewSettings,
   ]
 
   for (const model of models) {

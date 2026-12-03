@@ -4,6 +4,7 @@ import { useColumnLayoutApi } from '~/api/column-layout'
 import type { TLoadStatus } from '~/types/load-status'
 import { getApiErrorMessage } from '~/utils/api-error'
 import { createLatestRequest } from '~/utils/latest-request'
+import { createWriteQueue } from '~/utils/write-queue'
 import type { TColumnLayout } from '#shared/types/column-layout'
 
 /** Long enough that a drag or a held arrow key is one write. */
@@ -28,24 +29,7 @@ export const useColumnLayoutStore = defineStore('column-layout', () => {
   const loadRequest = createLatestRequest()
   let saveTimer: ReturnType<typeof setTimeout> | undefined
 
-  /**
-   * Writes go one at a time, in order, and are never aborted: an aborted request can still reach
-   * the server after a newer one, and the older layout would win.
-   */
-  let writeQueue: Promise<void> = Promise.resolve()
-  let latestWriteId = 0
-
-  function enqueueWrite(sentTo: ILayoutTarget, send: () => Promise<void>) {
-    const writeId = ++latestWriteId
-    const run = writeQueue.then(send)
-    writeQueue = run.catch(() => undefined)
-
-    return {
-      run,
-      /** Only the newest write, on the table still open, may change what is shown. */
-      isCurrent: () => writeId === latestWriteId && target.value === sentTo,
-    }
-  }
+  const writeQueue = createWriteQueue(() => target.value)
 
   function failWrite(error: unknown) {
     layout.value = savedLayout.value
@@ -58,7 +42,7 @@ export const useColumnLayoutStore = defineStore('column-layout', () => {
     if (!sentTo) return
 
     const sent = layout.value
-    const write = enqueueWrite(sentTo, async () => {
+    const write = writeQueue.enqueue(sentTo, async () => {
       try {
         const { columns } = await api.save(sentTo.workspaceAddress, sentTo.tableAddress, sent)
         if (target.value !== sentTo) return
@@ -125,7 +109,7 @@ export const useColumnLayoutStore = defineStore('column-layout', () => {
     layout.value = []
     saveError.value = null
 
-    const write = enqueueWrite(sentTo, async () => {
+    const write = writeQueue.enqueue(sentTo, async () => {
       try {
         await api.reset(sentTo.workspaceAddress, sentTo.tableAddress)
         if (target.value === sentTo) savedLayout.value = []

@@ -115,39 +115,56 @@
 
 ## Шаг 2. Личные настройки режима: модель, API, стор
 
-- [ ] Prisma: модель `TableViewSettings`
+- [x] Prisma: модель `TableViewSettings`
   - `workspaceId`, `memberId`, `tableId`; FK как у `TableColumnLayout` (workspace в обоих, `Cascade`);
   - `view TableViewKind` (enum `TABLE | CALENDAR | BOARD`, default `TABLE`);
   - `config Json` — настройки каждого режима отдельно, чтобы переключение не теряло выбор;
   - `@@id([memberId, tableId])`, `@@index([tableId])`; связь `viewSettings` в `WorkspaceMember` и `Table`.
-- [ ] Миграция `--create-only` (новая таблица, неразрушающая), проверить SQL.
-- [ ] `shared/types/view-settings.ts`: `TTableViewKind`, `ITableViewSettings`:
+- [x] Миграция `--create-only` (новая таблица, неразрушающая), проверить SQL.
+- [x] `shared/types/view-settings.ts`: `TTableViewKind`, `ITableViewSettings`:
   ```ts
   { view: TTableViewKind,
     calendar: { fieldKey: string | null, colourFieldKey: string | null },
     board: { fieldKey: string | null, hiddenColumns: (string | null)[] } }
   ```
   `hiddenColumns`: значения choices; `null` = колонка «No {field}».
-- [ ] `shared/validation/view-settings.ts`: zod-схема входа (ключи — паттерн ключа поля или ключ
+- [x] `shared/validation/view-settings.ts`: zod-схема входа (ключи — паттерн ключа поля или ключ
       календарной record-колонки; `hiddenColumns` ≤ `FIELD_CHOICES_MAX + 1`, без дублей).
-- [ ] `server/db/view-settings.ts`: `select`, маппер.
-- [ ] `server/services/view-settings.ts` → `ViewSettingsService`:
+- [x] `server/db/view-settings.ts`: `select`, маппер.
+- [x] `server/services/view-settings.ts` → `ViewSettingsService`:
   - `getViewSettings` — строка или дефолт; **при чтении** каждый ключ проверяется на пригодность
     против видимых вызывающему полей (`canDateRecords` / `canGroupRecords` / `canColourRecords`);
     непригодный → `null` (поле удалено, скрыто ролью, расширено до multi, сменило точность,
     ключ занят новым полем другого типа);
   - `putViewSettings` — upsert; ключ, которого нет среди **всех** полей таблицы, или непригодный — 400;
     `hiddenColumns` не чистим по choices (переименование choice не должно ронять запись).
-- [ ] Роуты (фабрика из `server/utils/handler.ts`, право — чтение таблицы, как у column-layout):
+- [x] Роуты (фабрика из `server/utils/handler.ts`, право — чтение таблицы, как у column-layout):
       `GET` / `PUT …/tables/[tableAddress]/view-settings`. Типы ответа в `shared/types/api.ts`.
-- [ ] `app/api/view-settings.ts` + `apiPath`.
-- [ ] `app/stores/view-settings.ts` (setup): `settings`, `status`, `saveError`; `fetchSettings`,
+- [x] `app/api/view-settings.ts` + `apiPath`.
+- [x] `app/stores/view-settings.ts` (setup): `settings`, `status`, `saveError`; `fetchSettings`,
       `setView`, `setCalendarField`, `setCalendarColourField`, `setBoardField`, `toggleBoardColumn`.
       Запись — по образцу `column-layout`: очередь, по одной, без abort, **никогда до загрузки**,
       откат к `savedSettings` при ошибке. Задержка не нужна (клики, не drag).
-- [ ] Тесты: unit схемы; service против `prisma-mock` (форма `where`, отбраковка ключей);
+- [x] Тесты: unit схемы; service против `prisma-mock` (форма `where`, отбраковка ключей);
       nuxt-spec стора (очередь, откат, запрет записи до загрузки); integration эндпоинтов
       (чужой workspace → 404, скрытое ролью поле → `null` при чтении и 400 при записи).
+
+Решения, принятые по ходу шага 2:
+
+- **`PUT` проверяет ключи по полям, видимым вызывающему**, а не по всем полям таблицы: скрытое
+  ролью поле — тот же 400, что и несуществующее (так требует список тестов шага, и ответ ничего не
+  выдаёт). Цикл «чтение → запись» это не ломает: `GET` уже вернул такой ключ как `null`, и клиент не
+  отправит его обратно.
+- **Непригодное поле доски при чтении сбрасывает и `hiddenColumns`**, а `setBoardField` при смене
+  поля начинает с пустого списка: скрытые колонки принадлежат полю, на котором их скрыли.
+- **Тело `PUT` — настройки целиком**, ответ — `{ settings }` (`IViewSettingsResponse`); `view`
+  лежит своей колонкой, остальное — `config` (`viewConfigSchema`, читается parse, не cast).
+  Дефолт — `DEFAULT_TABLE_VIEW_SETTINGS` в `shared/constants/table-view.ts`.
+- **Очередь записей вынесена в `app/utils/write-queue.ts`** (`createWriteQueue`, второе вхождение
+  по DRY); `column-layout` переведён на неё. `FIELD_KEY_PATTERN` переехал в
+  `shared/constants/field.ts` по той же причине.
+- Сеттеры стора не пишут, если выбор не изменился. В `TRUNCATE` интеграционных/e2e сетапов модель не
+  добавлена: как и `TableColumnLayout`, её чистит `CASCADE` от `Table` / `WorkspaceMember`.
 
 ---
 
