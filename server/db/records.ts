@@ -1,4 +1,4 @@
-import type { Prisma } from '#server/generated/prisma/client'
+import { Prisma } from '#server/generated/prisma/client'
 import type { IField } from '#shared/types/field'
 import type { IRecord, IRecordWithAuthors, TRecordData } from '#shared/types/record'
 import type { ITableAccess, TRecordScope } from '#shared/types/workspace'
@@ -48,6 +48,9 @@ export const recordSelect = {
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.RecordSelect
+
+/** `recordSelect` for a raw statement, where a row comes back as a `TRecordRow`. */
+export const recordColumns = Prisma.sql`id, "number", "createdById", "updatedById", data, "createdAt", "updatedAt"`
 
 export const recordWithAuthorsSelect = {
   ...recordSelect,

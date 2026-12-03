@@ -31,6 +31,7 @@ export const UI_TEST_SECTIONS: IUiTestSection[] = [
       'BaseValueLink',
       'BaseAvatar',
       'BaseIdentity',
+      'BaseDot',
       'BaseCount',
       'BaseSkeleton',
       'BaseErrorBanner',
@@ -58,6 +59,7 @@ export const UI_TEST_SECTIONS: IUiTestSection[] = [
     components: [
       'BaseBreadcrumbs',
       'BasePagination',
+      'BaseTabStrip',
       'BaseNavItem',
       'BaseMenu',
       'BaseMenuItem',

@@ -9,6 +9,7 @@ import {
   FILTER_VALUES_MAX,
   SEARCH_MIN_LENGTH,
 } from '#shared/constants/filter'
+import { FIELD_CHOICE_MAX_LENGTH, FIELD_KEY_PATTERN } from '#shared/constants/field'
 import {
   MULTI_VALUE_MAX_ITEMS,
   RECORD_PAGE_SIZE,
@@ -146,3 +147,17 @@ export function buildRecordQuerySchema(fields: IField[]): z.ZodType<IRecordQuery
     }
   })
 }
+
+/**
+ * The board's own params, beside a records query's. Which field they name, and whether it may
+ * group records, is judged against the caller's fields where the query is parsed.
+ */
+export const recordBoardQuerySchema = z.object({
+  groupField: z.string().regex(FIELD_KEY_PATTERN, 'Unknown group field'),
+})
+
+/** An absent `groupValue` is the «No {field}» column: no choice is empty. */
+export const recordBoardColumnQuerySchema = recordBoardQuerySchema.extend({
+  groupValue: z.string().max(FIELD_CHOICE_MAX_LENGTH).optional(),
+  offset: z.coerce.number().int().min(0),
+})

@@ -1,5 +1,6 @@
 import { isMultiValue } from '#shared/field-types/cardinality'
 import { BOARD_BY_TYPE, CALENDAR_BY_TYPE } from '#shared/field-types/registry'
+import { choiceValues } from '#shared/field-types/select'
 import type { IField } from '#shared/types/field'
 
 export function canDateRecords(field: IField): boolean {
@@ -14,4 +15,9 @@ export function canGroupRecords(field: IField): boolean {
 /** The fields a board groups by: a choice per record, and a colour per choice. */
 export function canColourRecords(field: IField): boolean {
   return canGroupRecords(field)
+}
+
+/** A board's columns in order: «No {field}» (`null`) first, then the field's choices as listed. */
+export function toBoardColumnValues(field: IField): (string | null)[] {
+  return [null, ...choiceValues(field)]
 }

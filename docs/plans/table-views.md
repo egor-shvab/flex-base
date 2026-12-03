@@ -222,41 +222,74 @@
 
 ### Сервер
 
-- [ ] `server/db/record-board.ts` — SQL доски, один statement над тем же `WHERE` (`buildQueryWhere`):
+- [x] `server/db/record-board.ts` — SQL доски, один statement над тем же `WHERE` (`buildQueryWhere`):
   - группа: `expr` поля, если значение ∈ `choices`, иначе `NULL` (колонка «No {field}»
     собирает `NULL`, `''` и **осиротевшие** значения после переименования choice);
   - счётчики: `GROUP BY group` — точные;
   - карточки: `row_number() OVER (PARTITION BY group ORDER BY <текущая сортировка>) <= BOARD_COLUMN_PAGE`
     (константа, напр. 20); сортировка — через `buildRecordOrderBy` (с её `join`).
-- [ ] Если фильтр пользователя стоит на поле группировки — колонки вне фильтра не возвращаются.
-- [ ] `RecordService.listBoard(tableId, fields, query, groupField, actor)` → `IRecordBoard`:
+- [x] Если фильтр пользователя стоит на поле группировки — колонки вне фильтра не возвращаются.
+- [x] `RecordService.listBoard(tableId, fields, query, groupField, actor)` → `IRecordBoard`:
       `{ columns: { value: string | null, count, records }[], linkedRecords, referencedUsers, referencedFiles }`
       (резолверы те же, что в `listRecords`, батчем по всем карточкам).
-- [ ] `RecordService.listBoardColumn(…, value, offset)` — следующий срез одной колонки.
-- [ ] Роуты `GET …/records/board?groupField=&<filters>` и `GET …/records/board-column?groupField=&groupValue=&offset=`
+- [x] `RecordService.listBoardColumn(…, value, offset)` — следующий срез одной колонки.
+- [x] Роуты `GET …/records/board?groupField=&<filters>` и `GET …/records/board-column?groupField=&groupValue=&offset=`
       (параметры camelCase; `groupValue` отсутствует = «No {field}»). Непригодное или невидимое поле — 400.
-- [ ] Тесты: unit SQL-билдера (форма, параметры биндятся); integration — OWN видит только своё,
+- [x] Тесты: unit SQL-билдера (форма, параметры биндятся); integration — OWN видит только своё,
       скрытое поле → 400, осиротевшее значение в «No», фильтр по группе скрывает колонки,
       сортировка соблюдается, `offset` второй страницы.
 
 ### Клиент
 
-- [ ] `app/api/records.ts`: `board`, `boardColumn`.
-- [ ] `app/stores/record-board.ts`: колонки `shallowRef`, `status`; `fetchBoard`, `loadMoreColumn`
+- [x] `app/api/records.ts`: `board`, `boardColumn`.
+- [x] `app/stores/record-board.ts`: колонки `shallowRef`, `status`; `fetchBoard`, `loadMoreColumn`
       (дедуп по `id`), `clearState`; при смене таблицы чистит `relations` / `referencedUsers` /
       `referencedFiles`, как `records`; `createLatestRequest` для гонок фильтров.
-- [ ] `RecordsBoardView`: тулбар («Group by» селект подходящих полей, «N records · M columns»,
+- [x] `RecordsBoardView`: тулбар («Group by» селект подходящих полей, «N records · M columns»,
       «Hidden columns · N»); горизонтальный скролл колонок 272px; колонка = `<section aria-labelledby>` + `<ul>` карточек; «Load N more»; пустая колонка — заглушка; `⋯` колонки → «Hide column».
-- [ ] `RecordBoardCard`: заголовок — ссылка на `?detail=` (`useDetailLink`); поля из column layout
+- [x] `RecordBoardCard`: заголовок — ссылка на `?detail=` (`useDetailLink`); поля из column layout
       через `cellComponent` (`layout: 'row'`), номер записи моно-шрифтом; пустой заголовок — «Untitled».
-- [ ] Мобильный (`below-compact`): `BaseTabStrip` (новый kit-компонент: `role="tablist"`, стрелки,
+- [x] Мобильный (`below-compact`): `BaseTabStrip` (новый kit-компонент: `role="tablist"`, стрелки,
       счётчики, горизонтальный скролл, активная вкладка в зоне видимости) + одна колонка списком.
       Выбранная вкладка — локальное состояние, по умолчанию первая непустая.
-- [ ] Состояния: скелетон (через `useDelayedFlag`), пустая таблица/фильтр (тексты из
+- [x] Состояния: скелетон (через `useDelayedFlag`), пустая таблица/фильтр (тексты из
       `useRecordListQuery`), ошибка + Retry.
-- [ ] `/ui-test`: специмен `BaseTabStrip`.
-- [ ] Тесты: nuxt-spec стора (дедуп, гонки, очистка при смене таблицы), карточки, `BaseTabStrip`
+- [x] `/ui-test`: специмен `BaseTabStrip`.
+- [x] Тесты: nuxt-spec стора (дедуп, гонки, очистка при смене таблицы), карточки, `BaseTabStrip`
       (клавиатура).
+
+Решения, принятые по ходу шага 4:
+
+- **Счётчик — `count(*) OVER (PARTITION BY group)`, а не `GROUP BY`**: тот же один statement, что
+  и окно `row_number()`, без второго прохода; пустая колонка (0) достраивается в сервисе по
+  `choices`. Группа — `CASE WHEN expr IN (choices) THEN expr END`, так что `NULL`, `''` и осиротевшие
+  значения падают в «No {field}» (`server/db/record-board.ts`).
+- **Одна константа `BOARD_COLUMN_PAGE = 10`** — и первый срез, и каждое «Load N more» (решение шага 0
+  «по 10»), вместо «напр. 20» для первого среза: иначе «Load N more» после 20 карточек обещал бы
+  срез другого размера. `offset` — `records.length` колонки; дубли по `id` отбрасываются.
+- **Фильтр-список по полю группировки** оставляет только названные в нём колонки и убирает «No»
+  (`buildBoardColumnValues`).
+- **Заголовок карточки — первое показанное поле, которое `canLabelRecords`**, а поле группировки на
+  карточке не выводится вовсе (колонка его уже называет); дальше — до 3 показанных колонок layout.
+  Поле, которое не может называть запись (relation, file), заголовком не берётся: ссылка оказалась
+  бы внутри ссылки заголовка.
+- **Общие ответы**: `IRecordReferences` (linkedRecords / referencedUsers / referencedFiles) и
+  `resolveRecordReferences` в сервисе — четвёртое вхождение (список, детали, доска, срез);
+  `recordColumns` в `server/db/records.ts` — список колонок записи для raw SQL.
+- **Стор доски при смене таблицы чистит `relations` и `referencedUsers`**; `referencedFiles` не
+  чистится — у него нет `clearState`, он хранится по ключу источника. При смене поля группировки
+  колонки сбрасываются (не показываем чужие колонки во время загрузки), при смене фильтра —
+  остаются до ответа. Ошибка «Load more» — своя у колонки (`moreStatus`), доска не падает.
+- **Все колонки скрыты** — отдельное пустое состояние «Every column is hidden» + «Show all columns»;
+  для этого в сторе настроек `showAllBoardColumns()`.
+- **Фокус**: «Hide column» → на кнопку «Hidden columns»; «Show all columns» → на селект «Group by»
+  (кнопка исчезает); после «Load more» фокус, если потерян, — на первую новую карточку.
+- **Десктоп/мобильный — только CSS** (`below-compact`): обе разметки в DOM, SSR не гадает о ширине.
+  Ниже compact подпись «Group by» в `RecordsViewFrame` скрыта (имя селекта остаётся в `aria-label`).
+- **Новый kit `BaseDot`** (цветная точка колонки/вкладки) — специмен в `/ui-test/display`;
+  `BaseTabStrip` — в `/ui-test/navigation`.
+- Без шага 5 на доске нет ни drag, ни `+` колонки, ни `⋯` карточки; у колонки меню только с
+  «Hide column». Строки §11 для доски добавит шаг 5 (чтение уже покрыто `test/e2e/record-board.spec.ts`).
 
 ---
 

@@ -59,6 +59,39 @@
       </UiTestSpecimen>
     </UiTestSection>
 
+    <UiTestSection title="Tab strip" component="BaseTabStrip">
+      <template #description>
+        Tabs over one panel. The arrows, Home and End move the selection with focus; the strip
+        scrolls sideways and keeps the selected tab in view. A tab may carry a count and a hue's dot
+        — <code>null</code> draws the neutral one.
+      </template>
+      <UiTestSpecimen label="interactive · dots and counts, more tabs than fit" wide>
+        <div class="tab-strip-demo">
+          <BaseTabStrip
+            id="ui-test-tabs"
+            v-model="selectedTab"
+            label="Demo columns"
+            :tabs="TAB_SPECIMENS"
+          >
+            <p class="tab-strip-demo__panel">The {{ selectedTab }} panel</p>
+          </BaseTabStrip>
+        </div>
+        <template #readout>selected: {{ selectedTab }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="labels only">
+        <div class="tab-strip-demo">
+          <BaseTabStrip
+            id="ui-test-plain-tabs"
+            v-model="selectedPlainTab"
+            label="Demo sections"
+            :tabs="PLAIN_TAB_SPECIMENS"
+          >
+            <p class="tab-strip-demo__panel">The {{ selectedPlainTab }} panel</p>
+          </BaseTabStrip>
+        </div>
+      </UiTestSpecimen>
+    </UiTestSection>
+
     <UiTestSection title="Navigation item" component="BaseNavItem">
       <template #description>
         A row of a vertical navigation. The current page is marked by the link itself;
@@ -153,6 +186,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useSeoMeta } from '#imports'
+import type { ITabStripTab } from '~/types/select'
 
 useSeoMeta({ title: 'Navigation · Component showcase' })
 
@@ -168,6 +202,22 @@ function choose(choice: string, viewIndex?: number) {
 }
 
 const interactivePage = ref(1)
+
+const TAB_SPECIMENS: ITabStripTab[] = [
+  { key: 'none', label: 'No Stage', count: 0, color: null },
+  { key: 'lead', label: 'Lead', count: 12, color: 'blue' },
+  { key: 'qualified', label: 'Qualified', count: 7, color: 'teal' },
+  { key: 'proposal', label: 'Proposal sent', count: 128, color: 'purple' },
+  { key: 'won', label: 'Won', count: 31, color: 'green' },
+  { key: 'lost', label: 'Lost', count: 4, color: 'red' },
+]
+const selectedTab = ref('lead')
+
+const PLAIN_TAB_SPECIMENS: ITabStripTab[] = [
+  { key: 'details', label: 'Details' },
+  { key: 'history', label: 'History' },
+]
+const selectedPlainTab = ref('details')
 
 interface IPagerSpecimen {
   label: string
@@ -231,6 +281,26 @@ const PAGER_SPECIMENS: IPagerSpecimen[] = [
 </script>
 
 <style lang="scss" scoped>
+.tab-strip-demo {
+  display: flex;
+  flex-direction: column;
+  max-width: rem(420);
+  height: rem(160);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+
+  > * {
+    flex: 1;
+  }
+
+  &__panel {
+    margin: 0;
+    padding: rem(12);
+    font-size: var(--font-size-md);
+  }
+}
+
 .nav-demo {
   display: flex;
   flex-direction: column;

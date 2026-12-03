@@ -78,14 +78,24 @@ const chosenField = computed(() => props.fields.find((field) => field.key === pr
   flex: 1;
   min-height: 0;
 
+  // The select still names itself; below compact the row is the toolbar's, as in the reference
   &__label {
     font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
+
+    @include below-compact {
+      display: none;
+    }
   }
 
   &__select {
+    flex: none;
     width: rem(220);
     max-width: 100%;
+
+    @include below-compact {
+      width: rem(150);
+    }
   }
 
   &__prompt {
