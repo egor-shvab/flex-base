@@ -13,6 +13,11 @@ export function toBoardColumnKey(value: string | null): string {
   return value ?? ''
 }
 
+/** The column a key names: `toBoardColumnKey` reversed. */
+export function toBoardColumnValue(key: string): string | null {
+  return key === '' ? null : key
+}
+
 /** Each column named and coloured for `groupField`, and whether the member hid it. */
 export function toBoardColumnViews(
   columns: readonly IBoardColumnState[],

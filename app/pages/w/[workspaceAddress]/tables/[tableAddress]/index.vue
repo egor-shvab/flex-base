@@ -17,7 +17,7 @@
             prepend-icon="material-symbols:add-rounded"
             :disabled="!hasFields"
             icon-only-below-compact
-            @click="openCreateRecord"
+            @click="openCreateRecord()"
           >
             Add record
           </BaseButton>
@@ -121,6 +121,8 @@
         :query="queryState"
         :layout-columns="layoutColumns"
         :can-create="canCreateRecords"
+        :can-edit="canEditRow"
+        :can-delete="canDeleteRow"
         :is-narrowed="isNarrowed"
         :empty-title="emptyTitle"
         :empty-message="emptyMessage"
@@ -129,6 +131,8 @@
           canManageTables ? pagePath.tableSettings(workspaceAddress, tableAddress) : null
         "
         @create="openCreateRecord"
+        @edit="openEditRecord"
+        @delete="deleteTarget = $event"
         @clear-narrowing="clearNarrowing"
       />
 
@@ -177,6 +181,7 @@
       :fields="fieldsStore.fields"
       :read-only-field-ids="fieldsStore.readOnlyFieldIds"
       :record="editingRecord"
+      :initial-data="createInitialData"
       :submit-handler="submitRecord"
       @saved="closeRecordModal"
       @close="closeRecordModal"
@@ -408,10 +413,18 @@ const isFilterPanelOpen = ref(false)
 const {
   isOpen: isRecordModalOpen,
   editing: editingRecord,
-  openCreate: openCreateRecord,
+  openCreate,
   openEdit: openEditRecord,
   close: closeRecordModal,
 } = useEntityFormModal<IRecord>()
+
+/** What a new record starts with: a board column's `+` fills in that column's value. */
+const createInitialData = ref<TRecordData>()
+
+function openCreateRecord(initialData?: TRecordData) {
+  createInitialData.value = initialData
+  openCreate()
+}
 
 /**
  * After a create, an edit or a delete. The table's list is refreshed by the write itself, which

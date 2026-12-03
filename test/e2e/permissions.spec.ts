@@ -1,22 +1,7 @@
-import type { Browser, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { prisma } from '#server/db/prisma'
-import { expect, signInNewUser, test, type ISeededTable } from '~~/test/e2e/setup/fixtures'
+import { expect, signInAsMember, test, type ISeededTable } from '~~/test/e2e/setup/fixtures'
 import { setTableAccess } from '~~/test/integration/seed'
-
-/** A second account, joined to the e2e user's workspace under one of its roles. */
-async function signInAsMember(browser: Browser, workspaceId: string, roleName: string) {
-  const { page, email } = await signInNewUser(browser)
-
-  await prisma.workspaceMember.create({
-    data: {
-      workspace: { connect: { id: workspaceId } },
-      user: { connect: { email } },
-      role: { connect: { workspaceId_name: { workspaceId, name: roleName } } },
-    },
-  })
-
-  return page
-}
 
 const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Your tables' })
 

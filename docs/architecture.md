@@ -496,7 +496,8 @@ Only what the name and the code do not say.
   whole-role save, every version guarded in one `updateMany`.
 - **`services/records.ts`** — an update **merges** the caller's writable fields over the stored
   `data` (`buildRecordMergeUpdate`), so every other key keeps its value
-  (`decisions.md` → _A record update merges over the stored data_).
+  (`decisions.md` → _A record update merges over the stored data_). The `PATCH` body is partial
+  (`buildRecordPatchSchema`): a field left out is kept, one sent is checked as on create.
 - **`services/invitations.ts`** — sending to an address already invited **renews** that row (role,
   inviter, a new expiry); whether the address has an account is never read, so the answer cannot
   tell. Accepting **deletes the invitation before creating the membership** in one transaction: a
@@ -634,6 +635,10 @@ _(unit)_ logic a component spec pins. Four clauses are approximated rather than 
   back the table's own columns; rows sorted by a hidden column say so and offer it back; a width
   picked in the panel keeps the panel open.
 - **Row actions:** Delete in the `⋯` menu; keyboard focus into it; Escape closes the menu alone.
+- **Board:** a card dragged by mouse to another column is saved and survives a reload; Move to…
+  from the keyboard, focus following the card; on a phone, Move to… is a bottom sheet and focus
+  lands on the tab's heading; a Viewer is offered neither Move to nor a column's `+`. The
+  optimistic move, its rollback and the drag's threshold, touch and Escape are _(unit)_.
 - **Members:** an invited person sees the switcher's count, accepts, and lands in the workspace; a
   role change takes effect on their next page; removal sends them to the workspace's 404; a revoked
   invitation answers "This invitation is no longer valid"; the owner hands a workspace over and

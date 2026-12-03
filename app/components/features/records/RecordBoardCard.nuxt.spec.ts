@@ -13,7 +13,17 @@ const ACME = record({ id: 'rec_1', number: 42, data: { company: 'Acme', contract
 
 function card(titleField: IField | undefined, fields: IField[] = [VALUE], data = ACME) {
   return mountTracked(RecordBoardCard, {
-    props: { record: data, tableNumber: 3, titleField, fields },
+    props: {
+      record: data,
+      tableNumber: 3,
+      titleField,
+      fields,
+      canEdit: false,
+      canDelete: false,
+      moveTargets: [],
+      isDraggable: false,
+      isDragSource: false,
+    },
   })
 }
 

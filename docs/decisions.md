@@ -407,7 +407,8 @@ reported problem (`limitations.md`).
 ### A record update merges over the stored data
 
 `updateRecord` is one raw `UPDATE … SET data = data || patch`, the patch holding only the fields the
-caller may write, so a hidden or read-only value survives their save. It sets `"updatedAt"` itself
+caller may write — and of those only the ones the body sends — so a hidden or read-only value, or
+one the body leaves out, survives their save. It sets `"updatedAt"` itself
 — only the Prisma client fills `@updatedAt` — and returns the column's own value, rounded to
 milliseconds, which is the version the next `If-Match` must send. Rejected: replacing `data` whole,
 which would erase what the caller cannot see; and reading the row to merge in JavaScript, two

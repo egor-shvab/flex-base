@@ -6,6 +6,7 @@ import {
   buildBoardCardLayout,
   findDefaultBoardColumn,
   toBoardColumnKey,
+  toBoardColumnValue,
   toBoardColumnViews,
 } from '~/utils/record-board'
 import {
@@ -26,6 +27,13 @@ function column(value: string | null, count: number): IBoardColumnState {
 function shown(...fields: ReturnType<typeof textField>[]): ILayoutColumn[] {
   return fields.map((field) => ({ field, hidden: false, width: null }))
 }
+
+describe('toBoardColumnValue', () => {
+  it('reverses the key, «No {field}» included', () => {
+    expect(toBoardColumnValue(toBoardColumnKey(null))).toBeNull()
+    expect(toBoardColumnValue(toBoardColumnKey('Won'))).toBe('Won')
+  })
+})
 
 describe('toBoardColumnKey', () => {
   it('keys «No {field}» as the empty string, which no choice can be', () => {

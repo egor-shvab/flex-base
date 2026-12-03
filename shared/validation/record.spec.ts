@@ -12,6 +12,7 @@ import {
   blankValueFor,
   buildFilterValueSchema,
   buildRecordQuerySchema,
+  buildRecordPatchSchema,
   buildRecordSchema,
   recordBoardColumnQuerySchema,
   recordBoardQuerySchema,
@@ -167,6 +168,31 @@ describe('buildRecordSchema — required', () => {
   it('accepts a filled-in value', () => {
     const schema = buildRecordSchema([textField('company', { required: true })])
     expect(schema.parse({ company: 'acme' })).toEqual({ company: 'acme' })
+  })
+})
+
+describe('buildRecordPatchSchema', () => {
+  const FIELDS = [
+    textField('company', { required: true }),
+    selectField(['Lead', 'Won'], { key: 'stage', required: true }),
+    asMultiple(selectField(['A', 'B'], { key: 'tags' })),
+  ]
+
+  it('leaves out every field not sent, so the merge keeps its stored value', () => {
+    expect(buildRecordPatchSchema(FIELDS).parse({ stage: 'Won' })).toEqual({ stage: 'Won' })
+    expect(buildRecordPatchSchema(FIELDS).parse({})).toEqual({})
+  })
+
+  it('checks a value sent as on create, a required one sent blank included', () => {
+    expect(issuePaths(buildRecordPatchSchema(FIELDS), { stage: 'Lost' })).toEqual(['stage'])
+    expect(issuePaths(buildRecordPatchSchema(FIELDS), { company: '' })).toEqual(['company'])
+    expect(buildRecordPatchSchema(FIELDS).parse({ tags: '' })).toEqual({ tags: [] })
+  })
+
+  it('strips keys the table does not declare', () => {
+    expect(buildRecordPatchSchema(FIELDS).parse({ crafted: 'x', stage: 'Lead' })).toEqual({
+      stage: 'Lead',
+    })
   })
 })
 

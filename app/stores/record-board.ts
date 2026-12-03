@@ -5,8 +5,14 @@ import { useReferencedFilesStore } from '~/stores/referenced-files'
 import { useReferencedUsersStore } from '~/stores/referenced-users'
 import { useRelationsStore } from '~/stores/relations'
 import type { TLoadStatus } from '~/types/load-status'
+import { getApiErrorMessage } from '~/utils/api-error'
 import { createLatestRequest } from '~/utils/latest-request'
-import type { IRecordBoardColumn, IRecordQueryState, IRecordReferences } from '#shared/types/record'
+import type {
+  IRecord,
+  IRecordBoardColumn,
+  IRecordQueryState,
+  IRecordReferences,
+} from '#shared/types/record'
 
 export interface IBoardColumnState extends IRecordBoardColumn {
   /** This column's «Load more»: `idle` until asked, `failed` until asked again. */
@@ -18,6 +24,12 @@ export interface IBoardSource {
   workspaceAddress: string
   tableAddress: string
   groupFieldKey: string
+}
+
+/** A move the server refused, after the card went back where it was. */
+export interface IBoardMoveFailure {
+  recordNumber: number
+  message: string
 }
 
 /**
@@ -36,6 +48,10 @@ export const useRecordBoardStore = defineStore('record-board', () => {
   const loadedWorkspaceAddress = ref('')
   const loadedTableAddress = ref('')
   const loadedGroupFieldKey = ref('')
+  const moveFailure = ref<IBoardMoveFailure | null>(null)
+
+  /** A card answers one move at a time: a second would carry the version the first replaced. */
+  const movingRecordIds = new Set<string>()
 
   /** Filters, search and the field can each start a fetch before the last one answered. */
   const boardRequest = createLatestRequest()
@@ -134,12 +150,86 @@ export const useRecordBoardStore = defineStore('record-board', () => {
     }
   }
 
+  function findColumnOf(recordId: string): IBoardColumnState | undefined {
+    return columns.value.find((column) => column.records.some((record) => record.id === recordId))
+  }
+
+  /** Takes the card out of whichever column holds it, and puts `card` at `index` of `toValue`'s. */
+  function placeCard(card: IRecord, toValue: string | null, index: number) {
+    const fromColumn = findColumnOf(card.id)
+    columns.value = columns.value.map((column) => {
+      let { records, count } = column
+      if (column === fromColumn) {
+        records = records.filter((record) => record.id !== card.id)
+        count -= 1
+      }
+      if (column.value === toValue) {
+        records = [...records.slice(0, index), card, ...records.slice(index)]
+        count += 1
+      }
+      return records === column.records ? column : { ...column, records, count }
+    })
+  }
+
+  function replaceCard(card: IRecord) {
+    const column = findColumnOf(card.id)
+    if (!column) return
+    setColumn(column.value, (current) => ({
+      ...current,
+      records: current.records.map((record) => (record.id === card.id ? card : record)),
+    }))
+  }
+
+  /**
+   * Writes the record's grouping value at once: the card heads the column it moves to and the
+   * counts follow, until the server's answer replaces it. Refused, the card goes back and the
+   * board is read again. Resolves whether the move was saved.
+   */
+  async function moveRecord(
+    source: IBoardSource,
+    query: IRecordQueryState,
+    recordId: string,
+    toValue: string | null,
+  ): Promise<boolean> {
+    const fromColumn = findColumnOf(recordId)
+    if (!fromColumn || fromColumn.value === toValue || movingRecordIds.has(recordId)) return false
+
+    const fromIndex = fromColumn.records.findIndex((record) => record.id === recordId)
+    const stored = fromColumn.records[fromIndex]!
+    const patch = { [source.groupFieldKey]: toValue }
+    const version = boardVersion
+
+    movingRecordIds.add(recordId)
+    moveFailure.value = null
+    placeCard({ ...stored, data: { ...stored.data, ...patch } }, toValue, 0)
+
+    try {
+      const response = await api.update(
+        source.workspaceAddress,
+        source.tableAddress,
+        recordId,
+        patch,
+        stored.updatedAt,
+      )
+      if (version === boardVersion) replaceCard(response.record)
+      return true
+    } catch (error) {
+      if (version === boardVersion) placeCard(stored, fromColumn.value, fromIndex)
+      moveFailure.value = { recordNumber: stored.number, message: getApiErrorMessage(error) }
+      void fetchBoard(source, query)
+      return false
+    } finally {
+      movingRecordIds.delete(recordId)
+    }
+  }
+
   function clearState() {
     boardRequest.cancel()
     boardVersion += 1
     columns.value = []
     status.value = 'idle'
     loadedGroupFieldKey.value = ''
+    moveFailure.value = null
   }
 
   return {
@@ -148,8 +238,10 @@ export const useRecordBoardStore = defineStore('record-board', () => {
     loadedWorkspaceAddress,
     loadedTableAddress,
     loadedGroupFieldKey,
+    moveFailure,
     fetchBoard,
     loadMoreColumn,
+    moveRecord,
     clearState,
   }
 })
