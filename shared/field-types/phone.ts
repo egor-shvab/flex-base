@@ -20,6 +20,8 @@ export const PHONE_FIELD_TYPE: IFieldTypeModule<'PHONE'> = {
   label: 'Phone',
   canBeMultiValue: false,
   canLabelRecords: true,
+  calendar: null,
+  board: false,
   reference: null,
   upload: null,
   computed: null,

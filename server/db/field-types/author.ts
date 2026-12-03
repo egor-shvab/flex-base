@@ -16,6 +16,7 @@ export const AUTHOR_FIELD_SQL: IFieldSqlModule = {
     expr: authorColumn,
     searchPredicate: notSearchable,
     sortJoin: (field, alias) => userNameJoin(authorColumn(field), alias),
+    dayExpr: null,
     filter: matchesExactly,
     filterIndex: 'btree',
     sortIndex: null,

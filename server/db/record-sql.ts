@@ -14,10 +14,32 @@ import type { TRecordData } from '#shared/types/record'
 import { parseAddressNumber } from '#shared/utils/address'
 import { buildQueryColumns } from '#shared/utils/filter'
 
-const RECORD_COLUMN_SQL: Record<string, { expr: Prisma.Sql; sortExpr: Prisma.Sql }> = {
-  [RECORD_NUMBER_KEY]: { expr: Prisma.sql`"number"::text`, sortExpr: Prisma.sql`"number"` },
-  [CREATED_AT_KEY]: { expr: Prisma.sql`"createdAt"::date`, sortExpr: Prisma.sql`"createdAt"` },
-  [UPDATED_AT_KEY]: { expr: Prisma.sql`"updatedAt"::date`, sortExpr: Prisma.sql`"updatedAt"` },
+interface IRecordColumnSql {
+  expr: Prisma.Sql
+  sortExpr: Prisma.Sql
+  dayExpr: Prisma.Sql | null
+}
+
+/**
+ * The timestamps are `timestamp` columns holding UTC: a bare `::date` is the UTC day, where
+ * `AT TIME ZONE 'UTC'` would turn them `timestamptz` and take the session's zone.
+ */
+const RECORD_COLUMN_SQL: Record<string, IRecordColumnSql> = {
+  [RECORD_NUMBER_KEY]: {
+    expr: Prisma.sql`"number"::text`,
+    sortExpr: Prisma.sql`"number"`,
+    dayExpr: null,
+  },
+  [CREATED_AT_KEY]: {
+    expr: Prisma.sql`"createdAt"::date`,
+    sortExpr: Prisma.sql`"createdAt"`,
+    dayExpr: Prisma.sql`"createdAt"::date::text`,
+  },
+  [UPDATED_AT_KEY]: {
+    expr: Prisma.sql`"updatedAt"::date`,
+    sortExpr: Prisma.sql`"updatedAt"`,
+    dayExpr: Prisma.sql`"updatedAt"::date::text`,
+  },
 }
 
 function toValueExpr(field: IField): Prisma.Sql {
@@ -31,6 +53,14 @@ function toSortExpr(field: IField): Prisma.Sql {
   const rules = sqlFor(field)
 
   return rules.sortExpr ? rules.sortExpr(field) : rules.expr(field)
+}
+
+/** The day a record falls on by this column, as `YYYY-MM-DD` text; `null` where it names none. */
+export function toDayExpr(field: IField): Prisma.Sql | null {
+  const column = RECORD_COLUMN_SQL[field.key]
+  if (column) return column.dayExpr
+
+  return sqlFor(field).dayExpr?.(field) ?? null
 }
 
 function toSearchPredicate(field: IField, pattern: string): Prisma.Sql | null {

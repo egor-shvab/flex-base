@@ -11,6 +11,8 @@ export const IMAGE_FIELD_TYPE: IFieldTypeModule<'IMAGE'> = {
   canBeMultiValue: true,
   // Its value is a file id
   canLabelRecords: false,
+  calendar: null,
+  board: false,
   reference: 'file',
   upload: { maxBytes: IMAGE_MAX_BYTES, isImageOnly: true },
   computed: null,

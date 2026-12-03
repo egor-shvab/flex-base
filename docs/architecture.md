@@ -340,8 +340,8 @@ exact predicates, not a replacement for them_).
 - `sortExpr` — how it **orders**, where that differs; TEXT orders by its first 255 characters
   (`jsonTextPrefix`), what its sort B-tree can hold. A type stored as typed text (EMAIL, PHONE, URL,
   JSON, BARCODE)
-  takes TEXT's rules whole (`TEXT_SQL`), never a copy, as DATETIME and TIME take DATE's
-  (`DATE_SQL`);
+  takes TEXT's rules whole (`TEXT_SQL`), never a copy, as DATE, DATETIME and TIME share
+  `MOMENT_SQL` (DATE and DATETIME spread it to add their `dayExpr`);
 - `sortJoin` — ordering by a value in **another row** (RELATION only); it beats `sortExpr`, and
   `buildRecordOrderBy` hands the join back (`IRecordOrder`) because only the caller owns `FROM`;
 - `filter` — `matchesPartially` (`ILIKE`, escaped wildcards), `matchesExactly`, `withinRange`

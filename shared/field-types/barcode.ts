@@ -60,6 +60,8 @@ export const BARCODE_FIELD_TYPE: IFieldTypeModule<
   label: 'Barcode',
   canBeMultiValue: false,
   canLabelRecords: true,
+  calendar: null,
+  board: false,
   reference: null,
   upload: null,
   computed: null,

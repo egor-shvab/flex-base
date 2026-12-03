@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest'
+import { FIELD_TYPES } from '#shared/field-types/registry'
+import { canColourRecords, canDateRecords, canGroupRecords } from '#shared/field-types/table-view'
+import {
+  ALL_TYPE_FIELDS,
+  asMultiple,
+  authorField,
+  createdAtColumn,
+  dateField,
+  dateTimeField,
+  selectField,
+  timeField,
+  updatedAtColumn,
+} from '~~/test/fixtures'
+
+describe('canDateRecords', () => {
+  it('takes a date of day precision, the default', () => {
+    expect(canDateRecords(dateField())).toBe(true)
+    expect(canDateRecords(dateField('signed_on', { options: { datePrecision: 'day' } }))).toBe(true)
+  })
+
+  it('refuses a date that names a month or a year, not a day', () => {
+    expect(canDateRecords(dateField('signed_on', { options: { datePrecision: 'month' } }))).toBe(
+      false,
+    )
+    expect(canDateRecords(dateField('signed_on', { options: { datePrecision: 'year' } }))).toBe(
+      false,
+    )
+  })
+
+  it('takes a date and time, and the timestamps of the record', () => {
+    expect(canDateRecords(dateTimeField())).toBe(true)
+    expect(canDateRecords(createdAtColumn)).toBe(true)
+    expect(canDateRecords(updatedAtColumn)).toBe(true)
+  })
+
+  it('refuses a time of day, a computed author and a select', () => {
+    expect(canDateRecords(timeField())).toBe(false)
+    expect(canDateRecords(authorField())).toBe(false)
+    expect(canDateRecords(selectField())).toBe(false)
+  })
+
+  it('takes exactly a date or a date and time among all types', () => {
+    const dated = FIELD_TYPES.filter((type) => canDateRecords(ALL_TYPE_FIELDS[type]))
+    expect(dated).toEqual(['DATE', 'DATETIME'])
+  })
+})
+
+describe('canGroupRecords', () => {
+  it('takes a single-value select only', () => {
+    const grouped = FIELD_TYPES.filter((type) => canGroupRecords(ALL_TYPE_FIELDS[type]))
+    expect(grouped).toEqual(['SELECT'])
+  })
+
+  it('refuses a multi-value select, which would put a record in several columns', () => {
+    expect(canGroupRecords(asMultiple(selectField()))).toBe(false)
+  })
+
+  it('refuses an author', () => {
+    expect(canGroupRecords(authorField())).toBe(false)
+  })
+})
+
+describe('canColourRecords', () => {
+  it('takes the fields a board groups by, and nothing else', () => {
+    for (const type of FIELD_TYPES) {
+      for (const field of [ALL_TYPE_FIELDS[type], asMultiple(ALL_TYPE_FIELDS[type])]) {
+        expect({ type, canColour: canColourRecords(field) }).toEqual({
+          type,
+          canColour: canGroupRecords(field),
+        })
+      }
+    }
+  })
+
+  it('refuses a multi-value select', () => {
+    expect(canColourRecords(asMultiple(selectField()))).toBe(false)
+  })
+})

@@ -33,6 +33,8 @@ export const RATING_FIELD_TYPE: IFieldTypeModule<
   label: 'Rating',
   canBeMultiValue: false,
   canLabelRecords: true,
+  calendar: null,
+  board: false,
   reference: null,
   upload: null,
   computed: null,
