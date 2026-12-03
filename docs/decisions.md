@@ -743,11 +743,14 @@ tables clears rows before the outgoing page unmounts) — that state is `Records
 Conditioned on the row count, not on `'loading'`: an in-place refetch keeps its rows and says
 "Filtering…". Opposite call from `useDeleteConfirm`: the rule is whether anyone is listening.
 
-### The records page is not split further, and its length is not the reason to
+### The records page splits by view, and its length is not the reason to
 
-Every seam traded markup for plumbing: the header needs most of the page's bindings, the four
-dialogs need more props than markup, and the body's four states are one decision. A split must buy
-separation — as `TableFieldList` did (self-contained markup, one prop) — not move lines.
+The page keeps what every view shares — header, toolbar, filters, the dialogs, and the loading of
+whichever view is on screen (`loadActiveView`, `refreshActiveView`); each view's body is its own
+component (`RecordsTableView`, `RecordsCalendarView`, `RecordsBoardView`), because each has its own
+data flow and states. Within the page, other seams still trade markup for plumbing: the header needs
+most of its bindings, the dialogs more props than markup. A split must buy separation — as
+`TableFieldList` and the views did — not move lines.
 
 ### Both metadata renderers resolve their controls through one composable
 

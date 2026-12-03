@@ -35,7 +35,13 @@
         :tabindex="index === tabStop ? 0 : -1"
         @click="choose(index)"
       >
-        {{ option.label }}
+        <Icon
+          v-if="option.icon"
+          :name="option.icon"
+          class="base-segmented__icon"
+          aria-hidden="true"
+        />
+        <span>{{ option.label }}</span>
       </button>
     </div>
   </BaseField>
@@ -45,7 +51,7 @@
 import { computed, useId } from 'vue'
 import type { ComponentPublicInstance } from 'vue'
 import type { INavLink } from '~/types/nav-link'
-import type { ISelectOption } from '~/types/select'
+import type { ISegmentedOption } from '~/types/select'
 
 /**
  * A radiogroup over `options` bound by `v-model`, or, given `links`, a navigation whose current
@@ -54,7 +60,7 @@ import type { ISelectOption } from '~/types/select'
 const props = withDefaults(
   defineProps<{
     id?: string
-    options?: ISelectOption[]
+    options?: ISegmentedOption[]
     links?: INavLink[]
     label?: string
     ariaLabel?: string
@@ -166,6 +172,11 @@ function onKeydown(event: KeyboardEvent) {
       font-weight: 600;
       color: var(--color-accent);
     }
+  }
+
+  &__icon {
+    flex: none;
+    font-size: rem(18);
   }
 }
 </style>

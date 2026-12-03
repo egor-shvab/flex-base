@@ -48,6 +48,20 @@ export async function open(wrapper: TWrapper) {
   await nextTick()
 }
 
+/** For a select inside another component, whose wrapper is not the select's own. */
+export async function openWithin(root: Element) {
+  root.querySelector<HTMLElement>('.base-select__control')?.click()
+  await nextTick()
+  await nextTick()
+}
+
+export async function chooseLabel(label: string) {
+  options()
+    .find((option) => option.textContent?.trim() === label)
+    ?.click()
+  await nextTick()
+}
+
 export const trigger = (wrapper: TWrapper) => wrapper.get('.base-select__trigger')
 export const chevron = (wrapper: TWrapper) => wrapper.get('.base-select__chevron')
 export const input = (wrapper: TWrapper) => wrapper.get('.base-select__input')

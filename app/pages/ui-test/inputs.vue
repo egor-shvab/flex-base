@@ -352,6 +352,15 @@
         />
         <template #readout>{{ segments.five }}</template>
       </UiTestSpecimen>
+      <UiTestSpecimen label="icons · aria-label">
+        <BaseSegmented
+          id="segmented-icons"
+          v-model="segments.icons"
+          aria-label="View"
+          :options="ICON_OPTIONS"
+        />
+        <template #readout>{{ segments.icons }}</template>
+      </UiTestSpecimen>
       <UiTestSpecimen label="model matches no option">
         <BaseSegmented
           id="segmented-none"
@@ -429,7 +438,7 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { useSeoMeta } from '#imports'
-import type { ISelectOption } from '~/types/select'
+import type { ISegmentedOption, ISelectOption } from '~/types/select'
 import { BADGE_COLORS, BADGE_COLOR_LABELS } from '#shared/constants/color'
 import type { TBadgeColor } from '#shared/types/color'
 import type { IDateRange, INumberRange } from '#shared/types/range'
@@ -525,13 +534,26 @@ const FIVE_OPTIONS: ISelectOption[] = [
   { value: '5', label: 'P5' },
 ]
 
+const ICON_OPTIONS: ISegmentedOption[] = [
+  { value: 'table', label: 'Table', icon: 'material-symbols:table-outline-rounded' },
+  { value: 'calendar', label: 'Calendar', icon: 'material-symbols:calendar-month-outline-rounded' },
+  { value: 'board', label: 'Kanban', icon: 'material-symbols:view-kanban-outline-rounded' },
+]
+
 const UNSET_OPTIONS: ISelectOption[] = [
   { value: 'true', label: 'Yes' },
   { value: 'false', label: 'No' },
   { value: '', label: 'Not set' },
 ]
 
-const segments = reactive({ two: 'all', three: 'desc', five: '3', none: 'missing', error: '' })
+const segments = reactive({
+  two: 'all',
+  three: 'desc',
+  five: '3',
+  icons: 'table',
+  none: 'missing',
+  error: '',
+})
 
 const retryCount = ref(0)
 

@@ -114,6 +114,21 @@ describe('BaseSegmented', () => {
     expect(lastModel(wrapper)).toBe('')
   })
 
+  it('leads a segment with its icon, hidden, so the label alone names it', async () => {
+    const wrapper = await segmented({
+      options: [
+        { value: 'table', label: 'Table', icon: 'material-symbols:table-outline-rounded' },
+        { value: 'board', label: 'Kanban' },
+      ],
+      modelValue: 'table',
+    })
+    const [withIcon, withoutIcon] = radios(wrapper)
+
+    expect(withIcon!.find('.base-segmented__icon').attributes('aria-hidden')).toBe('true')
+    expect(withIcon!.text()).toBe('Table')
+    expect(withoutIcon!.find('.base-segmented__icon').exists()).toBe(false)
+  })
+
   it('is a named navigation of links when given links instead of options', async () => {
     const wrapper = await mountTracked(BaseSegmented, {
       props: {

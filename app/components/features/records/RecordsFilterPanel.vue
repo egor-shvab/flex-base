@@ -41,10 +41,10 @@
         >
           Clear all
         </BaseButton>
-        <span class="g-note filter-panel__count">
+        <span v-if="total !== null" class="g-note filter-panel__count">
           {{ isFilteringShown ? 'Filtering…' : formatMatchingRecords(total, totalCapped) }}
         </span>
-        <BaseButton @click="emit('close')">Done</BaseButton>
+        <BaseButton class="filter-panel__done" @click="emit('close')">Done</BaseButton>
       </div>
     </template>
   </BaseModal>
@@ -75,7 +75,8 @@ const props = defineProps<{
   fields: IField[]
   filters: TRecordFilterValues
   sort: IRecordSort
-  total: number
+  /** `null` where the view on screen counts its records itself. */
+  total: number | null
   totalCapped: boolean
   pending?: boolean
 }>()
@@ -157,6 +158,10 @@ function applyFieldValue(changed: IField, value: TFilterValue) {
   &__count {
     flex: 1;
     min-width: 0;
+  }
+
+  &__done {
+    margin-left: auto;
   }
 }
 </style>
