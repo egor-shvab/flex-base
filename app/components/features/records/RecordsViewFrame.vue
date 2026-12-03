@@ -1,18 +1,24 @@
 <template>
-  <BaseCard class="records-view-frame">
+  <BaseCard
+    class="records-view-frame"
+    :class="{ 'records-view-frame--led': chosenField && $slots.leading }"
+  >
     <template v-if="chosenField" #header>
-      <span class="records-view-frame__label" aria-hidden="true">
-        {{ fieldLabel }}
-      </span>
-      <BaseSelect
-        :id="id"
-        class="records-view-frame__select"
-        :aria-label="fieldLabel"
-        :options="fieldOptions"
-        :model-value="chosenField.key"
-        @update:model-value="emit('update:fieldKey', $event)"
-      />
-      <slot name="toolbar" :field="chosenField" />
+      <div class="records-view-frame__toolbar">
+        <slot name="leading" :field="chosenField" />
+        <span class="records-view-frame__label" aria-hidden="true">
+          {{ fieldLabel }}
+        </span>
+        <BaseSelect
+          :id="id"
+          class="records-view-frame__select"
+          :aria-label="fieldLabel"
+          :options="fieldOptions"
+          :model-value="chosenField.key"
+          @update:model-value="emit('update:fieldKey', $event)"
+        />
+        <slot name="toolbar" :field="chosenField" />
+      </div>
     </template>
 
     <slot v-if="chosenField" :field="chosenField" />
@@ -61,6 +67,8 @@ const emit = defineEmits<{
 
 defineSlots<{
   default?: (props: { field: IField }) => unknown
+  /** Before the field select, which then moves to the toolbar's end. */
+  leading?: (props: { field: IField }) => unknown
   toolbar?: (props: { field: IField }) => unknown
 }>()
 
@@ -81,6 +89,7 @@ const chosenField = computed(() => props.fields.find((field) => field.key === pr
   // The select still names itself; below compact the row is the toolbar's, as in the reference
   &__label {
     font-size: var(--font-size-sm);
+    white-space: nowrap;
     color: var(--color-text-secondary);
 
     @include below-compact {
@@ -100,6 +109,33 @@ const chosenField = computed(() => props.fields.find((field) => field.key === pr
 
   &__prompt {
     margin-block: auto;
+  }
+
+  &__toolbar {
+    @include cluster(10);
+
+    flex: 1;
+    min-width: 0;
+  }
+
+  // Above compact the summary truncates first; below it the leading controls take a row
+  &--led &__toolbar {
+    @include below-compact {
+      flex-wrap: wrap;
+    }
+  }
+
+  // The view's own controls lead; below compact the selects take a row of their own, halves each
+  &--led &__label {
+    margin-left: auto;
+  }
+
+  &--led &__select {
+    @include below-compact {
+      flex: 1 1 0;
+      width: auto;
+      min-width: 0;
+    }
   }
 }
 </style>

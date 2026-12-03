@@ -1,9 +1,8 @@
 import type { IBoardColumnState } from '~/stores/record-board'
 import type { IBoardColumnView } from '~/types/board-column'
-import type { ILayoutColumn } from '~/utils/column-layout'
+import { findTitleField, toShownFields, type ILayoutColumn } from '~/utils/column-layout'
 import { badgeColorFor } from '#shared/field-types/select'
 import type { IField } from '#shared/types/field'
-import { canLabelRecords } from '#shared/utils/record-label'
 
 /** Fields a card shows below its title, at most. */
 export const BOARD_CARD_FIELD_LIMIT = 3
@@ -41,19 +40,15 @@ export interface IBoardCardLayout {
 
 /**
  * What a card shows, from the member's column layout, leaving out the grouping field the column
- * already says: the first shown field that can name a record is its title — one that cannot (a
- * relation, a file) would put a link inside the title's link — and the next shown columns follow.
+ * already says: its title (`findTitleField`), then the next shown columns.
  */
 export function buildBoardCardLayout(
   layoutColumns: readonly ILayoutColumn[],
   fields: readonly IField[],
   groupField: IField,
 ): IBoardCardLayout {
-  const fieldKeys = new Set(fields.map((field) => field.key))
-  const shown = layoutColumns
-    .filter((column) => !column.hidden && column.field.key !== groupField.key)
-    .map((column) => column.field)
-  const titleField = shown.find((field) => fieldKeys.has(field.key) && canLabelRecords(field))
+  const shown = toShownFields(layoutColumns, groupField.key)
+  const titleField = findTitleField(shown, fields)
 
   return {
     titleField,

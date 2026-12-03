@@ -19,11 +19,11 @@ import { TIME_FIELD_TYPE } from '#shared/field-types/time'
 import { URL_FIELD_TYPE } from '#shared/field-types/url'
 import type { z } from 'zod'
 import type {
+  ICalendarRules,
   IFieldOptionRules,
   IFieldTypeModule,
   IFileUploadRules,
   IValueSchemaRules,
-  TCalendarRule,
   TComputedValue,
   TFieldReference,
 } from '#shared/field-types/types'
@@ -101,7 +101,7 @@ export const VALUE_SCHEMA_BY_TYPE: Record<TFieldType, IValueSchemaRules> = pickS
 
 export const CAN_LABEL_RECORDS_BY_TYPE: Record<TFieldType, boolean> = pickSlot('canLabelRecords')
 
-export const CALENDAR_BY_TYPE: Record<TFieldType, TCalendarRule | null> = pickSlot('calendar')
+export const CALENDAR_BY_TYPE: Record<TFieldType, ICalendarRules | null> = pickSlot('calendar')
 
 export const BOARD_BY_TYPE: Record<TFieldType, boolean> = pickSlot('board')
 

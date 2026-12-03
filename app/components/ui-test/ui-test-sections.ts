@@ -60,6 +60,7 @@ export const UI_TEST_SECTIONS: IUiTestSection[] = [
       'BaseBreadcrumbs',
       'BasePagination',
       'BaseTabStrip',
+      'BaseMonthGrid',
       'BaseNavItem',
       'BaseMenu',
       'BaseMenuItem',

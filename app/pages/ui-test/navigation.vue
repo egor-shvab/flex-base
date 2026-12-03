@@ -92,6 +92,52 @@
       </UiTestSpecimen>
     </UiTestSection>
 
+    <UiTestSection title="Month grid" component="BaseMonthGrid">
+      <template #description>
+        A month from Monday, one tab stop: the arrows, Home/End and PageUp/PageDown move between
+        days, and a key past the weeks shown asks for another month. Enter or Space activates a day;
+        compact, a tap does too. Only the active day’s own controls are tabbable.
+      </template>
+      <UiTestSpecimen label="desktop · content in each day, today marked" wide>
+        <div class="month-grid-demo">
+          <BaseMonthGrid
+            :label="formatMonthTitle(gridMonth)"
+            :weeks="monthGrid.weeks"
+            :today-date="GRID_TODAY"
+            @activate="gridActivated = $event"
+            @navigate="gridMonth = $event"
+          >
+            <template #day="{ day, isActive }">
+              <button
+                v-if="day.dayOfMonth % 4 === 1"
+                type="button"
+                class="month-grid-demo__chip"
+                :tabindex="isActive ? 0 : -1"
+                @click="gridActivated = `chip on ${day.date}`"
+              >
+                Renewal call
+              </button>
+            </template>
+          </BaseMonthGrid>
+        </div>
+        <template #readout>activated: {{ gridActivated }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="compact · a choice of one day">
+        <div class="month-grid-demo month-grid-demo--compact">
+          <BaseMonthGrid
+            compact
+            :label="formatMonthTitle(gridMonth)"
+            :weeks="monthGrid.weeks"
+            :today-date="GRID_TODAY"
+            :selected-date="gridSelected"
+            @activate="gridSelected = $event"
+            @navigate="gridMonth = $event"
+          />
+        </div>
+        <template #readout>selected: {{ gridSelected ?? 'none' }}</template>
+      </UiTestSpecimen>
+    </UiTestSection>
+
     <UiTestSection title="Navigation item" component="BaseNavItem">
       <template #description>
         A row of a vertical navigation. The current page is marked by the link itself;
@@ -184,9 +230,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useSeoMeta } from '#imports'
 import type { ITabStripTab } from '~/types/select'
+import { buildMonthGrid, formatMonthTitle } from '~/utils/calendar'
 
 useSeoMeta({ title: 'Navigation · Component showcase' })
 
@@ -200,6 +247,13 @@ function choose(choice: string, viewIndex?: number) {
   lastChoice.value = choice
   if (viewIndex !== undefined) checkedIndex.value = viewIndex
 }
+
+/** Fixed, never the clock: the page renders on the server too. */
+const GRID_TODAY = '2026-09-06'
+const gridMonth = ref(GRID_TODAY)
+const monthGrid = computed(() => buildMonthGrid(gridMonth.value))
+const gridSelected = ref<string | null>(null)
+const gridActivated = ref('none')
 
 const interactivePage = ref(1)
 
@@ -281,6 +335,32 @@ const PAGER_SPECIMENS: IPagerSpecimen[] = [
 </script>
 
 <style lang="scss" scoped>
+.month-grid-demo {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+
+  &--compact {
+    max-width: rem(360);
+    padding: rem(8);
+  }
+
+  &__chip {
+    width: 100%;
+    height: rem(24);
+    padding: 0 rem(8);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    font: inherit;
+    font-size: var(--font-size-xs);
+    text-align: left;
+    cursor: pointer;
+
+    @include focus-ring;
+  }
+}
+
 .tab-strip-demo {
   display: flex;
   flex-direction: column;

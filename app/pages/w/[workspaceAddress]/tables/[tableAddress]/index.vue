@@ -111,7 +111,17 @@
         <template v-else>This table has no fields yet.</template>
       </BaseEmptyState>
 
-      <RecordsCalendarView v-else-if="activeView === 'CALENDAR'" />
+      <RecordsCalendarView
+        v-else-if="activeView === 'CALENDAR'"
+        :workspace-address="workspaceAddress"
+        :table-address="tableAddress"
+        :table-number="tableNumber"
+        :query="queryState"
+        :anchor-date="calendarAnchorDate"
+        :today-date="todayDate"
+        :layout-columns="layoutColumns"
+        @navigate="setCalendarDate"
+      />
 
       <RecordsBoardView
         v-else-if="activeView === 'BOARD'"
@@ -215,7 +225,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { navigateTo, useAsyncData, useRoute, useSeoMeta } from '#imports'
 import { useAccessResync } from '~/composables/useAccessResync'
 import { useActiveWorkspace } from '~/composables/useActiveWorkspace'
@@ -231,10 +241,13 @@ import { useAuthStore } from '~/stores/auth'
 import { useFieldsStore } from '~/stores/fields'
 import { useColumnLayoutStore } from '~/stores/column-layout'
 import { useRecordBoardStore } from '~/stores/record-board'
+import { useRecordCalendarStore } from '~/stores/record-calendar'
 import { useRecordsStore } from '~/stores/records'
 import { useRelationsStore } from '~/stores/relations'
 import { useViewSettingsStore } from '~/stores/view-settings'
 import { canGroupRecords } from '#shared/field-types/table-view'
+import { toCalendarColumns } from '#shared/utils/table-view'
+import { buildMonthGrid, toLocalDay } from '~/utils/calendar'
 import { parseTableAddress } from '#shared/utils/address'
 import { pagePath } from '~/utils/page-path'
 import type { IBreadcrumb } from '~/types/breadcrumb'
@@ -248,6 +261,7 @@ const authStore = useAuthStore()
 const fieldsStore = useFieldsStore()
 const recordsStore = useRecordsStore()
 const boardStore = useRecordBoardStore()
+const calendarStore = useRecordCalendarStore()
 const relationsStore = useRelationsStore()
 const viewSettingsStore = useViewSettingsStore()
 const workspaceAddress = route.params.workspaceAddress as string
@@ -258,6 +272,7 @@ const canManageTables = computed(() => hasPermission('TABLES_MANAGE'))
 
 const {
   queryState,
+  calendarDate,
   filters,
   activeFilterCount,
   isNarrowed,
@@ -271,6 +286,7 @@ const {
   applyFilters,
   applySearch,
   clearNarrowing,
+  setCalendarDate,
 } = useRecordListQuery({ fields: () => fieldsStore.fields })
 
 const { throwPageError } = useAccessResync()
@@ -310,6 +326,40 @@ async function loadBoard() {
   await boardStore.fetchBoard({ workspaceAddress, tableAddress, groupFieldKey }, queryState.value)
 }
 
+/** The field the calendar dates records by, while it still may: none draws the prompt to choose one. */
+const calendarFieldKey = computed(() => {
+  const key = viewSettingsStore.settings.calendar.fieldKey
+  return toCalendarColumns(fieldsStore.fields).find((field) => field.key === key)?.key
+})
+
+/**
+ * What day it is, where the member is. Set only once mounted: the server cannot know, and a value
+ * it guessed would mismatch hydration across a day's or a month's boundary.
+ */
+const todayDate = ref<string | null>(null)
+onMounted(() => {
+  todayDate.value = toLocalDay(new Date())
+})
+
+/** A day of the month the calendar shows; without `calendarDate`, unknown until mounted. */
+const calendarAnchorDate = computed(() => calendarDate.value ?? todayDate.value)
+
+/** The days the calendar reads: a step to another day of the same month asks nothing again. */
+const calendarWindow = computed(() =>
+  calendarAnchorDate.value === null ? null : buildMonthGrid(calendarAnchorDate.value).window,
+)
+
+async function loadCalendar() {
+  const dateFieldKey = calendarFieldKey.value
+  const window = calendarWindow.value
+  if (dateFieldKey === undefined || window === null) return
+  await calendarStore.fetchCalendar(
+    { workspaceAddress, tableAddress, dateFieldKey },
+    queryState.value,
+    window,
+  )
+}
+
 // Only where to ask: a picker loads its options when a form or the filter panel first shows it
 relationsStore.setOptionSource(workspaceAddress, tableAddress)
 
@@ -333,6 +383,8 @@ async function loadActiveView() {
     await loadAggregates()
   } else if (activeView.value === 'BOARD') {
     await loadBoard()
+  } else {
+    await loadCalendar()
   }
 }
 
@@ -354,12 +406,18 @@ watch(queryKey, () =>
       await recordsStore.fetchRecords(workspaceAddress, tableAddress, queryState.value)
     } else if (activeView.value === 'BOARD') {
       await loadBoard()
+    } else {
+      await loadCalendar()
     }
   }),
 )
 
 watch(boardGroupFieldKey, () => {
   if (activeView.value === 'BOARD') void loadBoard()
+})
+
+watch([calendarFieldKey, () => calendarWindow.value?.from], () => {
+  if (activeView.value === 'CALENDAR') void loadCalendar()
 })
 
 /** The list's query while the table is on screen; `null` tells a write there is no list to refresh. */
@@ -433,6 +491,7 @@ function openCreateRecord(initialData?: TRecordData) {
 function refreshActiveView() {
   if (activeView.value === 'TABLE') void loadAggregates()
   else if (activeView.value === 'BOARD') void loadBoard()
+  else void loadCalendar()
 }
 
 async function submitRecord(data: TRecordData) {

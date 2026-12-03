@@ -2,10 +2,18 @@ import { isMultiValue } from '#shared/field-types/cardinality'
 import { BOARD_BY_TYPE, CALENDAR_BY_TYPE } from '#shared/field-types/registry'
 import { choiceValues } from '#shared/field-types/select'
 import type { IField } from '#shared/types/field'
+import type { IDateRange } from '#shared/types/range'
 
 export function canDateRecords(field: IField): boolean {
   const calendar = CALENDAR_BY_TYPE[field.type]
-  return calendar !== null && !isMultiValue(field) && calendar(field)
+  return calendar !== null && !isMultiValue(field) && calendar.canDate(field)
+}
+
+/** The range filter on `field` that matches every record on `day`; only for a field that `canDateRecords`. */
+export function toCalendarDayRange(field: IField, day: string): IDateRange {
+  const calendar = CALENDAR_BY_TYPE[field.type]
+  if (!calendar) throw new Error(`${field.type} fields name no day`)
+  return calendar.toDayRange(day)
 }
 
 export function canGroupRecords(field: IField): boolean {

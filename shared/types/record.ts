@@ -62,6 +62,30 @@ export interface IRecordBoardSlice extends IRecordReferences {
   records: IRecord[]
 }
 
+/** A day of a calendar holding at least one record. */
+export interface IRecordCalendarDay {
+  /** `YYYY-MM-DD`, a UTC day. */
+  date: string
+  /** Every record the view puts on this day, not only the ones sent. */
+  count: number
+  /** The first `CALENDAR_DAY_PREVIEW`, earliest first. */
+  records: IRecord[]
+}
+
+/** A calendar window's days, and how many of the view's records it leaves out. */
+export interface IRecordCalendar extends IRecordReferences {
+  /** Only the days holding records, in date order. */
+  days: IRecordCalendarDay[]
+  /** Exact: the records on the days of the month the window shows. */
+  monthCount: number
+  /** Dated, but not in that month; capped like a page's total. */
+  outsideCount: number
+  outsideCapped: boolean
+  /** Without a day at all; capped like a page's total. */
+  undatedCount: number
+  undatedCapped: boolean
+}
+
 /** One field's footer cell, computed over every record the view matches — never one page. */
 export type TAggregateResult =
   | { aggregate: 'SUM'; value: number | null }

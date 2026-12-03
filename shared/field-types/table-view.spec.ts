@@ -5,6 +5,7 @@ import {
   canDateRecords,
   canGroupRecords,
   toBoardColumnValues,
+  toCalendarDayRange,
 } from '#shared/field-types/table-view'
 import {
   ALL_TYPE_FIELDS,
@@ -91,5 +92,26 @@ describe('toBoardColumnValues', () => {
       'Won',
       'Lost',
     ])
+  })
+})
+
+describe('toCalendarDayRange', () => {
+  it('is the day itself for a date, and midnight to its last minute for a date and time', () => {
+    expect(toCalendarDayRange(dateField(), '2026-09-06')).toEqual({
+      from: '2026-09-06',
+      to: '2026-09-06',
+    })
+    expect(toCalendarDayRange(dateTimeField(), '2026-09-06')).toEqual({
+      from: '2026-09-06T00:00',
+      to: '2026-09-06T23:59',
+    })
+    expect(toCalendarDayRange(createdAtColumn, '2026-09-06')).toEqual({
+      from: '2026-09-06',
+      to: '2026-09-06',
+    })
+  })
+
+  it('refuses a type that names no day', () => {
+    expect(() => toCalendarDayRange(selectField(), '2026-09-06')).toThrow()
   })
 })

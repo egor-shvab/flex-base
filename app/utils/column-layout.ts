@@ -5,6 +5,7 @@ import {
 } from '#shared/constants/column-layout'
 import type { TColumnLayout } from '#shared/types/column-layout'
 import type { IField } from '#shared/types/field'
+import { canLabelRecords } from '#shared/utils/record-label'
 
 export interface ILayoutColumn {
   field: IField
@@ -115,4 +116,27 @@ export function isColumnLayoutDefault(layoutColumns: ILayoutColumn[], columns: I
         !column.hidden && column.width === null && column.field.key === defaultKeys[index],
     )
   )
+}
+
+/** The fields a view shows, in the member's order, less the one the view is drawn by. */
+export function toShownFields(
+  layoutColumns: readonly ILayoutColumn[],
+  excludedKey: string,
+): IField[] {
+  return layoutColumns
+    .filter((column) => !column.hidden && column.field.key !== excludedKey)
+    .map((column) => column.field)
+}
+
+/**
+ * What names a record in a card or a chip: the first shown field that can — one that cannot (a
+ * relation, a file) would put a link inside the title's link. A record column is no field of
+ * `fields` and names nothing.
+ */
+export function findTitleField(
+  shownFields: readonly IField[],
+  fields: readonly IField[],
+): IField | undefined {
+  const fieldKeys = new Set(fields.map((field) => field.key))
+  return shownFields.find((field) => fieldKeys.has(field.key) && canLabelRecords(field))
 }

@@ -358,3 +358,34 @@ describe('queryKey', () => {
     expect(queryKey.value).toBe(before)
   })
 })
+
+describe('the calendar’s day', () => {
+  it('reads a real day and nothing else, outside the list’s key', () => {
+    expect(setup({ calendarDate: '2026-09-06' }).calendarDate.value).toBe('2026-09-06')
+    expect(setup({ calendarDate: '2026-02-31' }).calendarDate.value).toBeNull()
+    expect(setup({ calendarDate: '2026-09-06', company: 'acme' }).queryKey.value).toBe(
+      'company=acme',
+    )
+  })
+
+  it('moves the month in place, keeping the view’s query', () => {
+    setup({ company: 'acme' }).setCalendarDate('2026-10-01')
+
+    expect(navigation()).toEqual({
+      query: { company: 'acme', calendarDate: '2026-10-01' },
+      replace: true,
+    })
+  })
+
+  it('goes back to today by dropping the param', () => {
+    setup({ calendarDate: '2026-10-01' }).setCalendarDate(null)
+
+    expect(navigation().query).toEqual({})
+  })
+
+  it('stays on its month while the view is narrowed', () => {
+    setup({ calendarDate: '2026-10-01' }).applyFilters({ company: 'acme' })
+
+    expect(navigation().query).toEqual({ company: 'acme', calendarDate: '2026-10-01' })
+  })
+})

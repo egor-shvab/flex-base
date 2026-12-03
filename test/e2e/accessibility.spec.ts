@@ -72,6 +72,17 @@ async function seedMembersOf(workspaceId: string) {
   })
 }
 
+/** The calendar dated by Kickoff at, chosen as a member would, at the month of its one record. */
+async function openCalendar(page: Page, url: string) {
+  await page.goto(url)
+  await page.getByRole('radio', { name: 'Calendar' }).click()
+  await page.getByRole('button', { name: /^Dated by/ }).click()
+  await page.getByRole('option', { name: 'Kickoff at' }).click()
+  await expect(page.getByRole('button', { name: /^Dated by Kickoff at/ })).toBeVisible()
+  await page.goto(`${url}?calendarDate=2026-03-10`)
+  await expect(page.getByRole('link', { name: 'Acme' }).filter({ visible: true })).toHaveCount(1)
+}
+
 /** The board grouped by Stage, chosen as a member would. */
 async function openBoard(page: Page, url: string) {
   await page.goto(url)
@@ -178,6 +189,13 @@ test.describe('the app screens', () => {
         .click()
       await page.getByRole('menuitem', { name: 'Move to…' }).click()
       await expect(page.getByRole('dialog', { name: 'Move #1 to' })).toBeVisible()
+    },
+    'the calendar': async (page) => {
+      await openCalendar(page, url)
+    },
+    'the calendar on a phone': async (page) => {
+      await page.setViewportSize({ width: 375, height: 812 })
+      await openCalendar(page, url)
     },
     'the workspace switcher': async (page) => {
       await page.goto(workspaceUrl)
