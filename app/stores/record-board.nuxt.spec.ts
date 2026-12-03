@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { registerEndpoint } from '@nuxt/test-utils/runtime'
-import { createError, getQuery } from 'h3'
+import { createError, getQuery, readBody } from 'h3'
 import { createPinia, setActivePinia } from 'pinia'
 import { DEFAULT_SORT_DIRECTION, DEFAULT_SORT_KEY } from '#shared/constants/filter'
 import type { IRecordBoard, IRecordBoardSlice, IRecordQueryState } from '#shared/types/record'
@@ -42,6 +42,46 @@ let shouldHoldSlice = false
 
 function hold(assign: (held: { release: () => void }) => void) {
   return new Promise<void>((resolve) => assign({ release: resolve }))
+}
+
+interface IPatchSeen {
+  recordId: string
+  body: unknown
+  ifMatch: string | undefined
+}
+
+let patches: IPatchSeen[] = []
+let patchFailure: { statusCode: number; statusMessage: string } | null = null
+let heldPatch: { release: () => void } | undefined
+let shouldHoldPatch = false
+
+for (const recordId of ['rec_1', 'rec_2']) {
+  registerEndpoint(`/api/workspaces/${WS}/tables/tbl_1/records/${recordId}`, {
+    method: 'PATCH',
+    handler: async (event) => {
+      const body = await readBody<Record<string, unknown>>(event)
+      patches.push({
+        recordId,
+        body,
+        ifMatch:
+          new Headers(event.node.req.headers as Record<string, string>).get('if-match') ??
+          undefined,
+      })
+      if (shouldHoldPatch) {
+        shouldHoldPatch = false
+        await hold((held) => (heldPatch = held))
+      }
+      if (patchFailure) throw createError(patchFailure)
+      return {
+        record: record({
+          id: recordId,
+          number: recordId === 'rec_1' ? 1 : 2,
+          data: body as Record<string, string>,
+          updatedAt: '2026-03-01T00:00:00.000Z',
+        }),
+      }
+    },
+  })
 }
 
 for (const tableId of ['tbl_1', 'tbl_2']) {
@@ -88,6 +128,10 @@ describe('useRecordBoardStore', () => {
     shouldHoldSlice = false
     heldBoard = undefined
     heldSlice = undefined
+    patches = []
+    patchFailure = null
+    shouldHoldPatch = false
+    heldPatch = undefined
   })
 
   it('asks for the field and the view, never its page, and holds every column', async () => {
@@ -218,5 +262,84 @@ describe('useRecordBoardStore', () => {
     await expect.poll(() => heldBoard).toBeDefined()
     heldBoard?.release()
     await refetching
+  })
+
+  describe('moving a card', () => {
+    const cards = (store: ReturnType<typeof useRecordBoardStore>) =>
+      store.columns.map((column) => [
+        column.value,
+        column.count,
+        column.records.map((card) => card.id),
+      ])
+
+    it('moves it at once, heading its new column, and sends only the grouping value', async () => {
+      const store = useRecordBoardStore()
+      await store.fetchBoard(source(), QUERY)
+      shouldHoldPatch = true
+
+      const moving = store.moveRecord(source(), QUERY, 'rec_1', null)
+
+      expect(cards(store)).toEqual([
+        [null, 1, ['rec_1']],
+        ['Won', 11, ['rec_2']],
+      ])
+      expect(store.columns[0]!.records[0]!.data.stage).toBeNull()
+      await expect.poll(() => heldPatch).toBeDefined()
+      heldPatch?.release()
+
+      expect(await moving).toBe(true)
+      expect(patches).toEqual([
+        { recordId: 'rec_1', body: { stage: null }, ifMatch: `"${ACME.updatedAt}"` },
+      ])
+      expect(store.columns[0]!.records[0]!.updatedAt).toBe('2026-03-01T00:00:00.000Z')
+      expect(boardQueries).toHaveLength(1)
+    })
+
+    it('puts a refused card back where it was, says why, and reads the board again', async () => {
+      const store = useRecordBoardStore()
+      await store.fetchBoard(source(), QUERY)
+      patchFailure = { statusCode: 412, statusMessage: 'Someone else changed this record.' }
+
+      expect(await store.moveRecord(source(), QUERY, 'rec_2', null)).toBe(false)
+
+      expect(cards(store)).toEqual([
+        [null, 0, []],
+        ['Won', 12, ['rec_1', 'rec_2']],
+      ])
+      expect(store.moveFailure).toEqual({
+        recordNumber: 2,
+        message: 'Someone else changed this record.',
+      })
+      await expect.poll(() => boardQueries).toHaveLength(2)
+    })
+
+    it('starts the next move without the last one’s failure', async () => {
+      const store = useRecordBoardStore()
+      await store.fetchBoard(source(), QUERY)
+      patchFailure = { statusCode: 403, statusMessage: 'No' }
+      await store.moveRecord(source(), QUERY, 'rec_1', null)
+      patchFailure = null
+
+      await store.moveRecord(source(), QUERY, 'rec_2', null)
+
+      expect(store.moveFailure).toBeNull()
+    })
+
+    it('ignores a card already in the column, unknown, or still moving', async () => {
+      const store = useRecordBoardStore()
+      await store.fetchBoard(source(), QUERY)
+
+      expect(await store.moveRecord(source(), QUERY, 'rec_1', 'Won')).toBe(false)
+      expect(await store.moveRecord(source(), QUERY, 'rec_404', null)).toBe(false)
+
+      shouldHoldPatch = true
+      const first = store.moveRecord(source(), QUERY, 'rec_1', null)
+      expect(await store.moveRecord(source(), QUERY, 'rec_1', 'Won')).toBe(false)
+      await expect.poll(() => heldPatch).toBeDefined()
+      heldPatch?.release()
+      await first
+
+      expect(patches).toHaveLength(1)
+    })
   })
 })

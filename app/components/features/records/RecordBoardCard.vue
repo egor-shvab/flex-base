@@ -1,13 +1,36 @@
 <template>
-  <article class="record-board-card" :aria-labelledby="titleId">
-    <NuxtLink
-      :id="titleId"
-      class="record-board-card__title"
-      :class="{ 'record-board-card__title--untitled': label === null }"
-      :to="detailTo({ tableAddress: String(tableNumber), recordAddress: String(record.number) })"
-    >
-      {{ label ?? 'Untitled' }}
-    </NuxtLink>
+  <article
+    class="record-board-card"
+    :class="{
+      'record-board-card--draggable': isDraggable,
+      'record-board-card--drag-source': isDragSource,
+    }"
+    :aria-labelledby="titleId"
+    :[CARD_ID_ATTRIBUTE]="record.id"
+  >
+    <div class="record-board-card__head">
+      <NuxtLink
+        :id="titleId"
+        class="record-board-card__title"
+        :class="{ 'record-board-card__title--untitled': label === null }"
+        :to="openTo"
+        draggable="false"
+      >
+        {{ label ?? 'Untitled' }}
+      </NuxtLink>
+      <RecordBoardCardMenu
+        class="record-board-card__menu"
+        :record-number="record.number"
+        :record-label="label ?? 'Untitled'"
+        :open-to="openTo"
+        :can-edit="canEdit"
+        :can-delete="canDelete"
+        :move-targets="moveTargets"
+        @edit="emit('edit')"
+        @delete="emit('delete')"
+        @move="emit('move', $event)"
+      />
+    </div>
 
     <dl v-if="fields.length > 0" class="record-board-card__fields">
       <div v-for="field in fields" :key="field.key" class="record-board-card__field">
@@ -24,14 +47,16 @@
 
 <script setup lang="ts">
 import { computed, useId } from 'vue'
+import { CARD_ID_ATTRIBUTE } from '~/components/features/records/RecordsBoardView/useCardDrag'
 import { useDetailLink } from '~/composables/useDetailLink'
+import type { IBoardColumnView } from '~/types/board-column'
 import type { IField } from '#shared/types/field'
 import type { IRecord } from '#shared/types/record'
 import { buildRecordLabel } from '#shared/utils/record-label'
 
 /**
- * A record on the board: its title links to the record's dialog, and a few more of its fields
- * follow, each as the table draws it.
+ * A record on the board: its title links to the record's dialog, its `⋯` holds what the member may
+ * do to it, and a few more of its fields follow, each as the table draws it.
  */
 const props = defineProps<{
   record: IRecord
@@ -39,10 +64,27 @@ const props = defineProps<{
   /** What names the card; without one, or blank, it reads «Untitled». */
   titleField: IField | undefined
   fields: IField[]
+  canEdit: boolean
+  canDelete: boolean
+  /** The columns its menu offers to move it to; none leaves Move to… out. */
+  moveTargets: IBoardColumnView[]
+  isDraggable: boolean
+  /** The card a drag is carrying: it stays, faded, where it was. */
+  isDragSource: boolean
+}>()
+
+const emit = defineEmits<{
+  edit: []
+  delete: []
+  move: [value: string | null]
 }>()
 
 const titleId = useId()
 const detailTo = useDetailLink()
+
+const openTo = computed(() =>
+  detailTo({ tableAddress: String(props.tableNumber), recordAddress: String(props.record.number) }),
+)
 
 const label = computed(() => buildRecordLabel(props.record, props.titleField?.key))
 </script>
@@ -55,6 +97,28 @@ const label = computed(() => buildRecordLabel(props.record, props.titleField?.ke
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
+
+  &--draggable {
+    cursor: grab;
+  }
+
+  &--drag-source {
+    border-style: dashed;
+    border-color: var(--color-border-strong);
+    opacity: 0.45;
+  }
+
+  &__head {
+    display: flex;
+    align-items: flex-start;
+    gap: rem(6);
+  }
+
+  &__menu {
+    flex: none;
+    // The 36px button keeps its target while the row stays the title's height
+    margin: rem(-6) rem(-8) rem(-6) auto;
+  }
 
   &__title {
     align-self: flex-start;

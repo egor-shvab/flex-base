@@ -163,6 +163,22 @@ test.describe('the app screens', () => {
       await page.getByRole('button', { name: /^Hidden columns/ }).click()
       await expect(page.getByRole('dialog', { name: 'Columns on this board' })).toBeVisible()
     },
+    'the board’s Move to list': async (page) => {
+      await openBoard(page, url)
+      await page.getByRole('button', { name: 'Actions for #1', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Move to…' }).click()
+      await expect(page.getByRole('menu', { name: 'Move #1 to' })).toBeVisible()
+    },
+    'the board’s Move to sheet on a phone': async (page) => {
+      await page.setViewportSize({ width: 375, height: 812 })
+      await openBoard(page, url)
+      await page
+        .getByRole('tabpanel')
+        .getByRole('button', { name: 'Actions for #1', exact: true })
+        .click()
+      await page.getByRole('menuitem', { name: 'Move to…' }).click()
+      await expect(page.getByRole('dialog', { name: 'Move #1 to' })).toBeVisible()
+    },
     'the workspace switcher': async (page) => {
       await page.goto(workspaceUrl)
       await page.getByRole('button', { name: /Owner$/ }).click()

@@ -68,14 +68,25 @@ function buildValueSchema(field: IField): z.ZodType<TRecordValue> {
 }
 
 /** A computed field is left out: its value is the record's own, and any sent for it is dropped. */
-export function buildRecordSchema(fields: IField[]): z.ZodType<TRecordData> {
-  return z.object(
-    Object.fromEntries(
-      fields
-        .filter((field) => !isComputedField(field))
-        .map((field) => [field.key, buildValueSchema(field)]),
-    ),
+function buildRecordShape(fields: IField[]): Record<string, z.ZodType<TRecordValue>> {
+  return Object.fromEntries(
+    fields
+      .filter((field) => !isComputedField(field))
+      .map((field) => [field.key, buildValueSchema(field)]),
   )
+}
+
+/** A new record: a field left out is blank, and a required one is refused. */
+export function buildRecordSchema(fields: IField[]): z.ZodType<TRecordData> {
+  return z.object(buildRecordShape(fields))
+}
+
+/**
+ * An update: a field left out keeps its stored value (the write merges), and one sent is checked
+ * as on create — a required field sent blank is still refused.
+ */
+export function buildRecordPatchSchema(fields: IField[]): z.ZodType<TRecordData> {
+  return z.object(buildRecordShape(fields)).partial() as z.ZodType<TRecordData>
 }
 
 export function buildFilterValueSchema(field: IField): z.ZodType<TRecordSingleValue> {

@@ -2,10 +2,12 @@
   <div class="record-board-column">
     <div class="record-board-column__head">
       <BaseDot :color="view.color" />
+      <!-- Focusable from script: a card moved off a phone's tab leaves focus here -->
       <h3
         :id="headingId"
         class="record-board-column__name"
         :class="{ 'record-board-column__name--muted': column.value === null }"
+        tabindex="-1"
       >
         {{ name }}
       </h3>
@@ -13,6 +15,14 @@
         {{ column.count
         }}<span class="g-visually-hidden">{{ column.count === 1 ? ' record' : ' records' }}</span>
       </span>
+      <BaseButton
+        v-if="canAdd"
+        class="record-board-column__add"
+        variant="icon"
+        prepend-icon="material-symbols:add-rounded"
+        :label="`Add a record to ${name}`"
+        @click="emit('add')"
+      />
       <BaseMenu class="record-board-column__menu" :label="`${name} column options`">
         <template #trigger="{ triggerAttrs, setTriggerRef, toggle }">
           <BaseButton
@@ -38,10 +48,23 @@
           :table-number="tableNumber"
           :title-field="titleField"
           :fields="cardFields"
+          :can-edit="canEdit(record)"
+          :can-delete="canDelete(record)"
+          :move-targets="canMove(record) ? moveTargets : []"
+          :is-draggable="canMove(record)"
+          :is-drag-source="record.id === dragCardId"
+          @edit="emit('edit', record)"
+          @delete="emit('delete', record)"
+          @move="emit('move', record, $event)"
         />
       </li>
     </ul>
-    <p v-else class="record-board-column__empty">No records in this column</p>
+    <p v-else-if="!isDropTarget" class="record-board-column__empty">No records in this column</p>
+
+    <div v-if="isDropTarget" class="record-board-column__drop" aria-hidden="true">
+      <Icon name="material-symbols:south-rounded" class="record-board-column__drop-icon" />
+      Move to {{ name }}
+    </div>
 
     <BaseFieldMessage v-if="column.moreStatus === 'failed'" error="Couldn’t load more records.">
       <template #action>
@@ -65,8 +88,12 @@ import type { IBoardColumnState } from '~/stores/record-board'
 import type { IBoardColumnView } from '~/types/board-column'
 import { BOARD_COLUMN_PAGE } from '#shared/constants/table-view'
 import type { IField } from '#shared/types/field'
+import type { IRecord } from '#shared/types/record'
 
-/** One column of the board: its heading and count, its cards, and the rest a page at a time. */
+/**
+ * One column of the board: its heading and count, its cards, and the rest a page at a time. What
+ * a member may do to each card is asked per record, since an `OWN` scope decides it row by row.
+ */
 const props = defineProps<{
   column: IBoardColumnState
   /** How the column is named and coloured. */
@@ -75,11 +102,26 @@ const props = defineProps<{
   tableNumber: number
   titleField: IField | undefined
   cardFields: IField[]
+  /** Whether its `+` adds a record already in this column. */
+  canAdd: boolean
+  canEdit: (record: IRecord) => boolean
+  canDelete: (record: IRecord) => boolean
+  canMove: (record: IRecord) => boolean
+  /** Where a card here may move to, for each card the member may move. */
+  moveTargets: IBoardColumnView[]
+  /** The card being dragged, wherever it is from; `null` while none is. */
+  dragCardId: string | null
+  /** A dragged card is over this column, and may be dropped in it. */
+  isDropTarget: boolean
 }>()
 
 const emit = defineEmits<{
   loadMore: []
   hide: []
+  add: []
+  edit: [record: IRecord]
+  delete: [record: IRecord]
+  move: [record: IRecord, value: string | null]
 }>()
 
 const cardsRef = ref<HTMLElement>()
@@ -129,10 +171,12 @@ watch(
   &__name {
     min-width: 0;
     margin: 0;
+    border-radius: var(--radius-xs);
     font-size: var(--font-size-sm);
     font-weight: 600;
 
     @include truncate;
+    @include focus-ring;
 
     &--muted {
       color: var(--color-text-secondary);
@@ -146,9 +190,34 @@ watch(
     color: var(--color-text-secondary);
   }
 
-  &__menu {
+  &__add {
     margin-left: auto;
+  }
+
+  &__menu {
     margin-right: rem(-6);
+  }
+
+  &__count + &__menu {
+    margin-left: auto;
+  }
+
+  &__drop {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: rem(6);
+    min-height: rem(52);
+    border: 1px dashed var(--color-accent);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+    color: var(--color-accent);
+  }
+
+  &__drop-icon {
+    font-size: rem(17);
   }
 
   &__cards {

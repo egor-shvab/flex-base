@@ -28,7 +28,7 @@
         @keydown.home.prevent="focusMenuItem(0)"
         @keydown.end.prevent="focusMenuItem(-1)"
       >
-        <slot />
+        <slot :focus-item="focusMenuItem" />
       </div>
     </Teleport>
   </div>

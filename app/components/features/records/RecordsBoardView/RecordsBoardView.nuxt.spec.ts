@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 import { registerEndpoint } from '@nuxt/test-utils/runtime'
 import { createError, getQuery, readBody } from 'h3'
 import { setActivePinia } from 'pinia'
 import type { Pinia } from 'pinia'
 import { useNuxtApp } from '#imports'
-import RecordsBoardView from '~/components/features/records/RecordsBoardView.vue'
+import RecordsBoardView from '~/components/features/records/RecordsBoardView/RecordsBoardView.vue'
 import { chooseLabel, labels, openWithin } from '~/components/ui/BaseSelect/select-harness'
 import { useFieldsStore } from '~/stores/fields'
 import { useRecordBoardStore } from '~/stores/record-board'
@@ -13,7 +14,12 @@ import type { ILayoutColumn } from '~/utils/column-layout'
 import { DEFAULT_SORT_DIRECTION, DEFAULT_SORT_KEY } from '#shared/constants/filter'
 import { DEFAULT_TABLE_VIEW_SETTINGS } from '#shared/constants/table-view'
 import type { IField } from '#shared/types/field'
-import type { IRecordBoard, IRecordBoardSlice, IRecordQueryState } from '#shared/types/record'
+import type {
+  IRecord,
+  IRecordBoard,
+  IRecordBoardSlice,
+  IRecordQueryState,
+} from '#shared/types/record'
 import type { ITableViewSettings } from '#shared/types/view-settings'
 import { asMultiple, record, selectField, textField } from '~~/test/fixtures'
 import { mountTracked, unmountAll } from '~~/test/mount'
@@ -73,6 +79,21 @@ registerEndpoint(`/api/workspaces/${WS}/tables/1/records/board-column`, {
   },
 })
 
+let patchBodies: unknown[] = []
+let patchFailure: { statusCode: number; statusMessage: string } | null = null
+
+for (const id of ['rec_1', 'rec_9']) {
+  registerEndpoint(`/api/workspaces/${WS}/tables/1/records/${id}`, {
+    method: 'PATCH',
+    handler: async (event) => {
+      const body = await readBody<Record<string, string | null>>(event)
+      patchBodies.push(body)
+      if (patchFailure) throw createError(patchFailure)
+      return { record: record({ id, number: id === 'rec_1' ? 1 : 9, data: body }) }
+    },
+  })
+}
+
 function layoutOf(fields: IField[]): ILayoutColumn[] {
   return fields.map((field) => ({ field, hidden: false, width: null }))
 }
@@ -81,6 +102,7 @@ interface IBoardOptions {
   settingsTo?: string | null
   isNarrowed?: boolean
   canCreate?: boolean
+  canEdit?: (record: IRecord) => boolean
 }
 
 async function board(fields: IField[], options: IBoardOptions = {}) {
@@ -103,6 +125,8 @@ async function board(fields: IField[], options: IBoardOptions = {}) {
       query: QUERY,
       layoutColumns: layoutOf(fields),
       canCreate: options.canCreate ?? true,
+      canEdit: options.canEdit ?? (() => true),
+      canDelete: () => true,
       isNarrowed: options.isNarrowed ?? false,
       emptyTitle: 'No records yet',
       emptyMessage: 'Add the first record.',
@@ -140,6 +164,9 @@ describe('RecordsBoardView', () => {
     shouldBoardFail = false
     boardRequestCount = 0
     sliceQueries = []
+    patchBodies = []
+    patchFailure = null
+    useFieldsStore().readOnlyFieldIds = new Set()
     useRecordBoardStore().clearState()
   })
 
@@ -343,6 +370,164 @@ describe('RecordsBoardView', () => {
 
       await tabs[1]!.trigger('click')
       expect(wrapper.get('[role="tabpanel"] h3').text()).toBe('Won')
+    })
+  })
+
+  describe('writing', () => {
+    const menuItems = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+    const itemNamed = (name: string) =>
+      menuItems().find((item) => item.textContent?.replace(/\s+/g, ' ').trim().startsWith(name))
+    const cardMenu = (wrapper: TBoard, number: number) =>
+      desktopColumns(wrapper)
+        .flatMap((section) => section.findAll(`button[aria-label="Actions for #${number}"]`))
+        .at(0)!
+
+    async function openMoveList(wrapper: TBoard, number: number) {
+      await cardMenu(wrapper, number).trigger('click')
+      await nextTick()
+      menuItems()
+        .find((item) => item.classList.contains('record-board-card-menu__wide-only'))!
+        .click()
+      await nextTick()
+    }
+
+    it('moves a card from its menu, focusing it in its new column and saying so', async () => {
+      chooseStage()
+      const wrapper = await board([COMPANY, STAGE])
+
+      await openMoveList(wrapper, 1)
+      expect(document.querySelector('[role="menu"]')?.getAttribute('aria-label')).toBe('Move #1 to')
+      expect(
+        menuItems().map((item) => item.querySelector('.record-board-card-menu__name')?.textContent),
+      ).toEqual(['No Stage', 'Lead'])
+      expect(document.activeElement).toBe(menuItems()[0])
+
+      itemNamed('Lead')!.click()
+
+      await expect
+        .poll(() =>
+          desktopColumns(wrapper)[1]!
+            .findAll('li a')
+            .map((a) => a.text()),
+        )
+        .toEqual(['Acme'])
+      expect(desktopColumns(wrapper)[2]!.get('.record-board-column__count').text()).toBe(
+        '11 records',
+      )
+      await expect
+        .poll(() => document.activeElement?.getAttribute('aria-label'))
+        .toBe('Actions for #1')
+      expect(desktopColumns(wrapper)[1]!.element.contains(document.activeElement)).toBe(true)
+      expect(patchBodies).toEqual([{ stage: 'Lead' }])
+      await expect
+        .poll(() => wrapper.get('.records-board-view__note').text())
+        .toBe('Moved #1 to Lead')
+    })
+
+    it('puts a refused card back and says why in an alert', async () => {
+      chooseStage()
+      patchFailure = { statusCode: 412, statusMessage: 'Someone else changed this record.' }
+      const wrapper = await board([COMPANY, STAGE])
+
+      await openMoveList(wrapper, 1)
+      itemNamed('Lead')!.click()
+
+      await expect
+        .poll(() => wrapper.find('.records-board-view__move-failed').text())
+        .toBe('Couldn’t move #1: Someone else changed this record.')
+      expect(
+        desktopColumns(wrapper)[2]!
+          .findAll('li a')
+          .map((a) => a.text()),
+      ).toContain('Acme')
+      expect(wrapper.get('.records-board-view__note').text()).toBe('')
+    })
+
+    it('offers no «No {field}» to a required field, nor a `+` on it', async () => {
+      chooseStage()
+      const wrapper = await board([COMPANY, { ...STAGE, required: true }])
+
+      expect(desktopColumns(wrapper)[0]!.find('button[aria-label^="Add a record"]').exists()).toBe(
+        false,
+      )
+      await openMoveList(wrapper, 1)
+      expect(
+        menuItems().map((item) => item.querySelector('.record-board-card-menu__name')?.textContent),
+      ).toEqual(['Lead'])
+    })
+
+    it('offers neither Edit nor Move to on a record the member may not change', async () => {
+      chooseStage()
+      const wrapper = await board([COMPANY, STAGE], { canEdit: (row) => row.id !== 'rec_1' })
+
+      await cardMenu(wrapper, 1).trigger('click')
+      await nextTick()
+      expect(menuItems().map((item) => item.textContent?.trim())).toEqual(['Open', 'Delete'])
+      expect(desktopColumns(wrapper)[2]!.findAll('article')[0]!.classes()).not.toContain(
+        'record-board-card--draggable',
+      )
+    })
+
+    it('moves nothing and adds to no column while the grouping field is read-only', async () => {
+      chooseStage()
+      useFieldsStore().readOnlyFieldIds = new Set([STAGE.id])
+      const wrapper = await board([COMPANY, STAGE])
+
+      expect(wrapper.find('button[aria-label^="Add a record"]').exists()).toBe(false)
+      await cardMenu(wrapper, 1).trigger('click')
+      await nextTick()
+      expect(itemNamed('Move to')).toBeUndefined()
+      expect(itemNamed('Edit')).toBeDefined()
+    })
+
+    it('adds a record to a column with that column’s value', async () => {
+      chooseStage()
+      const wrapper = await board([COMPANY, STAGE])
+
+      await wrapper.get('button[aria-label="Add a record to Lead"]').trigger('click')
+      await desktopColumns(wrapper)[0]!
+        .get('button[aria-label="Add a record to No Stage"]')
+        .trigger('click')
+
+      expect(wrapper.emitted('create')).toEqual([[{ stage: 'Lead' }], [{ stage: null }]])
+    })
+
+    it('hands Edit and Delete to the page', async () => {
+      chooseStage()
+      const wrapper = await board([COMPANY, STAGE])
+
+      await cardMenu(wrapper, 1).trigger('click')
+      await nextTick()
+      itemNamed('Edit')!.click()
+      await cardMenu(wrapper, 1).trigger('click')
+      await nextTick()
+      itemNamed('Delete')!.click()
+
+      expect(wrapper.emitted('edit')).toEqual([[ACME]])
+      expect(wrapper.emitted('delete')).toEqual([[ACME]])
+    })
+
+    it('keeps a phone on its tab when the move empties it', async () => {
+      chooseStage()
+      const wrapper = await board([COMPANY, STAGE])
+      const panel = () => wrapper.get('[role="tabpanel"]')
+      expect(panel().get('h3').text()).toBe('No Stage')
+
+      await panel().get('button[aria-label="Actions for #9"]').trigger('click')
+      await nextTick()
+      menuItems()
+        .find((item) => item.classList.contains('record-board-card-menu__compact-only'))!
+        .click()
+      await nextTick()
+      const findWon = () =>
+        [...document.querySelectorAll<HTMLElement>('.record-board-card-menu__sheet-target')].find(
+          (button) => button.textContent?.includes('Won'),
+        )
+      await expect.poll(findWon).toBeDefined()
+      findWon()!.click()
+
+      await expect.poll(() => panel().find('li').exists()).toBe(false)
+      expect(panel().get('h3').text()).toBe('No Stage')
     })
   })
 })

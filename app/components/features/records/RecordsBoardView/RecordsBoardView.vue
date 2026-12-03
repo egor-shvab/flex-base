@@ -97,12 +97,24 @@
         </BaseEmptyState>
 
         <template v-else>
-          <div class="records-board-view__columns">
+          <BaseErrorBanner
+            v-if="boardStore.moveFailure"
+            class="records-board-view__move-failed"
+            :message="`Couldn’t move #${boardStore.moveFailure.recordNumber}: ${boardStore.moveFailure.message}`"
+          />
+
+          <div
+            ref="columnsRef"
+            class="records-board-view__columns"
+            :class="{ 'records-board-view__columns--dragging': drag !== null }"
+          >
             <section
               v-for="view in shownViews"
               :key="view.key"
               class="records-board-view__column"
+              :class="{ 'records-board-view__column--drop-target': targetKey === view.key }"
               :aria-labelledby="headingId(view)"
+              v-bind="{ [COLUMN_KEY_ATTRIBUTE]: view.key }"
             >
               <RecordBoardColumn
                 :column="columnOf(view)"
@@ -111,11 +123,42 @@
                 :table-number="tableNumber"
                 :title-field="cardLayout(field).titleField"
                 :card-fields="cardLayout(field).fields"
+                :can-add="canAddTo(view)"
+                :can-edit="canEdit"
+                :can-delete="canDelete"
+                :can-move="canMove"
+                :move-targets="moveTargetsFrom(view)"
+                :drag-card-id="drag?.cardId ?? null"
+                :is-drop-target="targetKey === view.key"
                 @load-more="loadMore(field, view.value)"
                 @hide="hideColumn(view.value)"
+                @add="addToColumn(field, view)"
+                @edit="emit('edit', $event)"
+                @delete="emit('delete', $event)"
+                @move="(record, value) => moveCard(field, record.id, value)"
               />
             </section>
           </div>
+
+          <footer class="records-board-view__foot">
+            <span class="g-eyebrow">Grouped by {{ field.name }}</span>
+            <span v-if="announcement === '' && canMoveAny" class="records-board-view__hint">
+              Drag a card, or use its menu’s Move to…, to set its {{ field.name }}.
+            </span>
+            <span class="records-board-view__note" aria-live="polite">{{ announcement }}</span>
+          </footer>
+
+          <Teleport to="body">
+            <div
+              v-if="drag"
+              class="records-board-view__ghost"
+              :style="{ left: `${drag.x + 12}px`, top: `${drag.y + 8}px` }"
+              aria-hidden="true"
+            >
+              <span class="records-board-view__ghost-title">{{ ghost?.label }}</span>
+              <span class="records-board-view__ghost-number">#{{ ghost?.number }}</span>
+            </div>
+          </Teleport>
 
           <BaseTabStrip
             v-if="selectedView"
@@ -129,12 +172,23 @@
               <RecordBoardColumn
                 :column="columnOf(selectedView)"
                 :view="selectedView"
-                heading-id="board-tab-heading"
+                :heading-id="TAB_HEADING_ID"
                 :table-number="tableNumber"
                 :title-field="cardLayout(field).titleField"
                 :card-fields="cardLayout(field).fields"
+                :can-add="canAddTo(selectedView)"
+                :can-edit="canEdit"
+                :can-delete="canDelete"
+                :can-move="canMove"
+                :move-targets="moveTargetsFrom(selectedView)"
+                :drag-card-id="null"
+                :is-drop-target="false"
                 @load-more="loadMore(field, selectedView.value)"
                 @hide="hideColumn(selectedView.value)"
+                @add="addToColumn(field, selectedView)"
+                @edit="emit('edit', $event)"
+                @delete="emit('delete', $event)"
+                @move="(record, value) => moveCard(field, record.id, value)"
               />
             </div>
           </BaseTabStrip>
@@ -146,6 +200,11 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
+import {
+  CARD_ID_ATTRIBUTE,
+  COLUMN_KEY_ATTRIBUTE,
+  useCardDrag,
+} from '~/components/features/records/RecordsBoardView/useCardDrag'
 import { useDelayedFlag } from '~/composables/useDelayedFlag'
 import { useFieldsStore } from '~/stores/fields'
 import { useRecordBoardStore, type IBoardColumnState } from '~/stores/record-board'
@@ -157,16 +216,20 @@ import { formatCount } from '~/utils/format'
 import {
   buildBoardCardLayout,
   findDefaultBoardColumn,
+  toBoardColumnKey,
+  toBoardColumnValue,
   toBoardColumnViews,
   type IBoardCardLayout,
 } from '~/utils/record-board'
 import { canGroupRecords } from '#shared/field-types/table-view'
 import type { IField } from '#shared/types/field'
-import type { IRecordQueryState } from '#shared/types/record'
+import type { IRecord, IRecordQueryState, TRecordData } from '#shared/types/record'
+import { buildRecordLabel } from '#shared/utils/record-label'
 
 /**
  * The records page's board: a column per choice of the single-select field it groups by, with a
- * tab per column instead below compact. The page loads it; this view only reads more of a column.
+ * tab per column instead below compact. The page loads it; this view reads more of a column and
+ * moves cards, by pointer or by a card's menu, writing the record's grouping value.
  */
 const props = defineProps<{
   workspaceAddress: string
@@ -175,6 +238,8 @@ const props = defineProps<{
   query: IRecordQueryState
   layoutColumns: ILayoutColumn[]
   canCreate: boolean
+  canEdit: (record: IRecord) => boolean
+  canDelete: (record: IRecord) => boolean
   isNarrowed: boolean
   emptyTitle: string
   emptyMessage: string
@@ -184,12 +249,16 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  create: []
+  /** `initialData` holds the value of the column whose `+` was pressed. */
+  create: [initialData?: TRecordData]
+  edit: [record: IRecord]
+  delete: [record: IRecord]
   clearNarrowing: []
 }>()
 
 const FIELD_SELECT_ID = 'board-field'
 const HIDDEN_COLUMNS_ID = 'board-hidden-columns'
+const TAB_HEADING_ID = 'board-tab-heading'
 /** Fixed, never the field's choices: mid-navigation those belong to the table being left. */
 const SKELETON_CARD_COUNTS = [3, 2, 4, 1]
 
@@ -293,6 +362,142 @@ function focusById(id: string) {
   document.getElementById(id)?.focus()
 }
 
+/** A member who may not write the grouping field moves nothing, whatever the record. */
+const isGroupFieldWritable = computed(
+  () => groupField.value !== undefined && !fieldsStore.readOnlyFieldIds.has(groupField.value.id),
+)
+
+/** «No {field}» holds no record of a required field, so nothing is moved or added to it. */
+function canHold(view: IBoardColumnView): boolean {
+  return view.value !== null || groupField.value?.required !== true
+}
+
+function canMove(record: IRecord): boolean {
+  return isGroupFieldWritable.value && props.canEdit(record)
+}
+
+const canMoveAny = computed(() => boardStore.columns.some((column) => column.records.some(canMove)))
+
+/** Every column but the card's own, those the member hid included: a filter already left out the rest. */
+function moveTargetsFrom(view: IBoardColumnView): IBoardColumnView[] {
+  return columnViews.value.filter((target) => target.value !== view.value && canHold(target))
+}
+
+function canAddTo(view: IBoardColumnView): boolean {
+  return props.canCreate && isGroupFieldWritable.value && canHold(view)
+}
+
+function addToColumn(field: IField, view: IBoardColumnView) {
+  emit('create', { [field.key]: view.value })
+}
+
+function findCard(recordId: string): { record: IRecord; column: IBoardColumnState } | undefined {
+  for (const column of boardStore.columns) {
+    const record = column.records.find((candidate) => candidate.id === recordId)
+    if (record) return { record, column }
+  }
+  return undefined
+}
+
+function findViewOf(value: string | null): IBoardColumnView | undefined {
+  return columnViews.value.find((view) => view.value === value)
+}
+
+/** What a screen reader hears of the last move, and what the footer says of it. */
+const announcement = ref('')
+
+const columnsRef = ref<HTMLElement>()
+
+function isDisplayed(element: HTMLElement | undefined): element is HTMLElement {
+  return element !== undefined && getComputedStyle(element).display !== 'none'
+}
+
+function findCardMenuButton(recordId: string): HTMLElement | null {
+  return (
+    columnsRef.value?.querySelector<HTMLElement>(
+      `[${CARD_ID_ATTRIBUTE}="${CSS.escape(recordId)}"] [aria-haspopup="menu"]`,
+    ) ?? null
+  )
+}
+
+/**
+ * Focus follows the card to its new column. A card that went somewhere unseen — a hidden column,
+ * or off a phone's tab — leaves it on the heading of the column it left.
+ */
+function focusMovedCard(recordId: string, fromValue: string | null) {
+  if (!isDisplayed(columnsRef.value)) {
+    focusById(TAB_HEADING_ID)
+    return
+  }
+
+  const button = findCardMenuButton(recordId)
+  if (button) button.focus()
+  else {
+    const fromView = findViewOf(fromValue)
+    if (fromView) focusById(headingId(fromView))
+  }
+}
+
+async function moveCard(field: IField, recordId: string, value: string | null) {
+  const found = findCard(recordId)
+  if (!found) return
+
+  const { record, column } = found
+  const toName = findViewOf(value)?.name ?? ''
+  announcement.value = ''
+  // The default tab is the first holding records: emptied by this move, it would jump to another
+  chosenKey.value ??= selectedView.value?.key ?? null
+
+  const isSaved = boardStore.moveRecord(toSource(field), props.query, recordId, value)
+  await nextTick()
+  focusMovedCard(recordId, column.value)
+
+  if (await isSaved) announcement.value = `Moved #${record.number} to ${toName}`
+}
+
+const { drag, targetKey } = useCardDrag({
+  boardRef: columnsRef,
+  findDragSource: (cardId) => {
+    const found = findCard(cardId)
+    return found && canMove(found.record) ? toBoardColumnKey(found.column.value) : undefined
+  },
+  canDrop: (cardId, columnKey) => {
+    const found = findCard(cardId)
+    const view = findViewOf(toBoardColumnValue(columnKey))
+    return (
+      found !== undefined &&
+      view !== undefined &&
+      found.column.value !== view.value &&
+      canHold(view)
+    )
+  },
+  // Escape reaches the board's listener only from focus inside it
+  onDragStart: (cardId) => {
+    findCardMenuButton(cardId)?.focus({ preventScroll: true })
+    const found = findCard(cardId)
+    if (found && groupField.value) {
+      announcement.value = `Moving #${found.record.number} — release over a column to set its ${groupField.value.name}.`
+    }
+  },
+  onDrop: (cardId, columnKey) => {
+    if (groupField.value) void moveCard(groupField.value, cardId, toBoardColumnValue(columnKey))
+  },
+  onCancel: () => {
+    announcement.value = ''
+  },
+})
+
+const ghost = computed(() => {
+  const found = drag.value && findCard(drag.value.cardId)
+  if (!found || !groupField.value) return undefined
+
+  const titleField = cardLayout(groupField.value).titleField
+  return {
+    label: buildRecordLabel(found.record, titleField?.key) ?? 'Untitled',
+    number: found.record.number,
+  }
+})
+
 /** Its menu went with the column, so focus moves to the button that brings it back. */
 async function hideColumn(value: string | null) {
   void viewSettingsStore.toggleBoardColumn(value)
@@ -365,6 +570,67 @@ watch(hiddenCount, async (count, previous) => {
   // `relative`, or the visually hidden text in the cards escapes the scroller and scrolls the page
   &__columns {
     position: relative;
+
+    &--dragging {
+      cursor: grabbing;
+      user-select: none;
+    }
+  }
+
+  &__move-failed {
+    margin: rem(14) rem(14) 0;
+  }
+
+  &__column--drop-target {
+    border-color: var(--color-accent);
+    box-shadow: inset 0 0 0 1px var(--color-accent);
+  }
+
+  &__foot {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: rem(10);
+    padding: rem(10) rem(12);
+    border-top: 1px solid var(--color-border);
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  }
+
+  &__hint,
+  &__note {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+  }
+
+  &__ghost {
+    @include stack(6);
+
+    position: fixed;
+    z-index: var(--z-popover);
+    width: rem(250);
+    padding: rem(10) rem(11);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-md);
+    pointer-events: none;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transform: rotate(1.5deg);
+    }
+  }
+
+  &__ghost-title {
+    font-size: var(--font-size-md);
+
+    @include truncate;
+  }
+
+  &__ghost-number {
+    font-family: var(--font-mono);
+    font-size: var(--font-size-2xs);
+    color: var(--color-text-secondary);
   }
 
   &__skeleton {
@@ -416,6 +682,11 @@ watch(hiddenCount, async (count, previous) => {
   @include below-compact {
     &__columns {
       display: none;
+    }
+
+    // The phone's board has no footer; its announcements are still heard
+    &__foot {
+      @include visually-hidden;
     }
 
     &__tabs {
