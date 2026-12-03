@@ -352,47 +352,75 @@
 
 ### Сервер
 
-- [ ] `server/db/record-calendar.ts` — один statement над тем же `WHERE`:
+- [x] `server/db/record-calendar.ts` — один statement над тем же `WHERE`:
   - окно: `dayExpr BETWEEN from AND to` (≤ 42 дня, проверка в схеме);
   - по дню: `count(*)` и первые `CALENDAR_DAY_PREVIEW` (3) записи через
     `row_number() OVER (PARTITION BY day ORDER BY <время для DATETIME, иначе текущая сортировка>)`;
   - месяц: число записей в месяце (точно, ограничено окном);
   - «вне месяца» и «без даты» — два счётчика с капом `RECORD_COUNT_CAP + 1` (как пейджер, «1000+»).
-- [ ] `RecordService.listCalendar(…, dateField, from, to)` → `IRecordCalendar`
+- [x] `RecordService.listCalendar(…, dateField, from, to)` → `IRecordCalendar`
       `{ days: { date, count, records }[], monthCount, outsideCount, outsideCapped, undatedCount, undatedCapped, linkedRecords, referencedUsers, referencedFiles }`.
-- [ ] Роут `GET …/records/calendar?calendarField=&calendarFrom=&calendarTo=&<filters>`.
-- [ ] «Все записи дня» — существующий list-эндпоинт с range-фильтром на этот день; если фильтр
+- [x] Роут `GET …/records/calendar?calendarField=&calendarFrom=&calendarTo=&<filters>`.
+- [x] «Все записи дня» — существующий list-эндпоинт с range-фильтром на этот день; если фильтр
       пользователя уже стоит на этом поле — пересечение диапазонов (helper в `shared/utils/`).
       Пустое пересечение → пустой список без запроса.
-- [ ] Тесты: unit SQL; integration — DATETIME попадает в свой день, Created/Updated по UTC,
+- [x] Тесты: unit SQL; integration — DATETIME попадает в свой день, Created/Updated по UTC,
       окно > 42 дней → 400, OWN, капы счётчиков.
 
 ### Клиент
 
-- [ ] `calendarDate` в `useRecordListQuery` (парс/сериализация; вне `queryKey` таблицы, но в ключе
+- [x] `calendarDate` в `useRecordListQuery` (парс/сериализация; вне `queryKey` таблицы, но в ключе
       календаря); стрелки и Today — `navigateTo` c `replace`.
-- [ ] **Сегодня — только на клиенте:** без `calendarDate` SSR рисует тулбар + скелетон, клиент
+- [x] **Сегодня — только на клиенте:** без `calendarDate` SSR рисует тулбар + скелетон, клиент
       берёт локальную дату и грузит сетку; подсветка «сегодня» вычисляется после mount
       (иначе hydration mismatch на границе суток/месяца при UTC-сервере).
-- [ ] `app/utils/calendar.ts`: сетка месяца (неделя с понедельника, 5–6 строк), окно `from/to`,
+- [x] `app/utils/calendar.ts`: сетка месяца (неделя с понедельника, 5–6 строк), окно `from/to`,
       заголовок `en-GB` — чистые функции, unit-тесты (високосный февраль, месяц с 1-го в понедельник,
       декабрь→январь).
-- [ ] `app/stores/record-calendar.ts`: `days`, счётчики, `status`; `fetchCalendar`, `fetchDay`;
+- [x] `app/stores/record-calendar.ts`: `days`, счётчики, `status`; `fetchCalendar`, `fetchDay`;
       очистка ссылочных сторов при смене таблицы; гонки — `createLatestRequest`.
-- [ ] `BaseMonthGrid` (kit): `<table>` с `<th>` дней недели, слоты ячейки, roving tabindex +
+- [x] `BaseMonthGrid` (kit): `<table>` с `<th>` дней недели, слоты ячейки, roving tabindex +
       стрелки/Home/End/PageUp/PageDown, `aria-current="date"`, `aria-selected` для выбранного дня.
       Специмен в `/ui-test` (десктопный и компактный вид).
-- [ ] `RecordsCalendarView`, десктоп: тулбар (‹ › Today, «September 2026», «N of M records dated
+- [x] `RecordsCalendarView`, десктоп: тулбар (‹ › Today, «September 2026», «N of M records dated
       here», «By», «Colour»); ячейка — до 3 чипов-ссылок на `?detail=` (цвет — `badgeColorFor`
       поля «Colour», иначе нейтральный) и `+N more` → диалог дня (`BaseModal`) со списком (`fetchDay`,
       пагинация «Show more»); нижняя строка — текст «Outside this month · N · M without a date».
-- [ ] Мобильный (`below-compact`): та же сетка в компактном виде — день-кнопка 44px, до 3 точек;
+- [x] Мобильный (`below-compact`): та же сетка в компактном виде — день-кнопка 44px, до 3 точек;
       под ней список выбранного дня (строки ≥44px, ссылки на `?detail=`), «No records on this day»;
       выбранный день — локальное состояние, по умолчанию сегодня/`calendarDate`.
-- [ ] Поле Created/Updated: чипы без какой-либо правки даты (её и так нет).
-- [ ] Тесты: nuxt-spec стора, `BaseMonthGrid` (клавиатура), вид (переход месяцев, `+N more`);
+- [x] Поле Created/Updated: чипы без какой-либо правки даты (её и так нет).
+- [x] Тесты: nuxt-spec стора, `BaseMonthGrid` (клавиатура), вид (переход месяцев, `+N more`);
       e2e: навигация по месяцам, открытие записи из чипа, мобильный список дня, axe и target size.
-- [ ] `architecture.md` §11: строки чек-листа для календаря.
+- [x] `architecture.md` §11: строки чек-листа для календаря.
+
+---
+
+Решения, принятые по ходу шага 6:
+
+- **Слот `calendar` стал объектом `ICalendarRules { canDate, toDayRange }`** вместо предиката:
+  диапазон «одного дня» для фильтра списка (DATE — `{d, d}`, DATETIME — `d T00:00…T23:59`) знает
+  модуль типа, без `switch` по типу в `buildCalendarDayFilters`.
+- **Порядок внутри дня — по самому полю даты (asc) и тай-брейку**, а не по текущей сортировке URL:
+  иначе три чипа и список дня (list-эндпоинт с `sort=<поле>&dir=asc`) расходились бы. Для DATETIME
+  это и есть «по времени».
+- **Месяц окна — месяц его среднего дня** (`toWindowMonth`); `monthCount` — месяц ∩ окно.
+  Пустая строка в поле даты считается «без даты».
+- **Сетка бывает и из 4 строк** (февраль, начинающийся в понедельник невисокосного года), не только
+  5–6.
+- **Значение «None» в селекте Colour — `'-'`** (`NO_COLOUR_KEY`): `''` `BaseSelect` читает как «не
+  выбрано», а `-` не проходит шаблон ключа поля.
+- **Строки списка дня** (`RecordCalendarRow`) показывают значение Colour бейджем, без точки слева.
+- **Список дня:** на телефоне начинается с трёх записей превью и дочитывает по «Show N more»; на
+  десктопе диалог по `+N more` сразу читает страницу 1. Enter на дне десктопной сетки тоже открывает
+  диалог (если в дне есть записи сверх превью — с чтением). После «Show more» фокус — на первую новую
+  строку; строка закрывает диалог и открывает `?detail=`.
+- **`RecordsViewFrame` получил слот `leading`** и обёртку тулбара: навигация месяца слева, селекты
+  «Dated by» / «Colour» справа; ниже compact селекты — отдельной строкой пополам.
+- **DRY с доской:** `toShownFields` / `findTitleField` вынесены в `app/utils/column-layout.ts`,
+  `toCappedCount` — в `RecordService` (пейджер и календарь).
+- **`calendarDate` переживает смену фильтров, поиска, сортировки и страницы** (`buildQuery` его
+  сохраняет), но не входит в `queryKey` таблицы — месяц перечитывает только календарь.
 
 ---
 

@@ -77,6 +77,8 @@ export const apiPath = {
     `${tablePath(workspaceAddress, tableAddress)}/records/board`,
   recordBoardColumn: (workspaceAddress: string, tableAddress: string) =>
     `${tablePath(workspaceAddress, tableAddress)}/records/board-column`,
+  recordCalendar: (workspaceAddress: string, tableAddress: string) =>
+    `${tablePath(workspaceAddress, tableAddress)}/records/calendar`,
   record: (workspaceAddress: string, tableAddress: string, recordAddress: string) =>
     `${tablePath(workspaceAddress, tableAddress)}/records/${segment(recordAddress)}`,
 } as const

@@ -16,6 +16,7 @@ import {
   buildRecordSchema,
   recordBoardColumnQuerySchema,
   recordBoardQuerySchema,
+  recordCalendarQuerySchema,
 } from '#shared/validation/record'
 import {
   ALL_TYPE_FIELDS,
@@ -423,5 +424,44 @@ describe('the board query schemas', () => {
         groupValue: 'x'.repeat(FIELD_CHOICE_MAX_LENGTH + 1),
       }),
     ).toEqual(['groupValue'])
+  })
+})
+
+describe('the calendar query schema', () => {
+  const window = { calendarFrom: '2026-08-31', calendarTo: '2026-10-11' }
+
+  it('takes a field key or a date column, and six weeks of days at most', () => {
+    expect(recordCalendarQuerySchema.parse({ calendarField: 'signed_on', ...window })).toEqual({
+      calendarField: 'signed_on',
+      ...window,
+    })
+    expect(
+      recordCalendarQuerySchema.safeParse({ calendarField: 'createdAt', ...window }).success,
+    ).toBe(true)
+  })
+
+  it('refuses a window longer than six weeks, or one that runs backwards', () => {
+    const tooLong = { calendarField: 'signed_on', ...window, calendarTo: '2026-10-12' }
+    const backwards = {
+      calendarField: 'signed_on',
+      calendarFrom: '2026-09-02',
+      calendarTo: '2026-09-01',
+    }
+
+    expect(recordCalendarQuerySchema.safeParse(tooLong).success).toBe(false)
+    expect(recordCalendarQuerySchema.safeParse(backwards).success).toBe(false)
+  })
+
+  it('refuses a day that is no day, and a key that is no field', () => {
+    expect(
+      recordCalendarQuerySchema.safeParse({
+        ...window,
+        calendarField: 'signed_on',
+        calendarTo: '2026-02-31',
+      }).success,
+    ).toBe(false)
+    expect(
+      recordCalendarQuerySchema.safeParse({ calendarField: 'Not A Key', ...window }).success,
+    ).toBe(false)
   })
 })

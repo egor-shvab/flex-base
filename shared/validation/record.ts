@@ -15,6 +15,7 @@ import {
   RECORD_PAGE_SIZE,
   RECORD_PAGE_SIZE_MAX,
 } from '#shared/constants/record'
+import { CALENDAR_WINDOW_DAYS_MAX } from '#shared/constants/table-view'
 import type { IField } from '#shared/types/field'
 import type {
   IRecordQueryParams,
@@ -22,7 +23,9 @@ import type {
   TRecordSingleValue,
   TRecordValue,
 } from '#shared/types/record'
+import { toDaySpan } from '#shared/utils/calendar-day'
 import { buildFilterParamClaims, filterShapeFor, buildQueryColumns } from '#shared/utils/filter'
+import { calendarFieldKeySchema } from '#shared/validation/view-settings'
 
 export function blankValueFor(field: IField): TRecordValue {
   return isMultiValue(field) ? [] : VALUE_SCHEMA_BY_TYPE[field.type].blank(field)
@@ -166,6 +169,22 @@ export function buildRecordQuerySchema(fields: IField[]): z.ZodType<IRecordQuery
 export const recordBoardQuerySchema = z.object({
   groupField: z.string().regex(FIELD_KEY_PATTERN, 'Unknown group field'),
 })
+
+/**
+ * A calendar's own params: the field it dates records by — judged where the query is parsed — and
+ * the days it shows, at most `CALENDAR_WINDOW_DAYS_MAX` of them.
+ */
+export const recordCalendarQuerySchema = z
+  .object({
+    calendarField: calendarFieldKeySchema,
+    calendarFrom: z.iso.date(),
+    calendarTo: z.iso.date(),
+  })
+  .refine(
+    ({ calendarFrom: from, calendarTo: to }) =>
+      from <= to && toDaySpan({ from, to }) <= CALENDAR_WINDOW_DAYS_MAX,
+    { path: ['calendarTo'], error: `A calendar shows at most ${CALENDAR_WINDOW_DAYS_MAX} days` },
+  )
 
 /** An absent `groupValue` is the «No {field}» column: no choice is empty. */
 export const recordBoardColumnQuerySchema = recordBoardQuerySchema.extend({

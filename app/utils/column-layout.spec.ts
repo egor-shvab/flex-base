@@ -5,15 +5,17 @@ import type { TColumnLayout } from '#shared/types/column-layout'
 import { buildQueryColumns } from '#shared/utils/filter'
 import {
   buildLayoutColumns,
+  findTitleField,
   isColumnLayoutDefault,
   setColumnHidden,
   setColumnIndex,
   setColumnWidth,
   toColumnLayout,
   toColumnWidth,
+  toShownFields,
   type ILayoutColumn,
 } from '~/utils/column-layout'
-import { numberField, textField } from '~~/test/fixtures'
+import { fileField, numberField, textField } from '~~/test/fixtures'
 
 const columns = buildQueryColumns([textField('company'), textField('stage'), numberField('value')])
 
@@ -220,5 +222,31 @@ describe('isColumnLayoutDefault', () => {
     )
     expect(isColumnLayoutDefault(setColumnWidth(layoutColumns, 'stage', 200), columns)).toBe(false)
     expect(isColumnLayoutDefault(setColumnIndex(layoutColumns, 'stage', 0), columns)).toBe(false)
+  })
+})
+
+describe('toShownFields', () => {
+  it('keeps the shown fields in the member’s order, less the one the view is drawn by', () => {
+    const layoutColumns = setColumnHidden(buildLayoutColumns(columns, []), 'value', true)
+
+    expect(toShownFields(layoutColumns, 'company').map((field) => field.key)).toEqual([
+      'stage',
+      CREATED_AT_KEY,
+      UPDATED_AT_KEY,
+    ])
+  })
+})
+
+describe('findTitleField', () => {
+  const fields = [fileField('contract'), textField('company')]
+  const shown = buildQueryColumns(fields)
+
+  it('is the first shown field that can name a record', () => {
+    expect(findTitleField(shown, fields)?.key).toBe('company')
+  })
+
+  it('is nothing when only record columns or fields that cannot name one are shown', () => {
+    expect(findTitleField(shown.slice(0, 1), fields)).toBeUndefined()
+    expect(findTitleField(buildQueryColumns([]), [])).toBeUndefined()
   })
 })

@@ -10,7 +10,7 @@ const CALENDAR_RECORD_COLUMNS: readonly string[] = CALENDAR_RECORD_COLUMN_KEYS
 
 const fieldKeySchema = z.string().regex(FIELD_KEY_PATTERN, 'Not a field key')
 
-const calendarFieldKeySchema = z
+export const calendarFieldKeySchema = z
   .string()
   .refine(
     (key) => FIELD_KEY_PATTERN.test(key) || CALENDAR_RECORD_COLUMNS.includes(key),

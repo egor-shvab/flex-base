@@ -3,10 +3,13 @@ import { canGroupRecords } from '#shared/field-types/table-view'
 import type { IField } from '#shared/types/field'
 import type { IRecordQuery } from '#shared/types/record'
 import { parseRecordQueryState } from '#shared/utils/record-query'
+import type { IDayWindow } from '#shared/utils/calendar-day'
+import { toCalendarColumns } from '#shared/utils/table-view'
 import {
   buildRecordQuerySchema,
   recordBoardColumnQuerySchema,
   recordBoardQuerySchema,
+  recordCalendarQuerySchema,
 } from '#shared/validation/record'
 
 /** The view a records request names — filters, search, sort, page — or a 400 with zod's details. */
@@ -59,4 +62,27 @@ export async function parseBoardColumnQuery(
     groupField: requireGroupField(fields, params.groupField),
     column: { value: params.groupValue ?? null, offset: params.offset },
   }
+}
+
+interface ICalendarView {
+  query: IRecordQuery
+  dateField: IField
+  window: IDayWindow
+}
+
+/** A calendar's view — the records query's filters and search — the field it dates by, and its days. */
+export async function parseCalendarQuery(event: H3Event, fields: IField[]): Promise<ICalendarView> {
+  const query = await parseRecordQuery(event, fields)
+  const params = await getValidatedQuery(event, recordCalendarQuerySchema.parse)
+  // Refused alike whether hidden by the role, missing, or unable to name a day
+  const dateField = toCalendarColumns(fields).find((field) => field.key === params.calendarField)
+
+  if (!dateField) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'The calendar cannot date records by that field',
+    })
+  }
+
+  return { query, dateField, window: { from: params.calendarFrom, to: params.calendarTo } }
 }

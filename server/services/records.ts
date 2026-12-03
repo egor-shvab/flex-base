@@ -20,14 +20,16 @@ import {
   buildRecordMergeUpdate,
   buildRecordOrderBy,
   buildRecordWhere,
+  toDayExpr,
   type IRecordOrder,
 } from '#server/db/record-sql'
 import { buildAggregateQuery, type TAggregateRow } from '#server/db/record-aggregates'
 import { buildBoardColumnQuery, buildBoardQuery, type TBoardRow } from '#server/db/record-board'
+import { buildCalendarQuery, type TCalendarRow } from '#server/db/record-calendar'
 import { FileService } from '#server/services/files'
 import { MemberService } from '#server/services/members'
 import { RelationService } from '#server/services/relations'
-import { BOARD_COLUMN_PAGE } from '#shared/constants/table-view'
+import { BOARD_COLUMN_PAGE, CALENDAR_DAY_PREVIEW } from '#shared/constants/table-view'
 import { toBoardColumnValues } from '#shared/field-types/table-view'
 import type { IField } from '#shared/types/field'
 import type { TRecordFilterValues } from '#shared/types/filter'
@@ -37,6 +39,8 @@ import type {
   IRecordBoard,
   IRecordBoardColumn,
   IRecordBoardSlice,
+  IRecordCalendar,
+  IRecordCalendarDay,
   IRecordDetail,
   IRecordPage,
   IRecordQuery,
@@ -44,6 +48,7 @@ import type {
   TRecordData,
 } from '#shared/types/record'
 import type { ITable } from '#shared/types/table'
+import { toWindowMonth, type IDayWindow } from '#shared/utils/calendar-day'
 import { isListFilterValue } from '#shared/utils/filter'
 import { canDeleteRecord, canUpdateRecord } from '#shared/utils/table-access'
 
@@ -135,6 +140,11 @@ async function resolveRecordReferences(
   return { linkedRecords, referencedUsers, referencedFiles }
 }
 
+/** A count read only up to one past the cap, as it reaches the caller. */
+function toCappedCount(counted: number) {
+  return { count: Math.min(counted, RECORD_COUNT_CAP), isCapped: counted > RECORD_COUNT_CAP }
+}
+
 async function listRecords(
   tableId: string,
   fields: IField[],
@@ -151,7 +161,7 @@ async function listRecords(
   ])
 
   const records = rows.map((row) => toSharedRecord(row, fields))
-  const counted = counts[0]?.count ?? 0
+  const total = toCappedCount(counts[0]?.count ?? 0)
   const references = await resolveRecordReferences(tableId, fields, records, actor, {
     filters,
     resolvedFilters,
@@ -159,8 +169,8 @@ async function listRecords(
 
   return {
     records,
-    total: Math.min(counted, RECORD_COUNT_CAP),
-    totalCapped: counted > RECORD_COUNT_CAP,
+    total: total.count,
+    totalCapped: total.isCapped,
     page,
     pageSize,
     ...references,
@@ -246,6 +256,74 @@ async function listBoardColumn(
   const references = await resolveRecordReferences(tableId, fields, records, actor)
 
   return { records, ...references }
+}
+
+/**
+ * The days of `window` that hold records — one the caller sees and `canDateRecords` allows, or
+ * Created / Updated — each with its exact count and first `CALENDAR_DAY_PREVIEW` records, read in
+ * one statement with how many records the month leaves out. Within a day records run by the date
+ * field's own order, so a time of day comes first — the order the day's full list is asked in.
+ */
+async function listCalendar(
+  tableId: string,
+  fields: IField[],
+  query: Pick<IRecordQuery, 'filters' | 'search'>,
+  dateField: IField,
+  window: IDayWindow,
+  actor: IRecordActor,
+): Promise<IRecordCalendar> {
+  const day = toDayExpr(dateField)
+  if (!day) throw new Error(`${dateField.key} names no day`)
+
+  const { where, resolvedFilters } = await buildQueryWhere(tableId, fields, query, actor)
+  const month = toWindowMonth(window)
+
+  const rows = await prisma.$queryRaw<TCalendarRow[]>(
+    buildCalendarQuery({
+      where,
+      order: buildRecordOrderBy(fields, { key: dateField.key, direction: 'asc' }),
+      day,
+      window,
+      month,
+      limit: CALENDAR_DAY_PREVIEW,
+      countCap: RECORD_COUNT_CAP + 1,
+    }),
+  )
+
+  const dayByDate = new Map<string, IRecordCalendarDay>()
+  for (const row of rows) {
+    if (row.id === null || row.calendarDay === null) continue
+    let calendarDay = dayByDate.get(row.calendarDay)
+    if (!calendarDay) {
+      calendarDay = { date: row.calendarDay, count: row.dayCount ?? 0, records: [] }
+      dayByDate.set(row.calendarDay, calendarDay)
+    }
+    calendarDay.records.push(toSharedRecord(row as TRecordRow, fields))
+  }
+
+  const days = [...dayByDate.values()]
+  const monthCount = days
+    .filter(({ date }) => date >= month.from && date <= month.to)
+    .reduce((total, { count }) => total + count, 0)
+  const outside = toCappedCount(rows[0]?.outsideCount ?? 0)
+  const undated = toCappedCount(rows[0]?.undatedCount ?? 0)
+  const references = await resolveRecordReferences(
+    tableId,
+    fields,
+    days.flatMap(({ records }) => records),
+    actor,
+    { filters: query.filters, resolvedFilters },
+  )
+
+  return {
+    days,
+    monthCount,
+    outsideCount: outside.count,
+    outsideCapped: outside.isCapped,
+    undatedCount: undated.count,
+    undatedCapped: undated.isCapped,
+    ...references,
+  }
 }
 
 /**
@@ -422,6 +500,7 @@ export const RecordService = {
   listFieldAggregates,
   listBoard,
   listBoardColumn,
+  listCalendar,
   getRecordDetail,
   createRecord,
   updateRecord,

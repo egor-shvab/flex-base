@@ -16,3 +16,9 @@ export const DEFAULT_TABLE_VIEW_SETTINGS: ITableViewSettings = {
 
 /** Cards a board column shows at first, and how many more each «Load more» brings. */
 export const BOARD_COLUMN_PAGE = 10
+
+/** Records a calendar day shows before its `+N more`. */
+export const CALENDAR_DAY_PREVIEW = 3
+
+/** The most days one calendar request reads: six weeks, a month's grid at its tallest. */
+export const CALENDAR_WINDOW_DAYS_MAX = 42

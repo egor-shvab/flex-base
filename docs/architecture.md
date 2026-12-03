@@ -639,6 +639,10 @@ _(unit)_ logic a component spec pins. Four clauses are approximated rather than 
   from the keyboard, focus following the card; on a phone, Move to… is a bottom sheet and focus
   lands on the tab's heading; a Viewer is offered neither Move to nor a column's `+`. The
   optimistic move, its rollback and the drag's threshold, touch and Escape are _(unit)_.
+- **Calendar:** Next month moves the URL's `calendarDate` and survives a reload; a chip opens its
+  record; PageDown/PageUp change month with focus on the same day; `+N more` opens the whole day
+  and Escape returns to it; at 375px a tapped day lists its records under the month with «Show N
+  more»; axe and target size on both. The grid's arithmetic is _(unit)_.
 - **Members:** an invited person sees the switcher's count, accepts, and lands in the workspace; a
   role change takes effect on their next page; removal sends them to the workspace's 404; a revoked
   invitation answers "This invitation is no longer valid"; the owner hands a workspace over and

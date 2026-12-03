@@ -2,6 +2,7 @@ import type { z } from 'zod'
 import type { IField, IFieldOptions, TFieldAggregate, TFieldType } from '#shared/types/field'
 import type { IFilterValueByType, IFilterValueRules } from '#shared/types/filter'
 import type { IRecord, TRecordSingleValue } from '#shared/types/record'
+import type { IDateRange } from '#shared/types/range'
 
 export interface IValueSchemaRules {
   base: (field: IField) => z.ZodType<TRecordSingleValue>
@@ -43,7 +44,13 @@ export type TComputedSource = Pick<IRecord, 'createdById' | 'updatedById'>
 
 export type TComputedValue = (record: TComputedSource, field: IField) => TRecordSingleValue
 
-export type TCalendarRule = (field: IField) => boolean
+/** How a type that can name a day places records on one. */
+export interface ICalendarRules {
+  /** Whether this field names a day: a date of coarser precision names none. */
+  canDate: (field: IField) => boolean
+  /** The filter value matching every record on `day` (`YYYY-MM-DD`), in the type's own format. */
+  toDayRange: (day: string) => IDateRange
+}
 
 export interface IFieldTypeModule<
   K extends TFieldType,
@@ -55,7 +62,7 @@ export interface IFieldTypeModule<
   /** Whether a relation may show this field for each linked record — the type alone decides. */
   canLabelRecords: boolean
   /** Whether the field can put a record on a day; `null` for a type that never names one. */
-  calendar: TCalendarRule | null
+  calendar: ICalendarRules | null
   /** Whether the field can group records into board columns, one per choice. */
   board: boolean
   /** What a stored value points at, in place of the value itself. */

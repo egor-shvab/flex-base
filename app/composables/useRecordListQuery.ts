@@ -9,6 +9,7 @@ import {
   toRecordQueryKey,
   toRecordQueryParams,
 } from '#shared/utils/record-query'
+import { CALENDAR_DATE_PARAM, parseCalendarDate } from '~/utils/calendar'
 
 interface IRecordListQueryInput {
   fields: () => IField[]
@@ -22,6 +23,9 @@ export function useRecordListQuery({ fields }: IRecordListQueryInput) {
   const route = useRoute()
 
   const queryState = computed<IRecordQueryState>(() => parseRecordQueryState(fields(), route.query))
+
+  /** The day the calendar is opened at; `null` for today. Not part of the list's query or its key. */
+  const calendarDate = computed(() => parseCalendarDate(route.query[CALENDAR_DATE_PARAM]))
 
   const filters = computed(() => queryState.value.filters)
 
@@ -56,8 +60,19 @@ export function useRecordListQuery({ fields }: IRecordListQueryInput) {
       : 'material-symbols:filter-list-rounded'
   })
 
+  /** The list's params, keeping the calendar where it is: narrowing the view moves no month. */
+  function buildQuery(params: IRecordQueryState, date: string | null) {
+    const query = toRecordQueryParams(params)
+    return date === null ? query : { ...query, [CALENDAR_DATE_PARAM]: date }
+  }
+
   function applyQuery(params: IRecordQueryState, shouldReplace = false) {
-    return navigateTo({ query: toRecordQueryParams(params) }, { replace: shouldReplace })
+    return navigateTo({ query: buildQuery(params, calendarDate.value) }, { replace: shouldReplace })
+  }
+
+  /** A month's step is no history entry; `null` goes back to today's. */
+  function setCalendarDate(date: string | null) {
+    return navigateTo({ query: buildQuery(queryState.value, date) }, { replace: true })
   }
 
   function goToPage(nextPage: number, shouldReplace = false) {
@@ -94,6 +109,7 @@ export function useRecordListQuery({ fields }: IRecordListQueryInput) {
 
   return {
     queryState,
+    calendarDate,
     filters,
     activeFilterCount,
     isNarrowed,
@@ -107,5 +123,6 @@ export function useRecordListQuery({ fields }: IRecordListQueryInput) {
     applyFilters,
     applySearch,
     clearNarrowing,
+    setCalendarDate,
   }
 }

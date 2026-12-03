@@ -9,11 +9,13 @@ import type {
   IRecordAggregates,
   IRecordBoard,
   IRecordBoardSlice,
+  IRecordCalendar,
   IRecordDetail,
   IRecordPage,
   IRecordQueryState,
   TRecordData,
 } from '#shared/types/record'
+import type { IDayWindow } from '#shared/utils/calendar-day'
 import { toRecordQueryParams } from '#shared/utils/record-query'
 
 /** A board reads the list's filters, search and sort, never its page. */
@@ -70,6 +72,24 @@ export function useRecordsApi() {
           ...toBoardQueryParams(query, groupFieldKey),
           groupValue: column.value ?? undefined,
           offset: String(column.offset),
+        },
+        signal,
+      }),
+    /** A calendar reads the list's filters and search; its days order themselves. */
+    calendar: (
+      workspaceAddress: string,
+      tableAddress: string,
+      dateFieldKey: string,
+      query: IRecordQueryState,
+      window: IDayWindow,
+      signal?: AbortSignal,
+    ) =>
+      api<IRecordCalendar>(apiPath.recordCalendar(workspaceAddress, tableAddress), {
+        query: {
+          ...toRecordQueryParams({ ...query, page: 1 }),
+          calendarField: dateFieldKey,
+          calendarFrom: window.from,
+          calendarTo: window.to,
         },
         signal,
       }),

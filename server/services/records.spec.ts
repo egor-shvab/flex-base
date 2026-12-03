@@ -3,11 +3,11 @@ import { Prisma } from '#server/generated/prisma/client'
 import { RecordService } from '#server/services/records'
 import { DEFAULT_SORT_DIRECTION, DEFAULT_SORT_KEY } from '#shared/constants/filter'
 import { RECORD_COUNT_CAP } from '#shared/constants/record'
-import { BOARD_COLUMN_PAGE } from '#shared/constants/table-view'
+import { BOARD_COLUMN_PAGE, CALENDAR_DAY_PREVIEW } from '#shared/constants/table-view'
 import type { IRecordQuery } from '#shared/types/record'
 import { buildRecordActor, buildTableAccess } from '~~/test/membership'
 import { prismaMock, resetPrismaMock } from '~~/test/prisma-mock'
-import { relationField, selectField, textField } from '~~/test/fixtures'
+import { createdAtColumn, dateField, relationField, selectField, textField } from '~~/test/fixtures'
 
 vi.mock('#server/db/prisma', async () => ({
   prisma: (await import('~~/test/prisma-mock')).prismaMock,
@@ -249,6 +249,127 @@ describe('RecordService.listBoardColumn', () => {
     const statement = prismaMock.$queryRaw.mock.calls[0]?.[0] as Prisma.Sql
     expect(statement.values.slice(-3)).toEqual(['Won', BOARD_COLUMN_PAGE, 20])
     expect(slice.records.map((record) => record.id)).toEqual(['rec_k'])
+  })
+})
+
+describe('RecordService.listCalendar', () => {
+  const signedOn = dateField('signed_on')
+  const calendarFields = [textField('company'), signedOn]
+  const SEPTEMBER_GRID = { from: '2026-08-31', to: '2026-10-11' }
+  const COUNTS = { outsideCount: 4, undatedCount: 2 }
+
+  function dayRow(id: string, calendarDay: string, dayCount: number, data = {}) {
+    return { ...row({ id, data: { company: id, ...data } }), calendarDay, dayCount, ...COUNTS }
+  }
+
+  /** The calendar statement, as one `Prisma.Sql`. */
+  function calendarStatement(): Prisma.Sql {
+    return prismaMock.$queryRaw.mock.calls[0]?.[0] as Prisma.Sql
+  }
+
+  it('lays the records into their days and counts the month alone, not its neighbours', async () => {
+    prismaMock.$queryRaw.mockResolvedValueOnce([
+      dayRow('rec_a', '2026-08-31', 5),
+      dayRow('rec_b', '2026-09-06', 6),
+      dayRow('rec_c', '2026-09-06', 6),
+      dayRow('rec_d', '2026-09-30', 1),
+    ])
+
+    const calendar = await RecordService.listCalendar(
+      TABLE_ID,
+      calendarFields,
+      query(),
+      signedOn,
+      SEPTEMBER_GRID,
+      ACTOR,
+    )
+
+    expect(calendar.days.map(({ date, count }) => ({ date, count }))).toEqual([
+      { date: '2026-08-31', count: 5 },
+      { date: '2026-09-06', count: 6 },
+      { date: '2026-09-30', count: 1 },
+    ])
+    expect(calendar.days[1]?.records.map((record) => record.id)).toEqual(['rec_b', 'rec_c'])
+    expect(calendar.monthCount).toBe(7)
+    expect(calendar).toMatchObject({ outsideCount: 4, undatedCount: 2 })
+  })
+
+  it('keeps the counts when the window holds no record: one row of nulls carries them', async () => {
+    prismaMock.$queryRaw.mockResolvedValueOnce([
+      { id: null, calendarDay: null, dayCount: null, outsideCount: 1001, undatedCount: 0 },
+    ])
+
+    const calendar = await RecordService.listCalendar(
+      TABLE_ID,
+      calendarFields,
+      query(),
+      signedOn,
+      SEPTEMBER_GRID,
+      ACTOR,
+    )
+
+    expect(calendar).toMatchObject({
+      days: [],
+      monthCount: 0,
+      outsideCount: RECORD_COUNT_CAP,
+      outsideCapped: true,
+      undatedCount: 0,
+      undatedCapped: false,
+    })
+  })
+
+  it('reads one statement over the caller’s scope: the window, the month and the day preview', async () => {
+    prismaMock.$queryRaw.mockResolvedValueOnce([])
+    const ownReader = buildRecordActor(ACTOR_ID, buildTableAccess({ readScope: 'OWN' }))
+
+    await RecordService.listCalendar(
+      TABLE_ID,
+      calendarFields,
+      query(),
+      createdAtColumn,
+      SEPTEMBER_GRID,
+      ownReader,
+    )
+
+    expect(prismaMock.$queryRaw).toHaveBeenCalledTimes(1)
+    expect(calendarStatement().text).toContain('"createdById" = ')
+    expect(calendarStatement().text).toContain('"createdAt"::date::text')
+    expect(calendarStatement().values).toEqual(
+      expect.arrayContaining([
+        ACTOR_ID,
+        '2026-08-31',
+        '2026-10-11',
+        '2026-09-01',
+        '2026-09-30',
+        CALENDAR_DAY_PREVIEW,
+        RECORD_COUNT_CAP + 1,
+      ]),
+    )
+  })
+
+  it('resolves the links of every day’s records in one batch', async () => {
+    const owner = relationField()
+    prismaMock.$queryRaw
+      .mockResolvedValueOnce([
+        dayRow('rec_a', '2026-09-01', 1, { owner: 'rec_8' }),
+        dayRow('rec_b', '2026-09-02', 1, { owner: 'rec_9' }),
+      ])
+      .mockResolvedValueOnce([
+        { id: 'rec_8', number: 2, label: null },
+        { id: 'rec_9', number: 3, label: null },
+      ])
+
+    const calendar = await RecordService.listCalendar(
+      TABLE_ID,
+      [...calendarFields, owner],
+      query(),
+      signedOn,
+      SEPTEMBER_GRID,
+      ACTOR,
+    )
+
+    expect(prismaMock.$queryRaw).toHaveBeenCalledTimes(2)
+    expect(Object.keys(calendar.linkedRecords.fld_owner ?? {})).toEqual(['rec_8', 'rec_9'])
   })
 })
 
