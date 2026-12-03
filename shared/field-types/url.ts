@@ -12,6 +12,8 @@ export const URL_FIELD_TYPE: IFieldTypeModule<'URL'> = {
   label: 'URL',
   canBeMultiValue: false,
   canLabelRecords: true,
+  calendar: null,
+  board: false,
   reference: null,
   upload: null,
   computed: null,

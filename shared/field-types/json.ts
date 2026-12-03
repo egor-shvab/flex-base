@@ -19,6 +19,8 @@ export const JSON_FIELD_TYPE: IFieldTypeModule<'JSON'> = {
   canBeMultiValue: false,
   // A label would be a fragment of a document
   canLabelRecords: false,
+  calendar: null,
+  board: false,
   reference: null,
   upload: null,
   computed: null,

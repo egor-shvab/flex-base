@@ -6,16 +6,21 @@ import {
   buildRecordMergeUpdate,
   buildRecordOrderBy,
   buildRecordWhere,
+  toDayExpr,
   type IRecordReader,
 } from '#server/db/record-sql'
 import { FIELD_TYPES, MULTI_VALUE_BY_TYPE } from '#shared/field-types/registry'
 import { CREATED_AT_KEY, RECORD_NUMBER_KEY, UPDATED_AT_KEY } from '#shared/constants/filter'
+import { CALENDAR_RECORD_COLUMN_KEYS } from '#shared/constants/table-view'
+import { buildQueryColumns } from '#shared/utils/filter'
 import {
   ALL_TYPE_FIELDS,
   asMultiple,
   authorField,
   booleanField,
   dateField,
+  createdAtColumn,
+  dateTimeField,
   durationField,
   fileField,
   memberField,
@@ -24,6 +29,8 @@ import {
   relationField,
   selectField,
   textField,
+  timeField,
+  updatedAtColumn,
 } from '~~/test/fixtures'
 
 function sqlText(fragment: Prisma.Sql): string {
@@ -507,6 +514,43 @@ describe('buildRecordLabelSearch', () => {
 
   it('escapes wildcards like the record search does', () => {
     expect(buildRecordLabelSearch('full_name', '50%')?.values).toContain('%50\\%%')
+  })
+})
+
+describe('toDayExpr', () => {
+  it("reads a date's stored text as its day", () => {
+    const day = toDayExpr(dateField())
+
+    expect(day && sqlText(day)).toBe('data ->> $1::text')
+    expect(day?.values).toEqual(['signed_on'])
+  })
+
+  it('cuts a date and time to its first ten characters, with no zone conversion', () => {
+    const day = toDayExpr(dateTimeField())
+
+    expect(day && sqlText(day)).toBe('left(data ->> $1::text, 10)')
+    expect(day?.values).toEqual(['meeting_at'])
+  })
+
+  it("reads a timestamp's UTC day as text", () => {
+    const createdDay = toDayExpr(createdAtColumn)
+    const updatedDay = toDayExpr(updatedAtColumn)
+
+    expect(createdDay && sqlText(createdDay)).toBe('"createdAt"::date::text')
+    expect(updatedDay && sqlText(updatedDay)).toBe('"updatedAt"::date::text')
+  })
+
+  it('gives a day exactly to the record columns a calendar may use', () => {
+    const recordColumns = buildQueryColumns([])
+    const dated = recordColumns.filter((column) => toDayExpr(column) !== null)
+
+    expect(dated.map((column) => column.key)).toEqual([...CALENDAR_RECORD_COLUMN_KEYS])
+  })
+
+  it('names no day for a list, a time or a select', () => {
+    expect(toDayExpr(asMultiple(selectField()))).toBeNull()
+    expect(toDayExpr(timeField())).toBeNull()
+    expect(toDayExpr(selectField())).toBeNull()
   })
 })
 

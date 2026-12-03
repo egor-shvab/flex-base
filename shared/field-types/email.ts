@@ -10,6 +10,8 @@ export const EMAIL_FIELD_TYPE: IFieldTypeModule<'EMAIL'> = {
   label: 'Email',
   canBeMultiValue: false,
   canLabelRecords: true,
+  calendar: null,
+  board: false,
   reference: null,
   upload: null,
   computed: null,

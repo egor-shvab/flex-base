@@ -13,6 +13,7 @@ export const RELATION_FIELD_SQL: IFieldSqlModule = {
     expr: fieldText,
     searchPredicate: notSearchable,
     sortJoin: targetLabelJoin,
+    dayExpr: null,
     filter: matchesExactly,
     filterIndex: 'btree',
     sortIndex: null,
@@ -20,6 +21,7 @@ export const RELATION_FIELD_SQL: IFieldSqlModule = {
   multi: {
     expr: fieldArray,
     sortJoin: targetLabelJoin,
+    dayExpr: null,
     searchPredicate: notSearchable,
     filter: containsAny,
     filterIndex: 'gin',

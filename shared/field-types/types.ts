@@ -43,6 +43,8 @@ export type TComputedSource = Pick<IRecord, 'createdById' | 'updatedById'>
 
 export type TComputedValue = (record: TComputedSource, field: IField) => TRecordSingleValue
 
+export type TCalendarRule = (field: IField) => boolean
+
 export interface IFieldTypeModule<
   K extends TFieldType,
   TInput extends z.ZodRawShape = TFieldOptionShape,
@@ -52,6 +54,10 @@ export interface IFieldTypeModule<
   canBeMultiValue: boolean
   /** Whether a relation may show this field for each linked record — the type alone decides. */
   canLabelRecords: boolean
+  /** Whether the field can put a record on a day; `null` for a type that never names one. */
+  calendar: TCalendarRule | null
+  /** Whether the field can group records into board columns, one per choice. */
+  board: boolean
   /** What a stored value points at, in place of the value itself. */
   reference: TFieldReference
   /**

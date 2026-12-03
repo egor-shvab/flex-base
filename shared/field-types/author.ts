@@ -23,6 +23,8 @@ export const AUTHOR_FIELD_TYPE: IFieldTypeModule<
   label: 'Author',
   canBeMultiValue: false,
   canLabelRecords: false,
+  calendar: null,
+  board: false,
   reference: 'user',
   upload: null,
   computed: (record, field) =>

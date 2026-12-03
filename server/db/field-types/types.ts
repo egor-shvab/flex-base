@@ -20,6 +20,8 @@ export interface IFieldSqlRules {
   expr: (field: IField) => Prisma.Sql
   sortExpr?: (field: IField) => Prisma.Sql
   sortJoin: ((field: IField, alias: string) => IJoinedSort) | null
+  /** The day a value falls on as `YYYY-MM-DD` text; `null` where it names no day. */
+  dayExpr: ((field: IField) => Prisma.Sql) | null
   searchPredicate: (key: string, pattern: string) => Prisma.Sql | null
   filter: TFilterSql
   filterIndex: TFieldIndexKind | null

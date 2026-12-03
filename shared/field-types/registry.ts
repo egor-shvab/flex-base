@@ -23,6 +23,7 @@ import type {
   IFieldTypeModule,
   IFileUploadRules,
   IValueSchemaRules,
+  TCalendarRule,
   TComputedValue,
   TFieldReference,
 } from '#shared/field-types/types'
@@ -99,6 +100,10 @@ export const FILTER_VALUE_BY_TYPE: {
 export const VALUE_SCHEMA_BY_TYPE: Record<TFieldType, IValueSchemaRules> = pickSlot('value')
 
 export const CAN_LABEL_RECORDS_BY_TYPE: Record<TFieldType, boolean> = pickSlot('canLabelRecords')
+
+export const CALENDAR_BY_TYPE: Record<TFieldType, TCalendarRule | null> = pickSlot('calendar')
+
+export const BOARD_BY_TYPE: Record<TFieldType, boolean> = pickSlot('board')
 
 export const REFERENCE_BY_TYPE: Record<TFieldType, TFieldReference> = pickSlot('reference')
 

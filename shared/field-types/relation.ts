@@ -24,6 +24,8 @@ export const RELATION_FIELD_TYPE: IFieldTypeModule<
   canBeMultiValue: true,
   // Its value is a cuid
   canLabelRecords: false,
+  calendar: null,
+  board: false,
   reference: 'record',
   upload: null,
   computed: null,

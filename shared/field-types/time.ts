@@ -6,6 +6,8 @@ export const TIME_FIELD_TYPE: IFieldTypeModule<'TIME'> = {
   label: 'Time',
   canBeMultiValue: false,
   canLabelRecords: true,
+  calendar: null,
+  board: false,
   reference: null,
   upload: null,
   computed: null,

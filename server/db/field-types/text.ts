@@ -13,6 +13,7 @@ export const TEXT_SQL: IFieldSqlRules = {
   searchPredicate: matchesText,
   filter: matchesPartially,
   sortJoin: null,
+  dayExpr: null,
   filterIndex: 'trigram',
   sortIndex: 'btree',
 }
