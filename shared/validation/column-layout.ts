@@ -5,9 +5,9 @@ import {
   COLUMN_WIDTH_MIN,
   PINNED_COLUMN_KEY,
 } from '#shared/constants/column-layout'
+import { FIELD_KEY_PATTERN } from '#shared/constants/field'
 import { CREATED_AT_KEY, UPDATED_AT_KEY } from '#shared/constants/filter'
 
-const FIELD_KEY_PATTERN = /^[a-z0-9_]{1,128}$/
 const MOVABLE_RECORD_COLUMN_KEYS: string[] = [CREATED_AT_KEY, UPDATED_AT_KEY]
 
 const columnKeySchema = z

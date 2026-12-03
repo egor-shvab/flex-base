@@ -46,6 +46,8 @@ export const apiPath = {
     `${tablePath(workspaceAddress, tableAddress)}/access`,
   columnLayout: (workspaceAddress: string, tableAddress: string) =>
     `${tablePath(workspaceAddress, tableAddress)}/column-layout`,
+  viewSettings: (workspaceAddress: string, tableAddress: string) =>
+    `${tablePath(workspaceAddress, tableAddress)}/view-settings`,
   fields: (workspaceAddress: string, tableAddress: string) =>
     `${tablePath(workspaceAddress, tableAddress)}/fields`,
   field: (workspaceAddress: string, tableAddress: string, fieldId: string) =>
