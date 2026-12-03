@@ -178,6 +178,17 @@ describe('useViewSettingsStore', () => {
     expect(store.settings.board.hiddenColumns).toEqual([null])
   })
 
+  it('shows every hidden board column at once, writing nothing when none is hidden', async () => {
+    const store = await loadedStore()
+
+    await store.showAllBoardColumns()
+    expect(store.settings.board.hiddenColumns).toEqual([])
+    const writeCount = writes().length
+
+    await store.showAllBoardColumns()
+    expect(writes()).toHaveLength(writeCount)
+  })
+
   it('takes the server’s answer when nothing changed while the write was out', async () => {
     writeAnswer = { ...STORED, view: 'TABLE' }
     const store = await loadedStore()

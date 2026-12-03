@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { FIELD_TYPES } from '#shared/field-types/registry'
-import { canColourRecords, canDateRecords, canGroupRecords } from '#shared/field-types/table-view'
+import {
+  canColourRecords,
+  canDateRecords,
+  canGroupRecords,
+  toBoardColumnValues,
+} from '#shared/field-types/table-view'
 import {
   ALL_TYPE_FIELDS,
   asMultiple,
@@ -75,5 +80,16 @@ describe('canColourRecords', () => {
 
   it('refuses a multi-value select', () => {
     expect(canColourRecords(asMultiple(selectField()))).toBe(false)
+  })
+})
+
+describe('toBoardColumnValues', () => {
+  it('puts «No {field}» first, then the choices in their order', () => {
+    expect(toBoardColumnValues(selectField(['Lead', 'Won', 'Lost']))).toEqual([
+      null,
+      'Lead',
+      'Won',
+      'Lost',
+    ])
   })
 })

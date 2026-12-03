@@ -115,9 +115,21 @@
 
       <RecordsBoardView
         v-else-if="activeView === 'BOARD'"
+        :workspace-address="workspaceAddress"
+        :table-address="tableAddress"
+        :table-number="tableNumber"
+        :query="queryState"
+        :layout-columns="layoutColumns"
+        :can-create="canCreateRecords"
+        :is-narrowed="isNarrowed"
+        :empty-title="emptyTitle"
+        :empty-message="emptyMessage"
+        :empty-icon="emptyIcon"
         :settings-to="
           canManageTables ? pagePath.tableSettings(workspaceAddress, tableAddress) : null
         "
+        @create="openCreateRecord"
+        @clear-narrowing="clearNarrowing"
       />
 
       <RecordsTableView
@@ -213,9 +225,11 @@ import { useColumnLayout } from '~/composables/useColumnLayout'
 import { useAuthStore } from '~/stores/auth'
 import { useFieldsStore } from '~/stores/fields'
 import { useColumnLayoutStore } from '~/stores/column-layout'
+import { useRecordBoardStore } from '~/stores/record-board'
 import { useRecordsStore } from '~/stores/records'
 import { useRelationsStore } from '~/stores/relations'
 import { useViewSettingsStore } from '~/stores/view-settings'
+import { canGroupRecords } from '#shared/field-types/table-view'
 import { parseTableAddress } from '#shared/utils/address'
 import { pagePath } from '~/utils/page-path'
 import type { IBreadcrumb } from '~/types/breadcrumb'
@@ -228,6 +242,7 @@ const loadTable = useTableLoader()
 const authStore = useAuthStore()
 const fieldsStore = useFieldsStore()
 const recordsStore = useRecordsStore()
+const boardStore = useRecordBoardStore()
 const relationsStore = useRelationsStore()
 const viewSettingsStore = useViewSettingsStore()
 const workspaceAddress = route.params.workspaceAddress as string
@@ -278,6 +293,18 @@ const { loadAggregates } = useRecordAggregates({
   isEnabled: () => activeView.value === 'TABLE',
 })
 
+/** The field the board groups by, while it still may: none draws the prompt to choose one. */
+const boardGroupFieldKey = computed(() => {
+  const key = viewSettingsStore.settings.board.fieldKey
+  return fieldsStore.fields.find((field) => field.key === key && canGroupRecords(field))?.key
+})
+
+async function loadBoard() {
+  const groupFieldKey = boardGroupFieldKey.value
+  if (groupFieldKey === undefined) return
+  await boardStore.fetchBoard({ workspaceAddress, tableAddress, groupFieldKey }, queryState.value)
+}
+
 // Only where to ask: a picker loads its options when a form or the filter panel first shows it
 relationsStore.setOptionSource(workspaceAddress, tableAddress)
 
@@ -299,6 +326,8 @@ async function loadActiveView() {
   if (activeView.value === 'TABLE') {
     await recordsStore.fetchRecords(workspaceAddress, tableAddress, queryState.value)
     await loadAggregates()
+  } else if (activeView.value === 'BOARD') {
+    await loadBoard()
   }
 }
 
@@ -318,9 +347,15 @@ watch(queryKey, () =>
   reloadQuietly(async () => {
     if (activeView.value === 'TABLE') {
       await recordsStore.fetchRecords(workspaceAddress, tableAddress, queryState.value)
+    } else if (activeView.value === 'BOARD') {
+      await loadBoard()
     }
   }),
 )
+
+watch(boardGroupFieldKey, () => {
+  if (activeView.value === 'BOARD') void loadBoard()
+})
 
 /** The list's query while the table is on screen; `null` tells a write there is no list to refresh. */
 const listQuery = computed(() => (activeView.value === 'TABLE' ? queryState.value : null))
@@ -384,6 +419,7 @@ const {
  */
 function refreshActiveView() {
   if (activeView.value === 'TABLE') void loadAggregates()
+  else if (activeView.value === 'BOARD') void loadBoard()
 }
 
 async function submitRecord(data: TRecordData) {

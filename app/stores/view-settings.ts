@@ -106,6 +106,12 @@ export const useViewSettingsStore = defineStore('view-settings', () => {
     await saveSettings({ ...settings.value, board: { ...board, hiddenColumns } })
   }
 
+  async function showAllBoardColumns() {
+    const { board } = settings.value
+    if (board.hiddenColumns.length === 0) return
+    await saveSettings({ ...settings.value, board: { ...board, hiddenColumns: [] } })
+  }
+
   return {
     settings,
     savedSettings,
@@ -118,5 +124,6 @@ export const useViewSettingsStore = defineStore('view-settings', () => {
     setCalendarColourField,
     setBoardField,
     toggleBoardColumn,
+    showAllBoardColumns,
   }
 })

@@ -73,6 +73,10 @@ export const apiPath = {
     `${tablePath(workspaceAddress, tableAddress)}/records`,
   recordAggregates: (workspaceAddress: string, tableAddress: string) =>
     `${tablePath(workspaceAddress, tableAddress)}/records/aggregates`,
+  recordBoard: (workspaceAddress: string, tableAddress: string) =>
+    `${tablePath(workspaceAddress, tableAddress)}/records/board`,
+  recordBoardColumn: (workspaceAddress: string, tableAddress: string) =>
+    `${tablePath(workspaceAddress, tableAddress)}/records/board-column`,
   record: (workspaceAddress: string, tableAddress: string, recordAddress: string) =>
     `${tablePath(workspaceAddress, tableAddress)}/records/${segment(recordAddress)}`,
 } as const

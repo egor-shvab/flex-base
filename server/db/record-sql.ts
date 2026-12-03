@@ -1,6 +1,7 @@
 import { Prisma } from '#server/generated/prisma/client'
 import { jsonText, toContainsPattern } from '#server/db/field-types/fragments'
 import { sqlFor } from '#server/db/field-types/registry'
+import { recordColumns } from '#server/db/records'
 import type { IField } from '#shared/types/field'
 import {
   CREATED_AT_KEY,
@@ -238,6 +239,6 @@ export function buildRecordMergeUpdate(merge: IRecordMerge): Prisma.Sql {
         "updatedAt" = ${toTimestamp(merge.now)},
         "updatedById" = ${merge.userId}
     WHERE ${Prisma.join(conditions, ' AND ')}
-    RETURNING id, "number", "createdById", "updatedById", data, "createdAt", "updatedAt"
+    RETURNING ${recordColumns}
   `
 }

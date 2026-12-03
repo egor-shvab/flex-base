@@ -28,15 +28,38 @@ export interface IRecordWithAuthors extends IRecord {
   updatedBy: IUserRef | null
 }
 
-export interface IRecordPage {
+export interface IRecordPage extends IRecordReferences {
   records: IRecord[]
   total: number
   totalCapped: boolean
   page: number
   pageSize: number
+}
+
+/** The records an answer shows link to records, users and files: each named once, by id. */
+export interface IRecordReferences {
   linkedRecords: Record<string, Record<string, ILinkedRecord>>
   referencedUsers: Record<string, IUserRef>
   referencedFiles: Record<string, IFileRef>
+}
+
+/** One column of a board: a choice of the field it groups by, or `null` for «No {field}». */
+export interface IRecordBoardColumn {
+  value: string | null
+  /** Every record of the column the view matches, not only the ones sent. */
+  count: number
+  /** The first `BOARD_COLUMN_PAGE`, in the view's order. */
+  records: IRecord[]
+}
+
+/** Columns in board order — «No {field}» first, then the choices — less any a filter excludes. */
+export interface IRecordBoard extends IRecordReferences {
+  columns: IRecordBoardColumn[]
+}
+
+/** The next records of one board column, after the ones it already shows. */
+export interface IRecordBoardSlice extends IRecordReferences {
+  records: IRecord[]
 }
 
 /** One field's footer cell, computed over every record the view matches — never one page. */
@@ -68,13 +91,10 @@ export interface IOpenRecord {
   recordAddress: string
 }
 
-export interface IRecordDetail {
+export interface IRecordDetail extends IRecordReferences {
   table: Pick<ITable, 'id' | 'number' | 'name'>
   fields: IField[]
   record: IRecordWithAuthors
-  linkedRecords: Record<string, Record<string, ILinkedRecord>>
-  referencedUsers: Record<string, IUserRef>
-  referencedFiles: Record<string, IFileRef>
 }
 
 export interface IRecordQueryState {

@@ -1,5 +1,6 @@
 ﻿import { describe, expect, it } from 'vitest'
 import { FIELD_TYPES } from '#shared/field-types/registry'
+import { FIELD_CHOICE_MAX_LENGTH } from '#shared/constants/field'
 import { FILTER_VALUES_MAX, SEARCH_MIN_LENGTH } from '#shared/constants/filter'
 import {
   MULTI_VALUE_MAX_ITEMS,
@@ -12,6 +13,8 @@ import {
   buildFilterValueSchema,
   buildRecordQuerySchema,
   buildRecordSchema,
+  recordBoardColumnQuerySchema,
+  recordBoardQuerySchema,
 } from '#shared/validation/record'
 import {
   ALL_TYPE_FIELDS,
@@ -362,5 +365,37 @@ describe('buildRecordQuerySchema — filter params', () => {
   it('never judges a param a reserved name has already claimed', () => {
     const shadowed = buildRecordQuerySchema([textField('search'), textField('page')])
     expect(shadowed.safeParse({ page: '2' })).toMatchObject({ data: { page: 2 } })
+  })
+})
+
+describe('the board query schemas', () => {
+  it('take a field key to group by and refuse anything else', () => {
+    expect(recordBoardQuerySchema.parse({ groupField: 'stage' })).toEqual({ groupField: 'stage' })
+    expect(issuePaths(recordBoardQuerySchema, { groupField: 'Not a key!' })).toEqual(['groupField'])
+    expect(issuePaths(recordBoardQuerySchema, {})).toEqual(['groupField'])
+  })
+
+  it('read a column’s offset from the query string, and its value only when given', () => {
+    expect(recordBoardColumnQuerySchema.parse({ groupField: 'stage', offset: '10' })).toEqual({
+      groupField: 'stage',
+      offset: 10,
+    })
+    expect(
+      recordBoardColumnQuerySchema.parse({ groupField: 'stage', groupValue: 'Won', offset: '0' }),
+    ).toMatchObject({ groupValue: 'Won' })
+  })
+
+  it('refuse a negative or missing offset and an over-long value', () => {
+    const base = { groupField: 'stage' }
+    expect(issuePaths(recordBoardColumnQuerySchema, { ...base, offset: '-1' })).toEqual(['offset'])
+    expect(issuePaths(recordBoardColumnQuerySchema, { ...base, offset: '1.5' })).toEqual(['offset'])
+    expect(issuePaths(recordBoardColumnQuerySchema, base)).toEqual(['offset'])
+    expect(
+      issuePaths(recordBoardColumnQuerySchema, {
+        ...base,
+        offset: '0',
+        groupValue: 'x'.repeat(FIELD_CHOICE_MAX_LENGTH + 1),
+      }),
+    ).toEqual(['groupValue'])
   })
 })

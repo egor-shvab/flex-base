@@ -13,3 +13,6 @@ export const DEFAULT_TABLE_VIEW_SETTINGS: ITableViewSettings = {
   calendar: { fieldKey: null, colourFieldKey: null },
   board: { fieldKey: null, hiddenColumns: [] },
 }
+
+/** Cards a board column shows at first, and how many more each «Load more» brings. */
+export const BOARD_COLUMN_PAGE = 10

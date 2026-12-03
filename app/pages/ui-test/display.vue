@@ -131,6 +131,19 @@
       </UiTestSpecimen>
     </UiTestSection>
 
+    <UiTestSection title="Dot" component="BaseDot">
+      <template #description>
+        A choice's hue beside its name, decorative: the name carries the meaning.
+        <code>null</code> is the neutral one.
+      </template>
+      <UiTestSpecimen label="neutral · every hue">
+        <div class="inline-row">
+          <BaseDot :color="null" />
+          <BaseDot v-for="color in BADGE_COLORS" :key="color" :color="color" />
+        </div>
+      </UiTestSpecimen>
+    </UiTestSection>
+
     <UiTestSection title="Count" component="BaseCount">
       <UiTestSpecimen label="one · two · three digits">
         <div class="inline-row">

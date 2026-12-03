@@ -17,7 +17,8 @@
 
   <RecordsViewFrame
     v-else
-    id="board-field"
+    :id="FIELD_SELECT_ID"
+    class="records-board-view"
     field-label="Group by"
     :fields="groupFields"
     :field-key="viewSettingsStore.settings.board.fieldKey"
@@ -25,25 +26,292 @@
     prompt-title="Choose a field to group by"
     prompt-message="Each option of a single-select field becomes a column."
     @update:field-key="viewSettingsStore.setBoardField"
-  />
+  >
+    <template #toolbar>
+      <span v-if="isBoardReady" class="records-board-view__summary">
+        {{ formatCount(recordCount, 'record') }} · {{ formatCount(shownViews.length, 'column') }}
+      </span>
+      <RecordsBoardHiddenColumns
+        v-if="isBoardReady && hiddenCount > 0"
+        :id="HIDDEN_COLUMNS_ID"
+        class="records-board-view__hidden"
+        :columns="columnViews"
+        @toggle="viewSettingsStore.toggleBoardColumn"
+        @show-all="showAllColumns"
+      />
+    </template>
+
+    <template #default="{ field }">
+      <div class="records-board-view__body">
+        <div v-if="boardStore.status === 'failed'" class="records-board-view__state">
+          <BaseErrorBanner>
+            Couldn’t load the board. Check your connection and try again.
+            <BaseButton variant="link" @click="retry(field)">Try again</BaseButton>
+          </BaseErrorBanner>
+        </div>
+
+        <!-- Nothing until the skeleton's delay passes: "no records" would be a claim about unseen data -->
+        <template v-else-if="isBoardLoading || isSkeletonShown">
+          <div v-if="isSkeletonShown" class="records-board-view__skeleton" aria-busy="true">
+            <span class="g-visually-hidden" role="status">Loading the board…</span>
+            <div
+              v-for="(cardCount, column) in SKELETON_CARD_COUNTS"
+              :key="column"
+              class="records-board-view__skeleton-column"
+            >
+              <BaseSkeleton class="records-board-view__skeleton-name" />
+              <div v-for="card in cardCount" :key="card" class="records-board-view__skeleton-card">
+                <BaseSkeleton class="records-board-view__skeleton-line" />
+                <BaseSkeleton class="records-board-view__skeleton-line--short" />
+              </div>
+            </div>
+          </div>
+        </template>
+
+        <BaseEmptyState
+          v-else-if="recordCount === 0"
+          class="records-board-view__empty"
+          role="status"
+          :title="emptyTitle"
+          :icon="emptyIcon"
+        >
+          {{ isNarrowed || canCreate ? emptyMessage : 'Records added to this table appear here.' }}
+          <template v-if="isNarrowed || canCreate" #action>
+            <BaseButton v-if="isNarrowed" @click="emit('clearNarrowing')">
+              Show all records
+            </BaseButton>
+            <BaseButton v-else @click="emit('create')">Add record</BaseButton>
+          </template>
+        </BaseEmptyState>
+
+        <BaseEmptyState
+          v-else-if="shownViews.length === 0"
+          class="records-board-view__empty"
+          title="Every column is hidden"
+          icon="material-symbols:visibility-off-outline-rounded"
+        >
+          Only you see which columns are hidden.
+          <template #action>
+            <BaseButton variant="secondary" @click="showAllColumns">Show all columns</BaseButton>
+          </template>
+        </BaseEmptyState>
+
+        <template v-else>
+          <div class="records-board-view__columns">
+            <section
+              v-for="view in shownViews"
+              :key="view.key"
+              class="records-board-view__column"
+              :aria-labelledby="headingId(view)"
+            >
+              <RecordBoardColumn
+                :column="columnOf(view)"
+                :view="view"
+                :heading-id="headingId(view)"
+                :table-number="tableNumber"
+                :title-field="cardLayout(field).titleField"
+                :card-fields="cardLayout(field).fields"
+                @load-more="loadMore(field, view.value)"
+                @hide="hideColumn(view.value)"
+              />
+            </section>
+          </div>
+
+          <BaseTabStrip
+            v-if="selectedView"
+            id="board-tabs"
+            v-model="selectedKey"
+            class="records-board-view__tabs"
+            label="Columns"
+            :tabs="tabs"
+          >
+            <div class="records-board-view__tab-column">
+              <RecordBoardColumn
+                :column="columnOf(selectedView)"
+                :view="selectedView"
+                heading-id="board-tab-heading"
+                :table-number="tableNumber"
+                :title-field="cardLayout(field).titleField"
+                :card-fields="cardLayout(field).fields"
+                @load-more="loadMore(field, selectedView.value)"
+                @hide="hideColumn(selectedView.value)"
+              />
+            </div>
+          </BaseTabStrip>
+        </template>
+      </div>
+    </template>
+  </RecordsViewFrame>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { useDelayedFlag } from '~/composables/useDelayedFlag'
 import { useFieldsStore } from '~/stores/fields'
+import { useRecordBoardStore, type IBoardColumnState } from '~/stores/record-board'
 import { useViewSettingsStore } from '~/stores/view-settings'
+import type { IBoardColumnView } from '~/types/board-column'
+import type { ITabStripTab } from '~/types/select'
+import type { ILayoutColumn } from '~/utils/column-layout'
+import { formatCount } from '~/utils/format'
+import {
+  buildBoardCardLayout,
+  findDefaultBoardColumn,
+  toBoardColumnViews,
+  type IBoardCardLayout,
+} from '~/utils/record-board'
 import { canGroupRecords } from '#shared/field-types/table-view'
+import type { IField } from '#shared/types/field'
+import type { IRecordQueryState } from '#shared/types/record'
 
-/** The records page's board: a column per choice of the single-select field it groups by. */
-defineProps<{
+/**
+ * The records page's board: a column per choice of the single-select field it groups by, with a
+ * tab per column instead below compact. The page loads it; this view only reads more of a column.
+ */
+const props = defineProps<{
+  workspaceAddress: string
+  tableAddress: string
+  tableNumber: number
+  query: IRecordQueryState
+  layoutColumns: ILayoutColumn[]
+  canCreate: boolean
+  isNarrowed: boolean
+  emptyTitle: string
+  emptyMessage: string
+  emptyIcon: string
   /** Where the table's fields are managed; `null` for a member who may not manage them. */
   settingsTo: string | null
 }>()
 
+const emit = defineEmits<{
+  create: []
+  clearNarrowing: []
+}>()
+
+const FIELD_SELECT_ID = 'board-field'
+const HIDDEN_COLUMNS_ID = 'board-hidden-columns'
+/** Fixed, never the field's choices: mid-navigation those belong to the table being left. */
+const SKELETON_CARD_COUNTS = [3, 2, 4, 1]
+
 const fieldsStore = useFieldsStore()
+const boardStore = useRecordBoardStore()
 const viewSettingsStore = useViewSettingsStore()
 
 const groupFields = computed(() => fieldsStore.fields.filter(canGroupRecords))
+
+const isBoardLoading = computed(
+  () => boardStore.status === 'loading' && boardStore.columns.length === 0,
+)
+const isSkeletonShown = useDelayedFlag(isBoardLoading)
+
+/** Counts a refetch is about to replace are not shown: they describe the view being left. */
+const isBoardReady = computed(() => boardStore.status === 'ready')
+
+const groupField = computed(() =>
+  groupFields.value.find((field) => field.key === viewSettingsStore.settings.board.fieldKey),
+)
+
+const columnViews = computed<IBoardColumnView[]>(() =>
+  groupField.value
+    ? toBoardColumnViews(
+        boardStore.columns,
+        groupField.value,
+        viewSettingsStore.settings.board.hiddenColumns,
+      )
+    : [],
+)
+const shownViews = computed(() => columnViews.value.filter((view) => !view.isHidden))
+const hiddenCount = computed(() => columnViews.value.length - shownViews.value.length)
+const recordCount = computed(() =>
+  boardStore.columns.reduce((total, column) => total + column.count, 0),
+)
+
+function columnOf(view: IBoardColumnView): IBoardColumnState {
+  return boardStore.columns.find((column) => column.value === view.value)!
+}
+
+const cardLayoutByField = computed(
+  () =>
+    new Map(
+      groupFields.value.map((field) => [
+        field.key,
+        buildBoardCardLayout(props.layoutColumns, fieldsStore.fields, field),
+      ]),
+    ),
+)
+
+function cardLayout(field: IField): IBoardCardLayout {
+  return cardLayoutByField.value.get(field.key)!
+}
+
+function headingId(view: IBoardColumnView): string {
+  return `board-column-${columnViews.value.indexOf(view)}`
+}
+
+/** A phone's open tab. Local: it is where the member is looking, not a setting. */
+const chosenKey = ref<string | null>(null)
+
+const selectedView = computed(
+  () =>
+    shownViews.value.find((view) => view.key === chosenKey.value) ??
+    findDefaultBoardColumn(shownViews.value),
+)
+
+const selectedKey = computed({
+  get: () => selectedView.value?.key ?? '',
+  set: (key: string) => {
+    chosenKey.value = key
+  },
+})
+
+const tabs = computed<ITabStripTab[]>(() =>
+  shownViews.value.map((view) => ({
+    key: view.key,
+    label: view.name,
+    count: view.count,
+    color: view.color,
+  })),
+)
+
+function toSource(field: IField) {
+  return {
+    workspaceAddress: props.workspaceAddress,
+    tableAddress: props.tableAddress,
+    groupFieldKey: field.key,
+  }
+}
+
+function retry(field: IField) {
+  return boardStore.fetchBoard(toSource(field), props.query)
+}
+
+function loadMore(field: IField, value: string | null) {
+  return boardStore.loadMoreColumn(toSource(field), props.query, value)
+}
+
+function focusById(id: string) {
+  document.getElementById(id)?.focus()
+}
+
+/** Its menu went with the column, so focus moves to the button that brings it back. */
+async function hideColumn(value: string | null) {
+  void viewSettingsStore.toggleBoardColumn(value)
+  await nextTick()
+  focusById(HIDDEN_COLUMNS_ID)
+}
+
+async function showAllColumns() {
+  void viewSettingsStore.showAllBoardColumns()
+  await nextTick()
+  focusById(FIELD_SELECT_ID)
+}
+
+/** The last hidden column shown from the list takes the list's button with it. */
+watch(hiddenCount, async (count, previous) => {
+  if (count > 0 || previous === 0) return
+  await nextTick()
+  if (document.activeElement === document.body) focusById(FIELD_SELECT_ID)
+})
 </script>
 
 <style lang="scss" scoped>
@@ -55,6 +323,105 @@ const groupFields = computed(() => fieldsStore.fields.filter(canGroupRecords))
 
   &__empty {
     margin-block: auto;
+  }
+
+  &__summary {
+    font-family: var(--font-mono);
+    font-size: var(--font-size-2xs);
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+
+    @include truncate;
+  }
+
+  &__hidden {
+    margin-left: auto;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    background: var(--color-canvas);
+  }
+
+  &__state {
+    padding: rem(16);
+  }
+
+  &__columns,
+  &__skeleton {
+    display: flex;
+    flex: 1;
+    align-items: flex-start;
+    gap: rem(12);
+    min-height: 0;
+    padding: rem(14);
+    overflow: auto;
+  }
+
+  // `relative`, or the visually hidden text in the cards escapes the scroller and scrolls the page
+  &__columns {
+    position: relative;
+  }
+
+  &__skeleton {
+    overflow: hidden;
+  }
+
+  &__column,
+  &__skeleton-column {
+    @include stack(8);
+
+    flex: 0 0 rem(272);
+    padding: rem(4) rem(10) rem(10);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-raised);
+  }
+
+  &__skeleton-name {
+    width: rem(90);
+    margin-block: rem(12);
+  }
+
+  &__skeleton-card {
+    @include stack(10);
+
+    height: rem(96);
+    padding: rem(12) rem(11);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+
+  &__skeleton-line {
+    width: 70%;
+
+    &--short {
+      width: 40%;
+    }
+  }
+
+  &__tabs {
+    display: none;
+  }
+
+  &__tab-column {
+    padding: rem(8) rem(12) rem(12);
+  }
+
+  @include below-compact {
+    &__columns {
+      display: none;
+    }
+
+    &__tabs {
+      display: flex;
+      flex: 1;
+    }
   }
 }
 </style>

@@ -72,6 +72,14 @@ async function seedMembersOf(workspaceId: string) {
   })
 }
 
+/** The board grouped by Stage, chosen as a member would. */
+async function openBoard(page: Page, url: string) {
+  await page.goto(url)
+  await page.getByRole('radio', { name: 'Kanban' }).click()
+  await page.getByRole('button', { name: /^Group by/ }).click()
+  await page.getByRole('option', { name: 'Stage' }).click()
+}
+
 test.describe('the app screens', () => {
   let url = ''
   let settingsUrl = ''
@@ -143,6 +151,17 @@ test.describe('the app screens', () => {
       await page.goto(url)
       await page.getByRole('button', { name: 'Columns' }).click()
       await expect(page.getByRole('dialog', { name: 'Columns' })).toBeVisible()
+    },
+    'the board': async (page) => {
+      await openBoard(page, url)
+      await expect(page.getByRole('region', { name: 'Won', exact: true })).toBeVisible()
+    },
+    'the board’s hidden columns': async (page) => {
+      await openBoard(page, url)
+      await page.getByRole('button', { name: 'Lost column options' }).click()
+      await page.getByRole('menuitem', { name: 'Hide column' }).click()
+      await page.getByRole('button', { name: /^Hidden columns/ }).click()
+      await expect(page.getByRole('dialog', { name: 'Columns on this board' })).toBeVisible()
     },
     'the workspace switcher': async (page) => {
       await page.goto(workspaceUrl)

@@ -1,17 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { registerEndpoint } from '@nuxt/test-utils/runtime'
-import { readBody } from 'h3'
+import { createError, getQuery, readBody } from 'h3'
 import { setActivePinia } from 'pinia'
 import type { Pinia } from 'pinia'
 import { useNuxtApp } from '#imports'
 import RecordsBoardView from '~/components/features/records/RecordsBoardView.vue'
 import { chooseLabel, labels, openWithin } from '~/components/ui/BaseSelect/select-harness'
 import { useFieldsStore } from '~/stores/fields'
+import { useRecordBoardStore } from '~/stores/record-board'
 import { useViewSettingsStore } from '~/stores/view-settings'
+import type { ILayoutColumn } from '~/utils/column-layout'
+import { DEFAULT_SORT_DIRECTION, DEFAULT_SORT_KEY } from '#shared/constants/filter'
 import { DEFAULT_TABLE_VIEW_SETTINGS } from '#shared/constants/table-view'
 import type { IField } from '#shared/types/field'
+import type { IRecordBoard, IRecordBoardSlice, IRecordQueryState } from '#shared/types/record'
 import type { ITableViewSettings } from '#shared/types/view-settings'
-import { asMultiple, selectField, textField } from '~~/test/fixtures'
+import { asMultiple, record, selectField, textField } from '~~/test/fixtures'
 import { mountTracked, unmountAll } from '~~/test/mount'
 
 const WS = 'k3f9x2m8qa'
@@ -32,11 +36,95 @@ registerEndpoint(PATH, {
 })
 
 const STAGE = selectField(['Lead', 'Won'], { key: 'stage', name: 'Stage' })
+const COMPANY = textField('company', { name: 'Company' })
+const QUERY: IRecordQueryState = {
+  page: 1,
+  sort: { key: DEFAULT_SORT_KEY, direction: DEFAULT_SORT_DIRECTION },
+  filters: {},
+  search: '',
+}
 
-async function board(fields: IField[], settingsTo: string | null = SETTINGS_TO) {
+const ACME = record({ id: 'rec_1', number: 1, data: { company: 'Acme', stage: 'Won' } })
+const GLOBEX = record({ id: 'rec_2', number: 2, data: { company: 'Globex', stage: 'Won' } })
+const INITECH = record({ id: 'rec_3', number: 3, data: { company: 'Initech', stage: 'Won' } })
+
+function boardOf(columns: IRecordBoard['columns']): IRecordBoard {
+  return { columns, linkedRecords: {}, referencedUsers: {}, referencedFiles: {} }
+}
+
+let boardResponse: IRecordBoard
+let shouldBoardFail = false
+let boardRequestCount = 0
+let sliceQueries: Record<string, unknown>[] = []
+
+registerEndpoint(`/api/workspaces/${WS}/tables/1/records/board`, {
+  method: 'GET',
+  handler: () => {
+    boardRequestCount += 1
+    if (shouldBoardFail) throw createError({ statusCode: 500, statusMessage: 'Down' })
+    return boardResponse
+  },
+})
+registerEndpoint(`/api/workspaces/${WS}/tables/1/records/board-column`, {
+  method: 'GET',
+  handler: (event): IRecordBoardSlice => {
+    sliceQueries.push(getQuery(event))
+    return { records: [INITECH], linkedRecords: {}, referencedUsers: {}, referencedFiles: {} }
+  },
+})
+
+function layoutOf(fields: IField[]): ILayoutColumn[] {
+  return fields.map((field) => ({ field, hidden: false, width: null }))
+}
+
+interface IBoardOptions {
+  settingsTo?: string | null
+  isNarrowed?: boolean
+  canCreate?: boolean
+}
+
+async function board(fields: IField[], options: IBoardOptions = {}) {
   useFieldsStore().fields = fields
-  await useViewSettingsStore().fetchSettings(WS, '1')
-  return mountTracked(RecordsBoardView, { props: { settingsTo }, attachTo: document.body })
+  const viewSettings = useViewSettingsStore()
+  await viewSettings.fetchSettings(WS, '1')
+  const groupFieldKey = viewSettings.settings.board.fieldKey
+  if (groupFieldKey !== null && fields.some((field) => field.key === groupFieldKey)) {
+    await useRecordBoardStore().fetchBoard(
+      { workspaceAddress: WS, tableAddress: '1', groupFieldKey },
+      QUERY,
+    )
+  }
+
+  return mountTracked(RecordsBoardView, {
+    props: {
+      workspaceAddress: WS,
+      tableAddress: '1',
+      tableNumber: 1,
+      query: QUERY,
+      layoutColumns: layoutOf(fields),
+      canCreate: options.canCreate ?? true,
+      isNarrowed: options.isNarrowed ?? false,
+      emptyTitle: 'No records yet',
+      emptyMessage: 'Add the first record.',
+      emptyIcon: 'material-symbols:table-rows-outline-rounded',
+      settingsTo: options.settingsTo === undefined ? SETTINGS_TO : options.settingsTo,
+    },
+    attachTo: document.body,
+  })
+}
+
+type TBoard = Awaited<ReturnType<typeof board>>
+
+const desktopColumns = (wrapper: TBoard) => wrapper.findAll('.records-board-view__columns section')
+const columnNames = (wrapper: TBoard) =>
+  desktopColumns(wrapper).map((section) => section.get('h3').text())
+
+function chooseStage(hiddenColumns: (string | null)[] = []) {
+  stored = {
+    ...DEFAULT_TABLE_VIEW_SETTINGS,
+    view: 'BOARD',
+    board: { fieldKey: 'stage', hiddenColumns },
+  }
 }
 
 describe('RecordsBoardView', () => {
@@ -44,6 +132,15 @@ describe('RecordsBoardView', () => {
     setActivePinia(useNuxtApp().$pinia as Pinia)
     stored = DEFAULT_TABLE_VIEW_SETTINGS
     written = []
+    boardResponse = boardOf([
+      { value: null, count: 1, records: [record({ id: 'rec_9', number: 9, data: {} })] },
+      { value: 'Lead', count: 0, records: [] },
+      { value: 'Won', count: 12, records: [ACME, GLOBEX] },
+    ])
+    shouldBoardFail = false
+    boardRequestCount = 0
+    sliceQueries = []
+    useRecordBoardStore().clearState()
   })
 
   afterEach(unmountAll)
@@ -60,7 +157,7 @@ describe('RecordsBoardView', () => {
     })
 
     it('offers a member who may not manage fields no link', async () => {
-      const wrapper = await board([textField()], null)
+      const wrapper = await board([textField()], { settingsTo: null })
 
       expect(wrapper.text()).toContain('No single-select field to group by')
       expect(wrapper.find('a').exists()).toBe(false)
@@ -101,5 +198,151 @@ describe('RecordsBoardView', () => {
     const wrapper = await board([asMultiple(STAGE), selectField(['A'], { key: 'tier' })])
 
     expect(wrapper.text()).toContain('Choose a field to group by')
+  })
+
+  describe('with a field chosen', () => {
+    it('draws a column per choice, «No {field}» first and muted, each named with its count', async () => {
+      chooseStage()
+      const wrapper = await board([COMPANY, STAGE])
+
+      expect(columnNames(wrapper)).toEqual(['No Stage', 'Lead', 'Won'])
+      const [none, lead, won] = desktopColumns(wrapper)
+      expect(none!.attributes('aria-labelledby')).toBe(none!.get('h3').attributes('id'))
+      expect(none!.get('h3').classes()).toContain('record-board-column__name--muted')
+      expect(won!.get('.record-board-column__count').text()).toBe('12 records')
+      expect(lead!.text()).toContain('No records in this column')
+      expect(won!.findAll('li a').map((link) => link.text())).toEqual(['Acme', 'Globex'])
+      expect(wrapper.get('.records-board-view__summary').text()).toBe('13 records · 3 columns')
+    })
+
+    it('titles a card with nothing to name it by «Untitled»', async () => {
+      chooseStage()
+      const wrapper = await board([COMPANY, STAGE])
+
+      expect(desktopColumns(wrapper)[0]!.get('li a').text()).toBe('Untitled')
+    })
+
+    it('loads a column’s next cards, saying how many are left to come', async () => {
+      chooseStage()
+      const wrapper = await board([COMPANY, STAGE])
+      const won = () => desktopColumns(wrapper)[2]!
+
+      await won().get('.record-board-column__more').trigger('click')
+
+      await expect
+        .poll(() =>
+          won()
+            .findAll('li a')
+            .map((link) => link.text()),
+        )
+        .toEqual(['Acme', 'Globex', 'Initech'])
+      expect(sliceQueries).toEqual([{ groupField: 'stage', groupValue: 'Won', offset: '2' }])
+      expect(won().get('.record-board-column__more').text()).toBe('Load 9 more')
+    })
+
+    it('offers no «Load more» for a column showing all it holds', async () => {
+      chooseStage()
+      const wrapper = await board([COMPANY, STAGE])
+
+      expect(desktopColumns(wrapper)[0]!.find('.record-board-column__more').exists()).toBe(false)
+    })
+
+    it('leaves out the columns the member hid, and offers them back', async () => {
+      chooseStage(['Lead', null])
+      const wrapper = await board([COMPANY, STAGE])
+
+      expect(columnNames(wrapper)).toEqual(['Won'])
+      const hidden = wrapper.get('#board-hidden-columns')
+      expect(hidden.text()).toBe('Hidden columns 2')
+
+      await hidden.trigger('click')
+      const checkboxes = document.querySelectorAll<HTMLInputElement>(
+        '.records-board-hidden__list input[type="checkbox"]',
+      )
+      expect([...checkboxes].map((checkbox) => checkbox.checked)).toEqual([false, false, true])
+
+      checkboxes[1]!.click()
+      await expect.poll(() => written.at(-1)?.board.hiddenColumns).toEqual([null])
+    })
+
+    it('hides a column from its menu and moves focus to the button that brings it back', async () => {
+      chooseStage()
+      const wrapper = await board([COMPANY, STAGE])
+
+      await desktopColumns(wrapper)[1]!.get('button[aria-haspopup="menu"]').trigger('click')
+      const hide = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+        (item) => item.textContent?.trim() === 'Hide column',
+      )
+      hide!.click()
+
+      await expect.poll(() => columnNames(wrapper)).toEqual(['No Stage', 'Won'])
+      await expect.poll(() => document.activeElement?.id).toBe('board-hidden-columns')
+      await expect.poll(() => written.at(-1)?.board.hiddenColumns).toEqual(['Lead'])
+    })
+
+    it('says so when every column is hidden, with a way to show them all', async () => {
+      chooseStage([null, 'Lead', 'Won'])
+      const wrapper = await board([COMPANY, STAGE])
+
+      expect(wrapper.text()).toContain('Every column is hidden')
+      const showAll = wrapper
+        .findAll('button')
+        .find((button) => button.text() === 'Show all columns')
+      await showAll!.trigger('click')
+
+      await expect.poll(() => columnNames(wrapper)).toEqual(['No Stage', 'Lead', 'Won'])
+      await expect.poll(() => written.at(-1)?.board.hiddenColumns).toEqual([])
+    })
+
+    it('states an empty view as the table does, with the way out of a narrowed one', async () => {
+      chooseStage()
+      boardResponse = boardOf([
+        { value: null, count: 0, records: [] },
+        { value: 'Lead', count: 0, records: [] },
+      ])
+      const wrapper = await board([COMPANY, STAGE], { isNarrowed: true })
+
+      const empty = wrapper.get('.records-board-view__empty')
+      expect(empty.attributes('role')).toBe('status')
+      expect(empty.text()).toContain('No records yet')
+      expect(desktopColumns(wrapper)).toHaveLength(0)
+      await wrapper
+        .findAll('button')
+        .find((b) => b.text() === 'Show all records')!
+        .trigger('click')
+      expect(wrapper.emitted('clearNarrowing')).toHaveLength(1)
+    })
+
+    it('says the board failed to load, and loads it again on Retry', async () => {
+      chooseStage()
+      shouldBoardFail = true
+      const wrapper = await board([COMPANY, STAGE])
+
+      expect(wrapper.get('[role="alert"]').text()).toContain('Couldn’t load the board.')
+      expect(wrapper.find('.records-board-view__summary').exists()).toBe(false)
+
+      shouldBoardFail = false
+      const failedRequestCount = boardRequestCount
+      await wrapper
+        .findAll('button')
+        .find((b) => b.text() === 'Try again')!
+        .trigger('click')
+
+      await expect.poll(() => columnNames(wrapper)).toEqual(['No Stage', 'Lead', 'Won'])
+      expect(boardRequestCount).toBe(failedRequestCount + 1)
+    })
+
+    it('gives a phone a tab per shown column, opening on the first holding records', async () => {
+      chooseStage(['Lead'])
+      const wrapper = await board([COMPANY, STAGE])
+
+      const tabs = wrapper.findAll('[role="tab"]')
+      expect(tabs.map((tab) => tab.text())).toEqual(['No Stage1', 'Won12'])
+      expect(tabs[0]!.attributes('aria-selected')).toBe('true')
+      expect(wrapper.get('[role="tabpanel"] h3').text()).toBe('No Stage')
+
+      await tabs[1]!.trigger('click')
+      expect(wrapper.get('[role="tabpanel"] h3').text()).toBe('Won')
+    })
   })
 })
