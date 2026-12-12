@@ -27,7 +27,7 @@
     prompt-message="Each option of a single-select field becomes a column."
     @update:field-key="viewSettingsStore.setBoardField"
   >
-    <template #toolbar>
+    <template #toolbar="{ field }">
       <span v-if="isBoardReady" class="records-board-view__summary">
         {{ formatCount(recordCount, 'record') }} · {{ formatCount(shownViews.length, 'column') }}
       </span>
@@ -38,6 +38,22 @@
         :columns="columnViews"
         @toggle="viewSettingsStore.toggleBoardColumn"
         @show-all="showAllColumns"
+      />
+      <RecordsBoardCardPanel
+        :id="CARD_PANEL_ID"
+        class="records-board-view__card"
+        :class="{ 'records-board-view__card--first': !(isBoardReady && hiddenCount > 0) }"
+        :fields="fieldsStore.fields"
+        :group-field="field"
+        :chosen-title-field="viewSettingsStore.boardTitleField"
+        :title-field="cardLayout.titleField"
+        :automatic-title-field="cardLayout.automaticTitleField"
+        :card-fields="cardLayout.fields"
+        :stored-card-field-keys="viewSettingsStore.settings.board.cardFieldKeys"
+        :is-automatic="isCardAutomatic"
+        @update:title-field-key="viewSettingsStore.setBoardTitleField"
+        @update:card-field-keys="viewSettingsStore.setBoardCardFields"
+        @reset="viewSettingsStore.resetBoardCard"
       />
     </template>
 
@@ -258,6 +274,7 @@ const emit = defineEmits<{
 
 const FIELD_SELECT_ID = 'board-field'
 const HIDDEN_COLUMNS_ID = 'board-hidden-columns'
+const CARD_PANEL_ID = 'board-card'
 const TAB_HEADING_ID = 'board-tab-heading'
 /** Fixed, never the field's choices: mid-navigation those belong to the table being left. */
 const SKELETON_CARD_COUNTS = [3, 2, 4, 1]
@@ -299,8 +316,17 @@ function columnOf(view: IBoardColumnView): IBoardColumnState {
 
 const cardLayout = computed<IBoardCardLayout>(() =>
   groupField.value
-    ? buildBoardCardLayout(props.layoutColumns, fieldsStore.fields, groupField.value)
-    : { titleField: undefined, fields: [] },
+    ? buildBoardCardLayout(props.layoutColumns, fieldsStore.fields, groupField.value, {
+        titleField: viewSettingsStore.boardTitleField,
+        cardFieldKeys: viewSettingsStore.settings.board.cardFieldKeys,
+      })
+    : { titleField: undefined, automaticTitleField: undefined, fields: [] },
+)
+
+const isCardAutomatic = computed(
+  () =>
+    viewSettingsStore.boardTitleField === undefined &&
+    viewSettingsStore.settings.board.cardFieldKeys === null,
 )
 
 function headingId(view: IBoardColumnView): string {
@@ -520,7 +546,9 @@ watch(hiddenCount, async (count, previous) => {
     margin-block: auto;
   }
 
+  // The summary gives way before a button squeezes its label onto two lines
   &__summary {
+    min-width: 0;
     font-family: var(--font-mono);
     font-size: var(--font-size-2xs);
     color: var(--color-text-secondary);
@@ -529,7 +557,13 @@ watch(hiddenCount, async (count, previous) => {
     @include truncate;
   }
 
-  &__hidden {
+  &__hidden,
+  &__card {
+    flex: none;
+  }
+
+  &__hidden,
+  &__card--first {
     margin-left: auto;
   }
 

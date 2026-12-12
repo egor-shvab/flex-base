@@ -11,6 +11,7 @@ test.beforeEach(async ({ seedTable }) => {
     'Deals',
     [
       { key: 'company', type: 'TEXT', name: 'Company' },
+      { key: 'owner', type: 'TEXT', name: 'Owner' },
       {
         key: 'stage',
         type: 'SELECT',
@@ -25,7 +26,7 @@ test.beforeEach(async ({ seedTable }) => {
     ],
     [
       { company: 'Hooli' },
-      { company: 'Initech', stage: 'Lead' },
+      { company: 'Initech', owner: 'Gavin', stage: 'Lead' },
       ...Array.from({ length: WON_COUNT }, (_, index) => ({
         company: `Won ${String(index + 1).padStart(2, '0')}`,
         stage: 'Won',
@@ -82,6 +83,33 @@ test('a member groups records by a field, and the board survives a cold load', a
   await column(page, 'Lead').getByRole('link', { name: 'Initech' }).click()
   await expect(page.getByRole('dialog', { name: 'Record details' })).toContainText('Initech')
   expect(consoleErrors).toEqual([])
+})
+
+test('a member chooses what a card shows, and it survives a reload', async ({ page }) => {
+  await openBoardByStage(page)
+  const lead = column(page, 'Lead')
+  await expect(lead.getByRole('article')).toContainText('Gavin')
+
+  await page.getByRole('button', { name: 'Card', exact: true }).click()
+  const popover = page.getByRole('dialog', { name: 'Card' })
+  let saved = settingsSaved(page)
+  await popover.getByRole('checkbox', { name: 'Owner' }).uncheck()
+  await saved
+  saved = settingsSaved(page)
+  await popover.getByRole('button', { name: /^Title/ }).click()
+  await page.getByRole('option', { name: 'Owner' }).click()
+  await saved
+  saved = settingsSaved(page)
+  await popover.getByRole('checkbox', { name: 'Company' }).check()
+  await saved
+  await page.reload()
+
+  await expect(lead.getByRole('link', { name: 'Gavin' })).toBeVisible()
+  await expect(lead.getByRole('article')).toContainText('Initech')
+  await expect(page.getByRole('button', { name: 'Card', exact: true })).toHaveAttribute(
+    'class',
+    /base-button--selected/,
+  )
 })
 
 test('a member hides a column from the keyboard and brings it back', async ({ page }) => {
@@ -205,4 +233,54 @@ test('a member who may not change records is offered no move', async ({ browser,
   await expect(viewer.getByText(/^Drag a card/)).toHaveCount(0)
 
   await viewer.context().close()
+})
+
+test('a card wraps a multi-value field, each value whole and inside the card', async ({
+  page,
+  seedTable,
+}) => {
+  const TAGS = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot', 'golf', 'hotel']
+  const tagged = await seedTable(
+    'Tagged',
+    [
+      { key: 'name', type: 'TEXT', name: 'Name' },
+      {
+        key: 'stage',
+        type: 'SELECT',
+        name: 'Stage',
+        options: { choices: [{ value: 'Won', color: 'green' }] },
+      },
+      {
+        key: 'tags',
+        type: 'SELECT',
+        name: 'Tags',
+        options: {
+          choices: TAGS.map((value) => ({ value, color: 'gray' as const })),
+          multiple: true,
+        },
+      },
+    ],
+    [{ name: 'Apollo', stage: 'Won', tags: TAGS }],
+  )
+  table = tagged
+  await openBoardByStage(page)
+
+  const card = column(page, 'Won').getByRole('article')
+  const badges = card.locator('.multi-value-cell .base-badge')
+  await expect(badges).toHaveCount(TAGS.length)
+
+  const layout = await card.evaluate((article) => {
+    const cardBox = article.getBoundingClientRect()
+    const boxes = [...article.querySelectorAll('.multi-value-cell .base-badge')].map((badge) =>
+      badge.getBoundingClientRect(),
+    )
+    return {
+      lineCount: new Set(boxes.map((box) => Math.round(box.top))).size,
+      isInside: boxes.every((box) => box.right <= cardBox.right && box.left >= cardBox.left),
+      heightCount: new Set(boxes.map((box) => Math.round(box.height))).size,
+    }
+  })
+
+  expect(layout).toEqual({ lineCount: expect.any(Number), isInside: true, heightCount: 1 })
+  expect(layout.lineCount).toBeGreaterThan(1)
 })

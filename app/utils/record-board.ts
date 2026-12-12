@@ -3,6 +3,7 @@ import type { IBoardColumnView } from '~/types/board-column'
 import { findTitleField, toShownFields, type ILayoutColumn } from '~/utils/column-layout'
 import { badgeColorFor } from '#shared/field-types/select'
 import type { IField } from '#shared/types/field'
+import { toCardColumns } from '#shared/utils/table-view'
 
 /** Fields a card shows below its title, at most. */
 export const BOARD_CARD_FIELD_LIMIT = 3
@@ -35,24 +36,49 @@ export function toBoardColumnViews(
 
 export interface IBoardCardLayout {
   titleField: IField | undefined
+  /** What titles a card with nothing chosen. */
+  automaticTitleField: IField | undefined
   fields: IField[]
 }
 
+/** The member's own choices for a card; `undefined` and `null` leave each automatic. */
+export interface IBoardCardChoice {
+  titleField: IField | undefined
+  cardFieldKeys: string[] | null
+}
+
 /**
- * What a card shows, from the member's column layout, leaving out the grouping field the column
- * already says: its title (`findTitleField`), then the next shown columns.
+ * What a card shows, leaving out the grouping field the column already says. Each part is the
+ * member's choice where they made one, else read from their column layout: the title
+ * (`findTitleField`), then the next shown columns.
  */
 export function buildBoardCardLayout(
   layoutColumns: readonly ILayoutColumn[],
   fields: readonly IField[],
   groupField: IField,
+  choice: IBoardCardChoice,
 ): IBoardCardLayout {
   const shown = toShownFields(layoutColumns, groupField.key)
-  const titleField = findTitleField(shown, fields)
+  const automaticTitleField = findTitleField(shown, fields)
+  const titleField = choice.titleField ?? automaticTitleField
+  const isBodyField = (field: IField) =>
+    field.key !== groupField.key && field.key !== titleField?.key
 
+  if (choice.cardFieldKeys === null) {
+    return {
+      titleField,
+      automaticTitleField,
+      fields: shown.filter(isBodyField).slice(0, BOARD_CARD_FIELD_LIMIT),
+    }
+  }
+
+  const fieldByKey = new Map(toCardColumns(fields).map((column) => [column.key, column]))
   return {
     titleField,
-    fields: shown.filter((field) => field !== titleField).slice(0, BOARD_CARD_FIELD_LIMIT),
+    automaticTitleField,
+    fields: choice.cardFieldKeys
+      .map((key) => fieldByKey.get(key))
+      .filter((field): field is IField => field !== undefined && isBodyField(field)),
   }
 }
 

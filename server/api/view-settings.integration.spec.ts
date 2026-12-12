@@ -23,8 +23,13 @@ let table: Awaited<ReturnType<typeof createTable>>
 
 const SETTINGS: ITableViewSettings = {
   view: 'BOARD',
-  calendar: { fieldKey: 'signed_on', colourFieldKey: 'stage' },
-  board: { fieldKey: 'stage', hiddenColumns: ['Lost', null] },
+  calendar: { fieldKey: 'signed_on', colourFieldKey: 'stage', titleFieldKey: null },
+  board: {
+    fieldKey: 'stage',
+    hiddenColumns: ['Lost', null],
+    titleFieldKey: null,
+    cardFieldKeys: null,
+  },
 }
 
 function params(user: TSeededUser) {
@@ -79,7 +84,7 @@ describe('a member’s view settings', () => {
     const next = {
       ...SETTINGS,
       view: 'CALENDAR',
-      calendar: { fieldKey: CREATED_AT_KEY, colourFieldKey: null },
+      calendar: { fieldKey: CREATED_AT_KEY, colourFieldKey: null, titleFieldKey: null },
     }
     await write(ada, next)
     await expect(read(ada)).resolves.toEqual({ settings: next })
@@ -101,7 +106,10 @@ describe('a member’s view settings', () => {
   it('read a field the role has since hidden as no field, and store it as none', async () => {
     const secret = await createField(table.id, { key: 'secret', type: 'DATE', order: 3 })
     await addMember(ada.workspace.id, mallory.id, 'Editor')
-    const onSecret = { ...SETTINGS, calendar: { fieldKey: 'secret', colourFieldKey: null } }
+    const onSecret = {
+      ...SETTINGS,
+      calendar: { fieldKey: 'secret', colourFieldKey: null, titleFieldKey: null },
+    }
     await write(mallory, onSecret)
 
     await hideFromEditor(secret.id)
@@ -113,6 +121,30 @@ describe('a member’s view settings', () => {
     await expect(read(mallory)).resolves.toEqual(written)
   })
 
+  it('keep chosen titles and card fields in order, dropping a card field the role hides', async () => {
+    const secret = await createField(table.id, { key: 'secret', type: 'TEXT', order: 3 })
+    await addMember(ada.workspace.id, mallory.id, 'Editor')
+    const chosen = {
+      ...SETTINGS,
+      calendar: { ...SETTINGS.calendar, titleFieldKey: 'company' },
+      board: {
+        ...SETTINGS.board,
+        titleFieldKey: 'company',
+        cardFieldKeys: ['secret', 'signed_on', 'stage'],
+      },
+    }
+    await expect(write(mallory, chosen)).resolves.toEqual({ settings: chosen })
+
+    await hideFromEditor(secret.id)
+
+    const { settings } = await read(mallory)
+    expect(settings.calendar.titleFieldKey).toBe('company')
+    expect(settings.board).toMatchObject({
+      titleFieldKey: 'company',
+      cardFieldKeys: ['signed_on', 'stage'],
+    })
+  })
+
   it('read a deleted field as no field, even when a field of another type takes its key', async () => {
     await write(ada, SETTINGS)
     await prisma.field.deleteMany({ where: { tableId: table.id, key: 'stage' } })
@@ -121,8 +153,8 @@ describe('a member’s view settings', () => {
     await expect(read(ada)).resolves.toEqual({
       settings: {
         view: 'BOARD',
-        calendar: { fieldKey: 'signed_on', colourFieldKey: null },
-        board: { fieldKey: null, hiddenColumns: [] },
+        calendar: { fieldKey: 'signed_on', colourFieldKey: null, titleFieldKey: null },
+        board: { fieldKey: null, hiddenColumns: [], titleFieldKey: null, cardFieldKeys: null },
       },
     })
   })
@@ -132,16 +164,26 @@ describe('what they do not keep', () => {
   it('store a field the table does not have as none', async () => {
     const { settings } = await write(ada, {
       ...SETTINGS,
-      board: { fieldKey: 'nope', hiddenColumns: ['Lost'] },
+      board: {
+        fieldKey: 'nope',
+        hiddenColumns: ['Lost'],
+        titleFieldKey: null,
+        cardFieldKeys: null,
+      },
     })
 
-    expect(settings.board).toEqual({ fieldKey: null, hiddenColumns: [] })
+    expect(settings.board).toEqual({
+      fieldKey: null,
+      hiddenColumns: [],
+      titleFieldKey: null,
+      cardFieldKeys: null,
+    })
   })
 
   it('store a field that cannot serve the mode as none', async () => {
     const { settings } = await write(ada, {
       ...SETTINGS,
-      calendar: { fieldKey: 'company', colourFieldKey: null },
+      calendar: { fieldKey: 'company', colourFieldKey: null, titleFieldKey: null },
     })
 
     expect(settings.calendar.fieldKey).toBeNull()

@@ -18,6 +18,10 @@ export function toSharedViewSettings(
 export function toJsonViewConfig({ calendar, board }: ITableViewSettings): Prisma.InputJsonObject {
   return {
     calendar: { ...calendar },
-    board: { ...board, hiddenColumns: [...board.hiddenColumns] },
+    board: {
+      ...board,
+      hiddenColumns: [...board.hiddenColumns],
+      cardFieldKeys: board.cardFieldKeys === null ? null : [...board.cardFieldKeys],
+    },
   }
 }

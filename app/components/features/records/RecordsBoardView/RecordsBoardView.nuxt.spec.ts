@@ -147,7 +147,7 @@ function chooseStage(hiddenColumns: (string | null)[] = []) {
   stored = {
     ...DEFAULT_TABLE_VIEW_SETTINGS,
     view: 'BOARD',
-    board: { fieldKey: 'stage', hiddenColumns },
+    board: { fieldKey: 'stage', hiddenColumns, titleFieldKey: null, cardFieldKeys: null },
   }
 }
 
@@ -220,7 +220,10 @@ describe('RecordsBoardView', () => {
   })
 
   it('asks again when the saved field no longer groups records', async () => {
-    stored = { ...DEFAULT_TABLE_VIEW_SETTINGS, board: { fieldKey: 'stage', hiddenColumns: [] } }
+    stored = {
+      ...DEFAULT_TABLE_VIEW_SETTINGS,
+      board: { fieldKey: 'stage', hiddenColumns: [], titleFieldKey: null, cardFieldKeys: null },
+    }
 
     const wrapper = await board([asMultiple(STAGE), selectField(['A'], { key: 'tier' })])
 
@@ -247,6 +250,35 @@ describe('RecordsBoardView', () => {
       const wrapper = await board([COMPANY, STAGE])
 
       expect(desktopColumns(wrapper)[0]!.get('li a').text()).toBe('Untitled')
+    })
+
+    it('draws cards with the title and fields the member chose, in their order', async () => {
+      const ownerName = textField('owner', { name: 'Owner' })
+      const won = record({
+        id: 'rec_1',
+        number: 1,
+        data: { company: 'Acme', owner: 'Ada', stage: 'Won' },
+      })
+      boardResponse = boardOf([{ value: 'Won', count: 1, records: [won] }])
+      stored = {
+        ...DEFAULT_TABLE_VIEW_SETTINGS,
+        view: 'BOARD',
+        board: {
+          fieldKey: 'stage',
+          hiddenColumns: [],
+          titleFieldKey: 'owner',
+          cardFieldKeys: ['stage', 'company'],
+        },
+      }
+
+      const wrapper = await board([COMPANY, STAGE, ownerName])
+      const card = wrapper.get('.record-board-card')
+
+      expect(card.get('.record-board-card__title').text()).toBe('Ada')
+      expect(card.findAll('.record-board-card__field dt').map((term) => term.text())).toEqual([
+        'Company',
+      ])
+      expect(wrapper.get('#board-card').classes()).toContain('base-button--selected')
     })
 
     it('loads a column’s next cards, saying how many are left to come', async () => {

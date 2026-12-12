@@ -1,4 +1,4 @@
-import { CALENDAR_RECORD_COLUMN_KEYS } from '#shared/constants/table-view'
+import { VIEW_RECORD_COLUMN_KEYS } from '#shared/constants/table-view'
 import {
   canColourRecords,
   canDateRecords,
@@ -9,15 +9,22 @@ import type { IField } from '#shared/types/field'
 import type { TRecordFilterValues } from '#shared/types/filter'
 import { toRangeIntersection } from '#shared/utils/calendar-day'
 import { buildQueryColumns, isRangeFilterValue } from '#shared/utils/filter'
+import { canLabelRecords } from '#shared/utils/record-label'
 
-const CALENDAR_RECORD_COLUMN_KEY_LIST: readonly string[] = CALENDAR_RECORD_COLUMN_KEYS
+const VIEW_RECORD_COLUMN_KEY_LIST: readonly string[] = VIEW_RECORD_COLUMN_KEYS
+
+function toViewRecordColumns(): IField[] {
+  return buildQueryColumns([]).filter((column) => VIEW_RECORD_COLUMN_KEY_LIST.includes(column.key))
+}
 
 /** What a calendar may date records by: the fields that place a record on a day, then Created and Updated. */
 export function toCalendarColumns(fields: readonly IField[]): IField[] {
-  const recordColumns = buildQueryColumns([]).filter((column) =>
-    CALENDAR_RECORD_COLUMN_KEY_LIST.includes(column.key),
-  )
-  return [...fields.filter(canDateRecords), ...recordColumns]
+  return [...fields.filter(canDateRecords), ...toViewRecordColumns()]
+}
+
+/** What a card may show under its title: every field, then Created and Updated. */
+export function toCardColumns(fields: readonly IField[]): IField[] {
+  return [...fields, ...toViewRecordColumns()]
 }
 
 function findFieldBy(
@@ -36,6 +43,11 @@ export function findGroupField(fields: readonly IField[], key: string | null): I
 /** The field `key` names, while a calendar may still colour its records by it. */
 export function findColourField(fields: readonly IField[], key: string | null): IField | undefined {
   return findFieldBy(fields, key, canColourRecords)
+}
+
+/** The field `key` names, while it may still name records. */
+export function findLabelField(fields: readonly IField[], key: string | null): IField | undefined {
+  return findFieldBy(fields, key, canLabelRecords)
 }
 
 /** The field or record column `key` names, while a calendar may still date records by it. */

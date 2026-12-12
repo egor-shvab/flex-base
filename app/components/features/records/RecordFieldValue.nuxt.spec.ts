@@ -193,4 +193,20 @@ describe('RecordFieldValue', () => {
       expect(wrapper.text().replace(/\s/g, ' ')).toBe('05 Jan 2026, 09:14')
     })
   })
+
+  describe('layout', () => {
+    it('hands the layout to a multi-value cell, which wraps only off a table row', async () => {
+      const column = asMultiple(selectField(['A', 'B'], { key: 'tags' }))
+      const row = rowWith(column, ['A', 'B'])
+
+      const inRow = await cell(column, row)
+      expect(inRow.getComponent(MultiValueCell).props('layout')).toBe('row')
+      expect(inRow.get('.multi-value-cell').classes()).not.toContain('multi-value-cell--wrapped')
+
+      const onCard = await mountTracked(RecordFieldValue, {
+        props: { record: row, column, layout: 'card' },
+      })
+      expect(onCard.get('.multi-value-cell').classes()).toContain('multi-value-cell--wrapped')
+    })
+  })
 })

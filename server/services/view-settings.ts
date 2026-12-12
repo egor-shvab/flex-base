@@ -9,7 +9,13 @@ import { buildTableNotFoundError } from '#server/utils/table-access'
 import { DEFAULT_TABLE_VIEW_SETTINGS } from '#shared/constants/table-view'
 import type { IField } from '#shared/types/field'
 import type { ITableViewSettings } from '#shared/types/view-settings'
-import { findCalendarColumn, findColourField, findGroupField } from '#shared/utils/table-view'
+import {
+  findCalendarColumn,
+  findColourField,
+  findGroupField,
+  findLabelField,
+  toCardColumns,
+} from '#shared/utils/table-view'
 
 interface IViewSettingsOwner {
   workspaceId: string
@@ -22,7 +28,8 @@ interface IViewSettingsOwner {
  * field since deleted, hidden by their role, widened to a list, narrowed in precision, or a new
  * field of another type that took the freed key — any of them is no field, so the answer reveals
  * nothing. Hidden board columns go with their field, but are never checked against its choices:
- * renaming a choice must not drop the rest.
+ * renaming a choice must not drop the rest. Card fields keep their order and lose only the keys
+ * that are no field; the grouping field stays, so grouping by another and back restores it.
  */
 function toEligibleViewSettings(
   settings: ITableViewSettings,
@@ -35,12 +42,24 @@ function toEligibleViewSettings(
     calendar: {
       fieldKey: findCalendarColumn(fields, settings.calendar.fieldKey)?.key ?? null,
       colourFieldKey: findColourField(fields, settings.calendar.colourFieldKey)?.key ?? null,
+      titleFieldKey: findLabelField(fields, settings.calendar.titleFieldKey)?.key ?? null,
     },
     board: {
       fieldKey: boardFieldKey,
       hiddenColumns: boardFieldKey === null ? [] : settings.board.hiddenColumns,
+      titleFieldKey: findLabelField(fields, settings.board.titleFieldKey)?.key ?? null,
+      cardFieldKeys: toEligibleCardFieldKeys(settings.board.cardFieldKeys, fields),
     },
   }
+}
+
+function toEligibleCardFieldKeys(
+  cardFieldKeys: string[] | null,
+  fields: readonly IField[],
+): string[] | null {
+  if (cardFieldKeys === null) return null
+  const columnKeys = new Set(toCardColumns(fields).map((column) => column.key))
+  return cardFieldKeys.filter((key) => columnKeys.has(key))
 }
 
 /** The defaults for a member who never changed the view. */

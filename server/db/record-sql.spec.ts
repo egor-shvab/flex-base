@@ -11,7 +11,7 @@ import {
 } from '#server/db/record-sql'
 import { FIELD_TYPES, MULTI_VALUE_BY_TYPE } from '#shared/field-types/registry'
 import { CREATED_AT_KEY, RECORD_NUMBER_KEY, UPDATED_AT_KEY } from '#shared/constants/filter'
-import { CALENDAR_RECORD_COLUMN_KEYS } from '#shared/constants/table-view'
+import { VIEW_RECORD_COLUMN_KEYS } from '#shared/constants/table-view'
 import { buildQueryColumns } from '#shared/utils/filter'
 import {
   ALL_TYPE_FIELDS,
@@ -544,7 +544,7 @@ describe('toDayExpr', () => {
     const recordColumns = buildQueryColumns([])
     const dated = recordColumns.filter((column) => toDayExpr(column) !== null)
 
-    expect(dated.map((column) => column.key)).toEqual([...CALENDAR_RECORD_COLUMN_KEYS])
+    expect(dated.map((column) => column.key)).toEqual([...VIEW_RECORD_COLUMN_KEYS])
   })
 
   it('names no day for a list, a time or a select', () => {

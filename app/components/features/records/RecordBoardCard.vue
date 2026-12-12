@@ -36,7 +36,7 @@
       <div v-for="field in fields" :key="field.key" class="record-board-card__field">
         <dt class="g-visually-hidden">{{ field.name }}</dt>
         <dd class="record-board-card__value">
-          <RecordFieldValue :record="record" :column="field" />
+          <RecordFieldValue :record="record" :column="field" layout="card" />
         </dd>
       </div>
     </dl>

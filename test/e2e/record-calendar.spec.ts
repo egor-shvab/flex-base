@@ -62,7 +62,7 @@ test('a member pages through months, and a chip opens its record', async ({
   await page.getByRole('button', { name: 'Next month' }).click()
   await expect(page).toHaveURL(/calendarDate=2026-06-01/)
   await expect(page.getByRole('heading', { name: 'June 2026' })).toBeVisible()
-  await expect(day(page, 'Wednesday, 3 June').getByRole('link')).toHaveText(['Foxtrot'])
+  await expect(day(page, 'Wednesday, 3 June').getByRole('link')).toHaveText(['#6 Foxtrot'])
 
   await page.reload()
   await day(page, 'Wednesday, 3 June').getByRole('link', { name: 'Foxtrot' }).click()
@@ -129,5 +129,22 @@ test('a record made from a day’s + starts on that day and lands in it', async 
   await dialog.getByRole('button', { name: 'Create record' }).click()
   await expect(dialog).toHaveCount(0)
 
-  await expect(sixth.getByRole('link')).toHaveText(['Hotel'])
+  await expect(sixth.getByRole('link')).toHaveText([/^#\d+ Hotel$/])
+})
+
+test('a member titles chips by another field, and the choice survives a reload', async ({
+  page,
+}) => {
+  await openCalendarByDue(page)
+
+  const saved = settingsSaved(page)
+  await page.getByRole('button', { name: /^Title/ }).click()
+  await page.getByRole('option', { name: 'Due' }).click()
+  await saved
+  await page.reload()
+
+  await expect(page.getByRole('button', { name: /^Title/ })).toHaveAccessibleName(/Due/)
+  await expect(day(page, 'Tuesday, 12 May').getByRole('link').first()).toHaveText(
+    /^#\d+ 2026-05-12$/,
+  )
 })

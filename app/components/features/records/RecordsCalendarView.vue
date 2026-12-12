@@ -39,8 +39,16 @@
 
     <template #toolbar>
       <BaseSelect
+        :id="TITLE_SELECT_ID"
+        class="records-calendar-view__option records-calendar-view__option--first"
+        aria-label="Title"
+        :options="titleOptions"
+        :model-value="toTitleSelectValue(viewSettingsStore.calendarTitleField)"
+        @update:model-value="setTitleField"
+      />
+      <BaseSelect
         :id="COLOUR_SELECT_ID"
-        class="records-calendar-view__colour"
+        class="records-calendar-view__option"
         aria-label="Colour"
         :options="colourOptions"
         :model-value="colourField?.key ?? NO_COLOUR_KEY"
@@ -93,9 +101,11 @@
                       :tabindex="isActive ? 0 : -1"
                     >
                       <BaseDot v-if="toChipColor(record) !== null" :color="toChipColor(record)" />
-                      <span class="records-calendar-view__chip-label">{{
-                        toChipLabel(record)
-                      }}</span>
+                      <!-- One line of text, so the space survives into the link's name -->
+                      <span class="records-calendar-view__chip-label"
+                        ><span class="records-calendar-view__chip-number">#{{ record.number }}</span
+                        >&#32;{{ toChipLabel(record) }}</span
+                      >
                     </NuxtLink>
                     <BaseButton
                       v-if="toHiddenCount(day.date) > 0"
@@ -254,6 +264,7 @@ import {
   summariseOutsideMonth,
   toRecordColor,
 } from '~/utils/record-calendar'
+import { buildTitleOptions, toTitleFieldKey, toTitleSelectValue } from '~/utils/record-title'
 import { RECORD_PAGE_SIZE } from '#shared/constants/record'
 import { canColourRecords, toCalendarDayValue } from '#shared/field-types/table-view'
 import type { TBadgeColor } from '#shared/types/color'
@@ -295,6 +306,7 @@ const emit = defineEmits<{
 
 const FIELD_SELECT_ID = 'calendar-field'
 const COLOUR_SELECT_ID = 'calendar-colour'
+const TITLE_SELECT_ID = 'calendar-title'
 /** Fixed, never the records': mid-navigation those belong to the month being left. */
 const SKELETON_LINES = [1, 0, 2, 0, 1, 3, 0]
 
@@ -357,11 +369,22 @@ function formatDayLabel(day: IMonthGridDay): string {
 
 const dateField = computed(() => viewSettingsStore.calendarDateField)
 
-const titleField = computed(() =>
+/** What titles chips with nothing chosen: the first shown column that can. */
+const automaticTitleField = computed(() =>
   dateField.value
     ? findTitleField(toShownFields(props.layoutColumns, dateField.value.key), fieldsStore.fields)
     : undefined,
 )
+
+const titleField = computed(() => viewSettingsStore.calendarTitleField ?? automaticTitleField.value)
+
+const titleOptions = computed<ISelectOption[]>(() =>
+  buildTitleOptions(fieldsStore.fields, automaticTitleField.value),
+)
+
+function setTitleField(key: string) {
+  void viewSettingsStore.setCalendarTitleField(toTitleFieldKey(key))
+}
 
 /**
  * A record made on a day starts on it: only where the date is a field the member may write, never
@@ -543,16 +566,22 @@ watch(
     }
   }
 
-  &__colour {
+  &__option {
     flex: 1 1 rem(120);
     max-width: rem(180);
-    margin-left: auto;
 
     @include below-compact {
       flex: 1 1 0;
       max-width: none;
-      margin-left: 0;
       min-width: 0;
+    }
+
+    &--first {
+      margin-left: auto;
+
+      @include below-compact {
+        margin-left: 0;
+      }
     }
   }
 
@@ -637,6 +666,12 @@ watch(
       background: var(--badge-bg);
       color: var(--badge-fg);
     }
+  }
+
+  // Inherits the chip's ink, so a tinted chip keeps its contrast
+  &__chip-number {
+    font-family: var(--font-mono);
+    font-weight: 400;
   }
 
   &__chip-label {

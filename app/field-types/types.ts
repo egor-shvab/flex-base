@@ -29,11 +29,13 @@ export interface IFieldCellProps {
   layout?: TCellLayout
 }
 
-export type TCellLayout = 'row' | 'detail'
+/** `'card'` is a board card: narrow, with room to wrap; a single value draws there as in a row. */
+export type TCellLayout = 'row' | 'card' | 'detail'
 
 export interface IMultiValueCellProps {
   field: IField
   value: string[]
+  layout?: TCellLayout
 }
 
 export interface IFilterSummaryContext {

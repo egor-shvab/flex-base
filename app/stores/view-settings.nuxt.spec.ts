@@ -12,8 +12,8 @@ const WS = 'k3f9x2m8qa'
 
 const STORED: ITableViewSettings = {
   view: 'BOARD',
-  calendar: { fieldKey: 'signed_on', colourFieldKey: null },
-  board: { fieldKey: 'stage', hiddenColumns: ['Lost'] },
+  calendar: { fieldKey: 'signed_on', colourFieldKey: null, titleFieldKey: null },
+  board: { fieldKey: 'stage', hiddenColumns: ['Lost'], titleFieldKey: null, cardFieldKeys: null },
 }
 
 interface ICall {
@@ -168,6 +168,8 @@ describe('useViewSettingsStore', () => {
     await store.setCalendarField('signed_on')
     await store.setCalendarColourField(null)
     await store.setBoardField('stage')
+    await store.setCalendarTitleField(null)
+    await store.setBoardTitleField(null)
 
     expect(writes()).toEqual([])
   })
@@ -180,7 +182,7 @@ describe('useViewSettingsStore', () => {
 
     expect(store.settings).toEqual({
       ...STORED,
-      calendar: { fieldKey: 'meeting_at', colourFieldKey: 'stage' },
+      calendar: { fieldKey: 'meeting_at', colourFieldKey: 'stage', titleFieldKey: null },
     })
   })
 
@@ -189,7 +191,42 @@ describe('useViewSettingsStore', () => {
 
     await store.setBoardField('priority')
 
-    expect(store.settings.board).toEqual({ fieldKey: 'priority', hiddenColumns: [] })
+    expect(store.settings.board).toEqual({
+      fieldKey: 'priority',
+      hiddenColumns: [],
+      titleFieldKey: null,
+      cardFieldKeys: null,
+    })
+  })
+
+  it('keeps the card choices when the board groups by another field', async () => {
+    const store = await loadedStore()
+    await store.setBoardCardFields(['signed_on'])
+
+    await store.setBoardField('priority')
+
+    expect(store.settings.board.cardFieldKeys).toEqual(['signed_on'])
+  })
+
+  it('chooses titles and card fields, and resets the card to automatic in one write', async () => {
+    const store = await loadedStore()
+
+    await store.setCalendarTitleField('company')
+    await store.setBoardTitleField('company')
+    await store.setBoardCardFields(['signed_on', 'stage'])
+    expect(store.settings.calendar.titleFieldKey).toBe('company')
+    expect(store.settings.board).toMatchObject({
+      titleFieldKey: 'company',
+      cardFieldKeys: ['signed_on', 'stage'],
+    })
+    const writeCount = writes().length
+
+    await store.resetBoardCard()
+
+    expect(store.settings.board).toMatchObject({ titleFieldKey: null, cardFieldKeys: null })
+    expect(writes()).toHaveLength(writeCount + 1)
+    await store.resetBoardCard()
+    expect(writes()).toHaveLength(writeCount + 1)
   })
 
   it('hides and shows a board column, the no-value one included', async () => {

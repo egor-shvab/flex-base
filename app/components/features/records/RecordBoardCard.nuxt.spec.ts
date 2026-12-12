@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import RecordBoardCard from '~/components/features/records/RecordBoardCard.vue'
 import type { IField } from '#shared/types/field'
-import { numberField, record, textField } from '~~/test/fixtures'
+import { asMultiple, numberField, record, selectField, textField } from '~~/test/fixtures'
 import { mountTracked, unmountAll } from '~~/test/mount'
 
 mockNuxtImport('useRoute', () => () => ({ params: {}, query: { sort: 'company' } }))
@@ -56,6 +56,17 @@ describe('RecordBoardCard', () => {
     expect(wrapper.findAll('dt').map((term) => term.text())).toEqual([VALUE.name])
     expect(wrapper.get('dd').text()).not.toBe('')
     expect(wrapper.get('.record-board-card__number').text()).toBe('#42')
+  })
+
+  it('wraps a multi-value field, each value whole', async () => {
+    const tags = asMultiple(selectField(['Urgent', 'Chore'], { key: 'tags', name: 'Tags' }))
+    const tagged = record({ id: 'rec_3', number: 8, data: { tags: ['Urgent', 'Chore'] } })
+
+    const wrapper = await card(COMPANY, [tags], tagged)
+
+    const list = wrapper.get('dd .multi-value-cell')
+    expect(list.classes()).toContain('multi-value-cell--wrapped')
+    expect(list.findAll('.base-badge').map((badge) => badge.text())).toEqual(['Urgent', 'Chore'])
   })
 
   it('draws no field list when it has no fields to show', async () => {

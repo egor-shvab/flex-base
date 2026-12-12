@@ -27,8 +27,13 @@ const FIELDS = [textField(), signedOn, meetingAt, stage]
 
 const STORED: ITableViewSettings = {
   view: 'CALENDAR',
-  calendar: { fieldKey: 'signed_on', colourFieldKey: 'stage' },
-  board: { fieldKey: 'stage', hiddenColumns: ['Lost', null] },
+  calendar: { fieldKey: 'signed_on', colourFieldKey: 'stage', titleFieldKey: null },
+  board: {
+    fieldKey: 'stage',
+    hiddenColumns: ['Lost', null],
+    titleFieldKey: null,
+    cardFieldKeys: null,
+  },
 }
 
 function storeRow(settings: ITableViewSettings) {
@@ -51,6 +56,24 @@ describe('ViewSettingsService.getViewSettings', () => {
     })
   })
 
+  it('reads a row stored before titles and card fields could be chosen as automatic', async () => {
+    prismaMock.tableViewSettings.findUnique.mockResolvedValue({
+      view: 'BOARD',
+      config: {
+        calendar: { fieldKey: 'signed_on', colourFieldKey: null },
+        board: { fieldKey: 'stage', hiddenColumns: [] },
+      },
+    })
+
+    await expect(
+      ViewSettingsService.getViewSettings('mem_1', 'tbl_deals', FIELDS),
+    ).resolves.toEqual({
+      view: 'BOARD',
+      calendar: { fieldKey: 'signed_on', colourFieldKey: null, titleFieldKey: null },
+      board: { fieldKey: 'stage', hiddenColumns: [], titleFieldKey: null, cardFieldKeys: null },
+    })
+  })
+
   it('is the default for a member who never changed the view', async () => {
     prismaMock.tableViewSettings.findUnique.mockResolvedValue(null)
 
@@ -60,7 +83,10 @@ describe('ViewSettingsService.getViewSettings', () => {
   })
 
   it('keeps a timestamp column as the calendar’s field, which no field list holds', async () => {
-    storeRow({ ...STORED, calendar: { fieldKey: CREATED_AT_KEY, colourFieldKey: null } })
+    storeRow({
+      ...STORED,
+      calendar: { fieldKey: CREATED_AT_KEY, colourFieldKey: null, titleFieldKey: null },
+    })
 
     const settings = await ViewSettingsService.getViewSettings('mem_1', 'tbl_deals', [])
 
@@ -74,16 +100,16 @@ describe('ViewSettingsService.getViewSettings', () => {
       ViewSettingsService.getViewSettings('mem_1', 'tbl_deals', [textField()]),
     ).resolves.toEqual({
       view: 'CALENDAR',
-      calendar: { fieldKey: null, colourFieldKey: null },
-      board: { fieldKey: null, hiddenColumns: [] },
+      calendar: { fieldKey: null, colourFieldKey: null, titleFieldKey: null },
+      board: { fieldKey: null, hiddenColumns: [], titleFieldKey: null, cardFieldKeys: null },
     })
   })
 
   it('drops a key whose field is no longer eligible: widened, coarsened, or another type', async () => {
     storeRow({
       ...STORED,
-      calendar: { fieldKey: 'signed_on', colourFieldKey: 'stage' },
-      board: { fieldKey: 'added_by', hiddenColumns: [] },
+      calendar: { fieldKey: 'signed_on', colourFieldKey: 'stage', titleFieldKey: null },
+      board: { fieldKey: 'added_by', hiddenColumns: [], titleFieldKey: null, cardFieldKeys: null },
     })
     const changed = [
       dateField('signed_on', { options: { datePrecision: 'month' } }),
@@ -93,12 +119,20 @@ describe('ViewSettingsService.getViewSettings', () => {
 
     const settings = await ViewSettingsService.getViewSettings('mem_1', 'tbl_deals', changed)
 
-    expect(settings.calendar).toEqual({ fieldKey: null, colourFieldKey: null })
+    expect(settings.calendar).toEqual({ fieldKey: null, colourFieldKey: null, titleFieldKey: null })
     expect(settings.board.fieldKey).toBeNull()
   })
 
   it('keeps hidden columns that match no choice: a renamed choice must not drop the rest', async () => {
-    storeRow({ ...STORED, board: { fieldKey: 'stage', hiddenColumns: ['Old name'] } })
+    storeRow({
+      ...STORED,
+      board: {
+        fieldKey: 'stage',
+        hiddenColumns: ['Old name'],
+        titleFieldKey: null,
+        cardFieldKeys: null,
+      },
+    })
 
     const settings = await ViewSettingsService.getViewSettings('mem_1', 'tbl_deals', FIELDS)
 
@@ -134,7 +168,10 @@ describe('ViewSettingsService.setViewSettings', () => {
   })
 
   it('accepts a timestamp column as the calendar’s field', async () => {
-    const settings = { ...STORED, calendar: { fieldKey: CREATED_AT_KEY, colourFieldKey: null } }
+    const settings = {
+      ...STORED,
+      calendar: { fieldKey: CREATED_AT_KEY, colourFieldKey: null, titleFieldKey: null },
+    }
 
     await expect(ViewSettingsService.setViewSettings(OWNER, settings, FIELDS)).resolves.toEqual(
       settings,
@@ -144,23 +181,47 @@ describe('ViewSettingsService.setViewSettings', () => {
   it.each([
     [
       'a calendar field of a type that dates nothing',
-      { calendar: { fieldKey: 'company', colourFieldKey: 'stage' } },
-      { calendar: { fieldKey: null, colourFieldKey: 'stage' } },
+      { calendar: { fieldKey: 'company', colourFieldKey: 'stage', titleFieldKey: null } },
+      { calendar: { fieldKey: null, colourFieldKey: 'stage', titleFieldKey: null } },
     ],
     [
       'a colour field without choices',
-      { calendar: { fieldKey: 'signed_on', colourFieldKey: 'meeting_at' } },
-      { calendar: { fieldKey: 'signed_on', colourFieldKey: null } },
+      { calendar: { fieldKey: 'signed_on', colourFieldKey: 'meeting_at', titleFieldKey: null } },
+      { calendar: { fieldKey: 'signed_on', colourFieldKey: null, titleFieldKey: null } },
     ],
     [
       'a board field the caller does not see, and its hidden columns',
-      { board: { fieldKey: 'secret', hiddenColumns: ['Lost'] } },
-      { board: { fieldKey: null, hiddenColumns: [] } },
+      {
+        board: {
+          fieldKey: 'secret',
+          hiddenColumns: ['Lost'],
+          titleFieldKey: null,
+          cardFieldKeys: null,
+        },
+      },
+      { board: { fieldKey: null, hiddenColumns: [], titleFieldKey: null, cardFieldKeys: null } },
     ],
     [
       'a multi-value board field',
-      { board: { fieldKey: 'tags', hiddenColumns: [] } },
-      { board: { fieldKey: null, hiddenColumns: [] } },
+      { board: { fieldKey: 'tags', hiddenColumns: [], titleFieldKey: null, cardFieldKeys: null } },
+      { board: { fieldKey: null, hiddenColumns: [], titleFieldKey: null, cardFieldKeys: null } },
+    ],
+    [
+      'a title field that cannot name records',
+      { calendar: { fieldKey: 'signed_on', colourFieldKey: 'stage', titleFieldKey: 'tags' } },
+      { calendar: { fieldKey: 'signed_on', colourFieldKey: 'stage', titleFieldKey: null } },
+    ],
+    [
+      'a card title the caller does not see',
+      {
+        board: {
+          fieldKey: 'stage',
+          hiddenColumns: [],
+          titleFieldKey: 'secret',
+          cardFieldKeys: null,
+        },
+      },
+      { board: { fieldKey: 'stage', hiddenColumns: [], titleFieldKey: null, cardFieldKeys: null } },
     ],
   ])('stores %s as none', async (_, change, stored) => {
     const tags = asMultiple(selectField(['A'], { key: 'tags' }))
@@ -176,8 +237,48 @@ describe('ViewSettingsService.setViewSettings', () => {
     )
   })
 
+  it('stores the chosen titles and card fields, keeping their order and the grouping field', async () => {
+    const settings: ITableViewSettings = {
+      ...STORED,
+      calendar: { ...STORED.calendar, titleFieldKey: 'company' },
+      board: {
+        ...STORED.board,
+        titleFieldKey: 'company',
+        cardFieldKeys: ['signed_on', 'stage', 'meeting_at'],
+      },
+    }
+
+    await expect(ViewSettingsService.setViewSettings(OWNER, settings, FIELDS)).resolves.toEqual(
+      settings,
+    )
+  })
+
+  it('drops from the card fields only those the caller does not see', async () => {
+    const settings: ITableViewSettings = {
+      ...STORED,
+      board: {
+        ...STORED.board,
+        cardFieldKeys: ['secret', 'signed_on', CREATED_AT_KEY, 'gone', 'company'],
+      },
+    }
+
+    await expect(
+      ViewSettingsService.setViewSettings(OWNER, settings, FIELDS),
+    ).resolves.toMatchObject({
+      board: { cardFieldKeys: ['signed_on', CREATED_AT_KEY, 'company'] },
+    })
+  })
+
   it('stores hidden columns that match no choice', async () => {
-    const settings = { ...STORED, board: { fieldKey: 'stage', hiddenColumns: ['Gone'] } }
+    const settings = {
+      ...STORED,
+      board: {
+        fieldKey: 'stage',
+        hiddenColumns: ['Gone'],
+        titleFieldKey: null,
+        cardFieldKeys: null,
+      },
+    }
 
     await expect(ViewSettingsService.setViewSettings(OWNER, settings, FIELDS)).resolves.toEqual(
       settings,

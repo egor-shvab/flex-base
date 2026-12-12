@@ -106,7 +106,7 @@ async function shownCalendar(
 ) {
   stored = {
     ...DEFAULT_TABLE_VIEW_SETTINGS,
-    calendar: { fieldKey, colourFieldKey },
+    calendar: { fieldKey, colourFieldKey, titleFieldKey: null },
   }
   await useRecordCalendarStore().fetchCalendar(
     { workspaceAddress: WS, tableAddress: '1', dateFieldKey: fieldKey },
@@ -177,7 +177,7 @@ describe('RecordsCalendarView', () => {
   it('asks again when the saved field no longer places records on a day', async () => {
     stored = {
       ...DEFAULT_TABLE_VIEW_SETTINGS,
-      calendar: { fieldKey: 'renewal', colourFieldKey: null },
+      calendar: { fieldKey: 'renewal', colourFieldKey: null, titleFieldKey: null },
     }
 
     const wrapper = await calendar([
@@ -190,7 +190,11 @@ describe('RecordsCalendarView', () => {
   it('shows a day’s first records as links to their dialogs, and the month’s counts', async () => {
     const wrapper = await shownCalendar()
 
-    expect(chipsOf(wrapper).map((chip) => chip.text())).toEqual(['Acme', 'Globex', 'Initech'])
+    expect(chipsOf(wrapper).map((chip) => chip.text())).toEqual([
+      '#1 Acme',
+      '#2 Globex',
+      '#3 Initech',
+    ])
     expect(chipsOf(wrapper)[0]?.attributes('href')).toContain('detail=1.1')
     expect(wrapper.text()).toContain('5 of 10 records dated here')
     expect(wrapper.text()).toContain('4 records · 1 without a date')
@@ -233,7 +237,29 @@ describe('RecordsCalendarView', () => {
     expect(chipsOf(neutral)[0]?.classes()).not.toContain('records-calendar-view__chip--tinted')
     expect(
       neutral.findAll('.base-card__header .base-select__value').map((value) => value.text()),
-    ).toEqual(['Renewal', 'None'])
+    ).toEqual(['Renewal', 'Automatic (Company)', 'None'])
+  })
+
+  it('titles chips by the field chosen, and back by the first shown one with Automatic', async () => {
+    const wrapper = await shownCalendar()
+    const titleSelect = wrapper.get('#calendar-title').element.closest('.base-select')!
+
+    await openWithin(titleSelect)
+    expect(labels()).toContain('Stage')
+    await chooseLabel('Stage')
+
+    await expect.poll(() => chipsOf(wrapper)[0]?.text()).toBe('#1 Won')
+    await expect
+      .poll(() => written.map((settings) => settings.calendar.titleFieldKey))
+      .toEqual(['stage'])
+
+    await openWithin(titleSelect)
+    await chooseLabel('Automatic (Company)')
+
+    await expect.poll(() => chipsOf(wrapper)[0]?.text()).toBe('#1 Acme')
+    await expect
+      .poll(() => written.map((settings) => settings.calendar.titleFieldKey))
+      .toEqual(['stage', null])
   })
 
   describe('a record made on a day', () => {

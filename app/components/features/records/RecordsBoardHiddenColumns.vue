@@ -17,20 +17,12 @@
     </template>
 
     <template #default="{ dismiss }">
-      <div class="records-board-hidden__panel">
-        <header class="records-board-hidden__head">
-          <div class="records-board-hidden__title">
-            <span class="records-board-hidden__heading">Columns on this board</span>
-            <span class="records-board-hidden__hint">Only you see which columns are hidden.</span>
-          </div>
-          <BaseButton
-            variant="icon"
-            prepend-icon="material-symbols:close-rounded"
-            label="Close"
-            @click="dismiss"
-          />
-        </header>
-
+      <BasePopoverPanel
+        class="records-board-hidden__panel"
+        heading="Columns on this board"
+        hint="Only you see which columns are hidden."
+        @close="dismiss"
+      >
         <ul class="records-board-hidden__list">
           <li
             v-for="(column, index) in columns"
@@ -48,7 +40,7 @@
           </li>
         </ul>
 
-        <footer class="records-board-hidden__foot">
+        <template #footer>
           <BaseButton
             variant="secondary"
             prepend-icon="material-symbols:visibility-outline-rounded"
@@ -56,8 +48,8 @@
           >
             Show all columns
           </BaseButton>
-        </footer>
-      </div>
+        </template>
+      </BasePopoverPanel>
     </template>
   </BasePopover>
 </template>
@@ -90,47 +82,18 @@ function showAll(dismiss: () => void) {
 <style lang="scss" scoped>
 .records-board-hidden {
   &__panel {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
     width: rem(300);
-    max-width: 100%;
 
     @include below-compact {
       width: auto;
     }
   }
 
-  &__head {
-    display: flex;
-    align-items: flex-start;
-    gap: rem(10);
-    padding: rem(12) rem(12) rem(10) rem(16);
-    border-bottom: 1px solid var(--color-border-subtle);
-  }
-
-  &__title {
-    @include stack(2);
-
-    flex: 1;
-    min-width: 0;
-    padding-top: rem(4);
-  }
-
-  &__heading {
-    font-size: var(--font-size-lg);
-    font-weight: 600;
-  }
-
-  &__hint,
-  &__count {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-  }
-
   &__count {
     flex: none;
     font-family: var(--font-mono);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
   }
 
   &__list {
@@ -154,12 +117,6 @@ function showAll(dismiss: () => void) {
     flex: 1;
     min-width: 0;
     padding: 0 rem(8);
-  }
-
-  &__foot {
-    display: flex;
-    padding: rem(10) rem(12) rem(10) rem(16);
-    border-top: 1px solid var(--color-border-subtle);
   }
 }
 </style>
