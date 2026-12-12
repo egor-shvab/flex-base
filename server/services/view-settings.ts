@@ -113,7 +113,7 @@ async function getViewSettings(
     : DEFAULT_TABLE_VIEW_SETTINGS
 }
 
-async function putViewSettings(
+async function setViewSettings(
   { workspaceId, memberId, tableId }: IViewSettingsOwner,
   settings: ITableViewSettings,
   fields: readonly IField[],
@@ -140,5 +140,5 @@ async function putViewSettings(
 
 export const ViewSettingsService = {
   getViewSettings,
-  putViewSettings,
+  setViewSettings,
 }

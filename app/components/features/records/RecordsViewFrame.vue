@@ -118,22 +118,23 @@ const chosenField = computed(() => props.fields.find((field) => field.key === pr
     min-width: 0;
   }
 
-  // Above compact the summary truncates first; below it the leading controls take a row
+  // The view's own controls lead; where the selects no longer fit beside them they wrap to a row
+  // of their own, kept at the right — below compact always, halves each
   &--led &__toolbar {
-    @include below-compact {
-      flex-wrap: wrap;
-    }
+    flex-wrap: wrap;
   }
 
-  // The view's own controls lead; below compact the selects take a row of their own, halves each
   &--led &__label {
     margin-left: auto;
   }
 
   &--led &__select {
+    flex: 1 1 rem(140);
+    max-width: rem(220);
+
     @include below-compact {
       flex: 1 1 0;
-      width: auto;
+      max-width: none;
       min-width: 0;
     }
   }

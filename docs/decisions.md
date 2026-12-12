@@ -453,6 +453,15 @@ one, so a reset could come back as the layout it replaced.
 Rejected: one row per field (a reorder rewrites them all), and `If-Match` (the only conflict is a
 person against their own other tab).
 
+### A records view is a member's row, not the URL
+
+Which view a table opens in — Table, Calendar or Board — and each view's field, colour and hidden
+columns are `TableViewSettings`, for the column layout's reasons: SSR draws the chosen view on first
+paint, on any device. A shared link carries the query and opens in the **recipient's** own view;
+only the calendar's month (`calendarDate`) is in the URL, as a position, not a preference. Each
+view keeps its choices while another shows, so switching back loses nothing. Rejected: `?view=`
+(a link would switch the recipient's view, and an address without it would forget the sender's).
+
 ### A relation stays inside its workspace because a table never moves
 
 `requireFieldTarget` looks the target up in the caller's workspace, and relation options and linked
@@ -650,6 +659,11 @@ of `toRecordQueryParams`, shared by page and endpoint — builds the domain mode
   otherwise become a site-wide search); `buildFilterParamClaims` seeds its set with them. The drop is
   per param name, so a NUMBER keyed `page` keeps `page_from`/`page_to`. Such a field claims nothing,
   so `toFilterableFields` removes its control (no dead control) but it still renders and sorts.
+- **A param the page or a view owns is camelCase** (`calendarDate`, `groupField`, `calendarFrom`…):
+  a field key matches `^[a-z0-9_]+$`, so no field can ever claim it and it needs no place in the
+  reserved list. A lowercase name would shadow a field keyed alike, and reserving it would leave
+  every older such field unfilterable (`limitations.md` → _A legacy field keyed like a reserved
+  param cannot be filtered_).
 - **A blank `?search=` is absent**, in the schema as in the codec (a preprocess maps
   blank-after-trim to `undefined` before the length floor). `?search=a` is still a 400.
 
@@ -709,6 +723,14 @@ in their transactions** — `_count.records` was a `COUNT(*)` per table on every
 after every write. Rejected: the capped subquery, which would print `1000+` in a sidebar. **Any new
 path that inserts or deletes records must move it too** (the seeds do); a row that skips it leaves
 the number wrong for good.
+
+### A board is one pass with window functions, not a query per column
+
+Every column's first cards and its exact count come from `row_number()` and `count(*)` partitioned
+by the column, over the list's own WHERE and ORDER BY (`buildBoardQuery`); the calendar reads its
+days the same way. Rejected: a `LATERAL` subquery per choice and a statement per column — each
+re-applies the filters and search once per column, up to `FIELD_CHOICES_MAX` + 1 times, where one
+scan answers all of them. The cost is that the pass reads every matching row (`limitations.md`).
 
 ### Type-only imports are invisible to HMR, and `compiler-sfc` caches resolved types
 
@@ -951,6 +973,16 @@ first press. **`usePopover` registers no Escape listener and must never grow one
 focusable (the failed state's Retry) after the whole app. Forward only; leaving the panel does not
 cancel the default; `retry()` and `clear()` hand focus back to the control before unmounting the
 button pressed.
+
+### A card is dragged by mouse or pen only; Move to… is the way for touch and keyboard
+
+`useCardDrag` is our own, on pointer events, and ignores `pointerType === 'touch'`: on a phone a
+drag would fight the board's own scrolling. Every move is also a single action in the card's `⋯`
+menu, **Move to…** (a bottom sheet below compact), which SC 2.5.7 requires anyway. Its listeners sit
+on the board's scroller, not on `document`; Escape cancels through focus moved to the card's `⋯` on
+drag start, so no third `document` Escape listener appears (_Escape is swallowed only while
+something of ours is open_). Rejected: HTML5 drag-and-drop (no touch, no styled ghost, no
+autoscroll) and a drag library for one surface.
 
 ### A popover opened inside another does not close it
 

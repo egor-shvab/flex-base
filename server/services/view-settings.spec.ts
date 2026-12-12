@@ -114,13 +114,13 @@ describe('ViewSettingsService.getViewSettings', () => {
   })
 })
 
-describe('ViewSettingsService.putViewSettings', () => {
+describe('ViewSettingsService.setViewSettings', () => {
   beforeEach(() => {
     prismaMock.tableViewSettings.upsert.mockResolvedValue({ tableId: OWNER.tableId })
   })
 
   it('upserts the caller’s own row, the mode in its column and the rest in config', async () => {
-    await expect(ViewSettingsService.putViewSettings(OWNER, STORED, FIELDS)).resolves.toEqual(
+    await expect(ViewSettingsService.setViewSettings(OWNER, STORED, FIELDS)).resolves.toEqual(
       STORED,
     )
 
@@ -136,7 +136,7 @@ describe('ViewSettingsService.putViewSettings', () => {
   it('accepts a timestamp column as the calendar’s field', async () => {
     const settings = { ...STORED, calendar: { fieldKey: CREATED_AT_KEY, colourFieldKey: null } }
 
-    await expect(ViewSettingsService.putViewSettings(OWNER, settings, FIELDS)).resolves.toEqual(
+    await expect(ViewSettingsService.setViewSettings(OWNER, settings, FIELDS)).resolves.toEqual(
       settings,
     )
   })
@@ -156,7 +156,7 @@ describe('ViewSettingsService.putViewSettings', () => {
     const tags = asMultiple(selectField(['A'], { key: 'tags' }))
 
     await expect(
-      ViewSettingsService.putViewSettings(OWNER, { ...STORED, ...change }, [...FIELDS, tags]),
+      ViewSettingsService.setViewSettings(OWNER, { ...STORED, ...change }, [...FIELDS, tags]),
     ).rejects.toMatchObject({ statusCode: 400 })
     expect(prismaMock.tableViewSettings.upsert).not.toHaveBeenCalled()
   })
@@ -164,7 +164,7 @@ describe('ViewSettingsService.putViewSettings', () => {
   it('stores hidden columns that match no choice', async () => {
     const settings = { ...STORED, board: { fieldKey: 'stage', hiddenColumns: ['Gone'] } }
 
-    await expect(ViewSettingsService.putViewSettings(OWNER, settings, FIELDS)).resolves.toEqual(
+    await expect(ViewSettingsService.setViewSettings(OWNER, settings, FIELDS)).resolves.toEqual(
       settings,
     )
   })
@@ -177,7 +177,7 @@ describe('ViewSettingsService.putViewSettings', () => {
       }),
     )
 
-    await expect(ViewSettingsService.putViewSettings(OWNER, STORED, FIELDS)).rejects.toMatchObject({
+    await expect(ViewSettingsService.setViewSettings(OWNER, STORED, FIELDS)).rejects.toMatchObject({
       statusCode: 404,
     })
   })
