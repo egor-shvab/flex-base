@@ -269,8 +269,8 @@
               <div style="flex:1;min-height:0;overflow:auto">
                 <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:#ededef">
                   <sc-for list="{{ calCells }}" as="c" hint-placeholder-count="35">
-                    <div style="min-height:112px;min-width:0;background:{{ c.bg }};padding:6px 6px 7px;display:flex;flex-direction:column;gap:4px">
-                      <span style="align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;width:{{ c.numW }};height:22px;border-radius:{{ c.numRadius }};background:{{ c.numBg }};color:{{ c.numFg }};margin:{{ c.numMargin }};padding:0 2px;font-family:'IBM Plex Mono',monospace;font-size:12px">{{ c.day }}</span>
+                    <div onPointerEnter="{{ c.onHover }}" onPointerLeave="{{ onCalUnhover }}" style="min-height:112px;min-width:0;background:{{ c.bg }};padding:6px 6px 7px;display:flex;flex-direction:column;gap:4px">
+                      <div style="display:flex;align-items:center;justify-content:space-between;height:24px"><span style="display:inline-flex;align-items:center;justify-content:center;width:{{ c.numW }};height:22px;border-radius:{{ c.numRadius }};background:{{ c.numBg }};color:{{ c.numFg }};margin:{{ c.numMargin }};padding:0 2px;font-family:'IBM Plex Mono',monospace;font-size:12px">{{ c.day }}</span><sc-for list="{{ c.add }}" as="a" hint-placeholder-count="0"><button aria-label="{{ a.label }}" title="{{ a.label }}" onClick="{{ a.onClick }}" style="width:24px;height:24px;flex:none;border:none;border-radius:6px;background:transparent;color:#5c5c66;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#e9e9ec;color:#18181b">add</button></sc-for></div>
                       <sc-for list="{{ c.chips }}" as="chip" hint-placeholder-count="0">
                         <button onClick="{{ chip.onClick }}" style="display:flex;align-items:center;gap:6px;width:100%;min-width:0;height:24px;padding:0 8px;border:1px solid {{ chip.border }};border-radius:6px;background:{{ chip.bg }};color:{{ chip.fg }};font-family:inherit;font-size:12px;font-weight:500;text-align:left;cursor:pointer"><span style="display:{{ chip.dotDisplay }};width:6px;height:6px;border-radius:2px;background:{{ chip.dot }};flex:none"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ chip.name }}</span></button>
                       </sc-for>
@@ -486,6 +486,16 @@
             <button style="min-height:40px;display:flex;align-items:center;gap:9px;padding:6px 10px;border:none;border-radius:8px;background:transparent;font-family:inherit;color:#18181b;text-align:left;cursor:pointer" style-hover="background:#f6f6f7"><span style="display:{{ r.dotDisplay }};width:6px;height:6px;border-radius:2px;background:{{ r.dot }};flex:none"></span><span style="flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span><span style="flex:none;display:{{ r.badgeDisplay }};align-items:center;height:22px;padding:0 8px;border-radius:6px;background:{{ r.bg }};color:{{ r.fg }};font-size:12px;font-weight:500">{{ r.stage }}</span><span style="flex:none;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#6d6d77">{{ r.no }}</span></button>
           </sc-for>
         </div>
+        <div style="display:flex;justify-content:flex-end;padding:10px 12px;border-top:1px solid #ededef">
+          <button onClick="{{ onCreateOnOpenDay }}" style="display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:1px solid #c7c7cc;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer" style-hover="background:#f6f6f7"><span style="font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">add</span>New record</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ hasCreateNote }}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:58;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);padding:8px 8px 8px 14px;background:#18181b;color:#fff;border-radius:10px;box-shadow:0 12px 28px rgba(24,24,27,.24);font-size:13px">
+        <span>{{ createNote }}</span>
+        <button onClick="{{ onCloseCreateNote }}" style="height:28px;padding:0 10px;border:none;border-radius:6px;background:rgba(255,255,255,.12);color:#fff;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">OK</button>
       </div>
     </sc-if>
 
@@ -588,6 +598,7 @@
             <div style="flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px;background:#fafafa;border-top:1px solid #e4e4e7;border-bottom:1px solid #ededef">
               <h3 style="font-size:14px;font-weight:600">{{ calSelTitle }}</h3>
               <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#6d6d77">{{ calSelCount }}</span>
+              <button aria-label="{{ calSelAddLabel }}" onClick="{{ onCreateOnSelDay }}" style="margin-left:auto;width:36px;height:36px;flex:none;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">add</button>
             </div>
             <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column">
               <sc-for list="{{ calSelRows }}" as="r" hint-placeholder-count="3">
@@ -1067,6 +1078,8 @@ class Component extends DCLogic {
     calY: TODAY.y,
     calM: TODAY.m,
     calSel: dayKey(TODAY.y, TODAY.m, TODAY.d),
+    calHover: null,
+    createdOn: null,
     boardShown: {},
     boardTab: STAGES[0].name,
     columns: DEFAULT_LAYOUT,
@@ -1084,6 +1097,10 @@ class Component extends DCLogic {
     dragOver: null,
     ghost: { x: 0, y: 0 }
   };
+
+  createOnDay(key) {
+    this.setState({ calDay: null, createdOn: key });
+  }
 
   moveRecord(no, key) {
     this.setState((s) => {
@@ -1537,7 +1554,9 @@ class Component extends DCLogic {
         numFg: isToday ? '#ffffff' : (inMonth ? '#5c5c66' : '#6d6d77'),
         numMargin: '0',
         chips: recs.slice(0, 3).map(recChip),
-        more: recs.length > 3 ? [{ label: '+' + (recs.length - 3) + ' more', onClick: () => this.setState({ calDay: key }) }] : []
+        more: recs.length > 3 ? [{ label: '+' + (recs.length - 3) + ' more', onClick: () => this.setState({ calDay: key }) }] : [],
+        add: this.state.calHover === key || isToday ? [{ label: 'New record on ' + dayTitle(key), onClick: () => this.createOnDay(key) }] : [],
+        onHover: () => { if (this.state.calHover !== key) this.setState({ calHover: key }); }
       });
       const selected = this.state.calSel === key;
       calMobDays.push({
@@ -1828,6 +1847,13 @@ class Component extends DCLogic {
       calOutsideCount: String(datedRecs.length - inMonthCount),
       calUndatedCount: String(total - datedRecs.length),
       calSelTitle: dayTitle(this.state.calSel),
+      calSelAddLabel: 'New record on ' + dayTitle(this.state.calSel),
+      onCreateOnSelDay: () => this.createOnDay(this.state.calSel),
+      onCreateOnOpenDay: () => this.createOnDay(this.state.calDay),
+      onCalUnhover: () => this.setState({ calHover: null }),
+      hasCreateNote: !!this.state.createdOn,
+      createNote: this.state.createdOn ? 'The New record form opens with Renewal set to ' + dayTitle(this.state.createdOn) : '',
+      onCloseCreateNote: () => this.setState({ createdOn: null }),
       calSelCount: countLabel(selRecs.length),
       calSelRows: selRecs.map(recChip),
       calSelEmpty: selRecs.length === 0,

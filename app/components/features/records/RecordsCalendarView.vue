@@ -110,6 +110,17 @@
                       >
                     </BaseButton>
                   </div>
+                  <!-- After the day's records in the tab order, though it sits in the corner -->
+                  <BaseButton
+                    v-if="canCreateOnDay"
+                    class="records-calendar-view__add"
+                    variant="icon"
+                    size="sm"
+                    prepend-icon="material-symbols:add-rounded"
+                    :label="`New record on ${day.label}`"
+                    :tabindex="isActive ? 0 : -1"
+                    @click="createOnDay(field, day.date)"
+                  />
                 </template>
               </BaseMonthGrid>
             </div>
@@ -163,6 +174,14 @@
                 <span v-if="isCalendarReady" class="records-calendar-view__day-count">
                   {{ formatCount(findDay(selectedDate)?.count ?? 0, 'record') }}
                 </span>
+                <BaseButton
+                  v-if="canCreateOnDay"
+                  class="records-calendar-view__day-add"
+                  variant="icon"
+                  prepend-icon="material-symbols:add-rounded"
+                  :label="`New record on ${formatDayTitle(selectedDate)}`"
+                  @click="createOnDay(field, selectedDate)"
+                />
               </header>
               <RecordsCalendarDayList
                 v-if="isCalendarReady"
@@ -201,6 +220,15 @@
           @more="showMoreRecords(field, openDate)"
           @open="openDate = null"
         />
+        <template v-if="canCreateOnDay" #footer>
+          <BaseButton
+            variant="secondary"
+            prepend-icon="material-symbols:add-rounded"
+            @click="createOnDay(field, openDate)"
+          >
+            New record
+          </BaseButton>
+        </template>
       </LazyBaseModal>
     </template>
   </RecordsViewFrame>
@@ -227,10 +255,15 @@ import {
   toRecordColor,
 } from '~/utils/record-calendar'
 import { RECORD_PAGE_SIZE } from '#shared/constants/record'
-import { canColourRecords } from '#shared/field-types/table-view'
+import { canColourRecords, toCalendarDayValue } from '#shared/field-types/table-view'
 import type { TBadgeColor } from '#shared/types/color'
 import type { IField } from '#shared/types/field'
-import type { IRecord, IRecordCalendarDay, IRecordQueryState } from '#shared/types/record'
+import type {
+  IRecord,
+  IRecordCalendarDay,
+  IRecordQueryState,
+  TRecordData,
+} from '#shared/types/record'
 import { buildRecordLabel } from '#shared/utils/record-label'
 import { toRecordQueryKey } from '#shared/utils/record-query'
 import { toCalendarColumns } from '#shared/utils/table-view'
@@ -251,11 +284,13 @@ const props = defineProps<{
   /** `null` until mounted: only the browser knows what day it is. */
   todayDate: string | null
   layoutColumns: ILayoutColumn[]
+  canCreate: boolean
 }>()
 
 const emit = defineEmits<{
   /** A day of the month to show; `null` for today's. */
   navigate: [date: string | null]
+  create: [initialData: TRecordData]
 }>()
 
 const FIELD_SELECT_ID = 'calendar-field'
@@ -341,6 +376,25 @@ function findCalendarTitleField(dateField: IField): IField | undefined {
 const dateField = computed(() =>
   calendarColumns.value.find((field) => field.key === viewSettingsStore.settings.calendar.fieldKey),
 )
+
+/**
+ * A record made on a day starts on it: only where the date is a field the member may write, never
+ * Created or Updated, which the record's writes set.
+ */
+const canCreateOnDay = computed(() => {
+  const field = dateField.value
+  return (
+    props.canCreate &&
+    field !== undefined &&
+    fieldsStore.fields.some((tableField) => tableField.id === field.id) &&
+    !fieldsStore.readOnlyFieldIds.has(field.id)
+  )
+})
+
+function createOnDay(field: IField, date: string) {
+  openDate.value = null
+  emit('create', { [field.key]: toCalendarDayValue(field, date) })
+}
 
 function toChipLabel(record: IRecord): string {
   const titleField = dateField.value ? findCalendarTitleField(dateField.value) : undefined
@@ -547,6 +601,27 @@ watch(
     flex: 1;
     min-height: 0;
     overflow: auto;
+  }
+
+  // Shown where a pointer rests or focus is, and always where nothing can hover
+  &__add {
+    position: absolute;
+    top: rem(5);
+    right: rem(5);
+    opacity: 0;
+
+    :deep(.base-month-grid__day:hover) &,
+    :deep(.base-month-grid__day:focus-within) & {
+      opacity: 1;
+    }
+
+    @media (hover: none) {
+      opacity: 1;
+    }
+  }
+
+  &__day-add {
+    margin-left: auto;
   }
 
   &__chips {

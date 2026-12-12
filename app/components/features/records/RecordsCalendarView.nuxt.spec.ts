@@ -81,7 +81,7 @@ function calendarOf(): IRecordCalendar {
   }
 }
 
-async function calendar(fields: IField[]) {
+async function calendar(fields: IField[], canCreate = false) {
   useFieldsStore().fields = fields
   await useViewSettingsStore().fetchSettings(WS, '1')
   return mountTracked(RecordsCalendarView, {
@@ -94,22 +94,36 @@ async function calendar(fields: IField[]) {
       anchorDate: ANCHOR,
       todayDate: '2026-05-20',
       layoutColumns: buildLayoutColumns(buildQueryColumns(fields), []),
+      canCreate,
     },
   })
 }
 
 /** A calendar dated by Renewal with its month read, as the page leaves it. */
-async function shownCalendar(colourFieldKey: string | null = null) {
+async function shownCalendar(
+  colourFieldKey: string | null = null,
+  { canCreate = false, fieldKey = 'renewal' } = {},
+) {
   stored = {
     ...DEFAULT_TABLE_VIEW_SETTINGS,
-    calendar: { fieldKey: 'renewal', colourFieldKey },
+    calendar: { fieldKey, colourFieldKey },
   }
   await useRecordCalendarStore().fetchCalendar(
-    { workspaceAddress: WS, tableAddress: '1', dateFieldKey: 'renewal' },
+    { workspaceAddress: WS, tableAddress: '1', dateFieldKey: fieldKey },
     QUERY,
     buildMonthGrid(ANCHOR).window,
   )
-  return calendar([COMPANY, RENEWAL, STAGE])
+  return calendar([COMPANY, RENEWAL, STAGE], canCreate)
+}
+
+function findDialogNewRecord() {
+  return [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(
+    (button) => button.textContent?.includes('New record'),
+  )
+}
+
+function addButtonsOf(wrapper: Awaited<ReturnType<typeof calendar>>) {
+  return wrapper.findAll('.records-calendar-view__add')
 }
 
 function chipsOf(wrapper: Awaited<ReturnType<typeof calendar>>) {
@@ -133,6 +147,7 @@ describe('RecordsCalendarView', () => {
       referencedFiles: {},
     }
     listQueries = []
+    useFieldsStore().readOnlyFieldIds = new Set()
     useRecordCalendarStore().clearState()
   })
 
@@ -219,5 +234,58 @@ describe('RecordsCalendarView', () => {
     expect(
       neutral.findAll('.base-card__header .base-select__value').map((value) => value.text()),
     ).toEqual(['Renewal', 'None'])
+  })
+
+  describe('a record made on a day', () => {
+    it('starts on the day of the cell’s +, named for that day', async () => {
+      const wrapper = await shownCalendar(null, { canCreate: true })
+
+      const add = wrapper.get('[aria-label="New record on Tuesday, 12 May"]')
+      await add.trigger('click')
+
+      expect(wrapper.emitted('create')).toEqual([[{ renewal: '2026-05-12' }]])
+      expect(addButtonsOf(wrapper).length).toBe(buildMonthGrid(ANCHOR).weeks.flat().length)
+    })
+
+    it('starts on the open day from its dialog, closing the dialog first', async () => {
+      const wrapper = await shownCalendar(null, { canCreate: true })
+      await wrapper.get('.records-calendar-view__more').trigger('click')
+
+      await expect.poll(findDialogNewRecord).toBeDefined()
+      findDialogNewRecord()!.click()
+
+      expect(wrapper.emitted('create')).toEqual([[{ renewal: '2026-05-12' }]])
+      await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull()
+    })
+
+    it('is offered on the phone’s chosen day', async () => {
+      const wrapper = await shownCalendar(null, { canCreate: true })
+
+      await wrapper.get('.records-calendar-view__day-add').trigger('click')
+
+      expect(wrapper.emitted('create')).toEqual([[{ renewal: '2026-05-20' }]])
+    })
+
+    it('is not offered to a member who may not create records', async () => {
+      const wrapper = await shownCalendar(null, { canCreate: false })
+
+      expect(addButtonsOf(wrapper)).toHaveLength(0)
+      expect(wrapper.find('.records-calendar-view__day-add').exists()).toBe(false)
+    })
+
+    it('is not offered where the date is one the member may only read', async () => {
+      useFieldsStore().readOnlyFieldIds = new Set([RENEWAL.id])
+
+      const wrapper = await shownCalendar(null, { canCreate: true })
+
+      expect(addButtonsOf(wrapper)).toHaveLength(0)
+    })
+
+    it('is not offered on Created, which the record’s own write sets', async () => {
+      const wrapper = await shownCalendar(null, { canCreate: true, fieldKey: 'createdAt' })
+
+      expect(addButtonsOf(wrapper)).toHaveLength(0)
+      expect(wrapper.find('.records-calendar-view__day-add').exists()).toBe(false)
+    })
   })
 })

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { FIELD_TYPES } from '#shared/field-types/registry'
+import { FIELD_TYPES, VALUE_SCHEMA_BY_TYPE } from '#shared/field-types/registry'
 import {
   canColourRecords,
   canDateRecords,
   canGroupRecords,
   toBoardColumnValues,
   toCalendarDayRange,
+  toCalendarDayValue,
 } from '#shared/field-types/table-view'
 import {
   ALL_TYPE_FIELDS,
@@ -113,5 +114,15 @@ describe('toCalendarDayRange', () => {
 
   it('refuses a type that names no day', () => {
     expect(() => toCalendarDayRange(selectField(), '2026-09-06')).toThrow()
+  })
+})
+
+describe('toCalendarDayValue', () => {
+  it('is a value of the field that falls on the day', () => {
+    for (const field of [dateField(), dateTimeField()]) {
+      const value = toCalendarDayValue(field, '2026-09-06')
+      expect(value.startsWith('2026-09-06')).toBe(true)
+      expect(VALUE_SCHEMA_BY_TYPE[field.type].base(field).safeParse(value).success).toBe(true)
+    }
   })
 })

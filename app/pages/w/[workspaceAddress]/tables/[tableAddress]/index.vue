@@ -120,7 +120,9 @@
         :anchor-date="calendarAnchorDate"
         :today-date="todayDate"
         :layout-columns="layoutColumns"
+        :can-create="canCreateRecords"
         @navigate="setCalendarDate"
+        @create="openCreateRecord"
       />
 
       <RecordsBoardView
@@ -476,7 +478,7 @@ const {
   close: closeRecordModal,
 } = useEntityFormModal<IRecord>()
 
-/** What a new record starts with: a board column's `+` fills in that column's value. */
+/** What a new record starts with: a board column's value, or a calendar day's date. */
 const createInitialData = ref<TRecordData>()
 
 function openCreateRecord(initialData?: TRecordData) {

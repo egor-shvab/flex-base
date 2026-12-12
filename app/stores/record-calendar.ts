@@ -108,6 +108,8 @@ export const useRecordCalendarStore = defineStore('record-calendar', () => {
       )
       if (!isCurrent()) return
 
+      // A day's pages were read against the days being replaced: after a write they miss or keep a record
+      clearDayList()
       const { monthCount, outsideCount, outsideCapped, undatedCount, undatedCapped } = response
       days.value = response.days
       counts.value = { monthCount, outsideCount, outsideCapped, undatedCount, undatedCapped }
