@@ -220,7 +220,9 @@ function onDayClick(day: IMonthGridDay) {
     color: var(--color-text-subtle);
   }
 
+  // Relative so a day's own controls can sit in its corner
   &__day {
+    position: relative;
     height: rem(112);
     padding: rem(6) rem(6) rem(7);
     border: 1px solid var(--color-border-subtle);

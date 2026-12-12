@@ -55,7 +55,9 @@ test('a member pages through months, and a chip opens its record', async ({
   await expect(page.getByRole('heading', { name: 'May 2026' })).toBeVisible()
   await expect(page.getByText('5 of 7 records dated here')).toBeVisible()
   await expect(day(page, 'Tuesday, 12 May').getByRole('link')).toHaveCount(3)
-  await expect(day(page, 'Tuesday, 12 May').getByRole('button')).toHaveText(/\+2 more/)
+  await expect(day(page, 'Tuesday, 12 May').getByRole('button', { name: /more/ })).toHaveText(
+    /\+2 more/,
+  )
 
   await page.getByRole('button', { name: 'Next month' }).click()
   await expect(page).toHaveURL(/calendarDate=2026-06-01/)
@@ -112,4 +114,20 @@ test('on a phone, a day’s records list under the month', async ({ page }) => {
 
   await busy.getByRole('link', { name: /^Echo/ }).click()
   await expect(page.getByRole('dialog', { name: 'Record details' })).toContainText('Echo')
+})
+
+test('a record made from a day’s + starts on that day and lands in it', async ({ page }) => {
+  await openCalendarByDue(page)
+
+  const sixth = day(page, 'Wednesday, 6 May')
+  await sixth.hover()
+  await sixth.getByRole('button', { name: 'New record on Wednesday, 6 May' }).click()
+
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByLabel('Due')).toHaveValue('2026-05-06')
+  await dialog.getByLabel('Title').fill('Hotel')
+  await dialog.getByRole('button', { name: 'Create record' }).click()
+  await expect(dialog).toHaveCount(0)
+
+  await expect(sixth.getByRole('link')).toHaveText(['Hotel'])
 })

@@ -16,6 +16,13 @@ export function toCalendarDayRange(field: IField, day: string): IDateRange {
   return calendar.toDayRange(day)
 }
 
+/** The value a record created on `day` starts with: the first moment of the day on `field`. */
+export function toCalendarDayValue(field: IField, day: string): string {
+  const { from } = toCalendarDayRange(field, day)
+  if (from === null) throw new Error(`${field.type} fields open no day`)
+  return from
+}
+
 export function canGroupRecords(field: IField): boolean {
   return BOARD_BY_TYPE[field.type] && !isMultiValue(field)
 }

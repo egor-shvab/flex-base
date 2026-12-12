@@ -293,5 +293,15 @@ describe('useRecordCalendarStore', () => {
 
       expect(store.dayList).toBeNull()
     })
+
+    it('is dropped when the same month answers again, as it does after a write', async () => {
+      const store = useRecordCalendarStore()
+      await store.fetchCalendar(source(), QUERY, MAY)
+      await store.fetchDay(source(), QUERY, SIGNED_ON, '2026-05-12')
+
+      await store.fetchCalendar(source(), QUERY, MAY)
+
+      expect(store.dayList).toBeNull()
+    })
   })
 })

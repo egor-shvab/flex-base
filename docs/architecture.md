@@ -595,7 +595,7 @@ Only what the name and the code do not say.
   puts it back, keeps the reason in `moveFailure` and rereads the board; one move per card at a
   time, since a second would carry the version the first replaced. A calendar day's full list
   (`fetchDay`) is the records list narrowed to that day; a filter that leaves the day out asks
-  nothing.
+  nothing; a successful `fetchCalendar` drops it, since it was read against the days replaced.
 - **`stores/view-settings.ts`** — **never writes before settings have loaded**, through
   `createWriteQueue` (`utils/write-queue.ts`, which `column-layout` shares): one write at a time,
   never aborted, a failure falling back to what the server last confirmed. `fetchSettings` never
@@ -689,7 +689,8 @@ _(unit)_ logic a component spec pins. Four clauses are approximated rather than 
 - **Calendar:** Next month moves the URL's `calendarDate` and survives a reload; a chip opens its
   record; PageDown/PageUp change month with focus on the same day; `+N more` opens the whole day
   and Escape returns to it; at 375px a tapped day lists its records under the month with «Show N
-  more»; axe and target size on both. The grid's arithmetic is _(unit)_.
+  more»; a day's `+` opens the create form on that day and the record lands in it; axe and target
+  size on both. The grid's arithmetic is _(unit)_.
 - **Members:** an invited person sees the switcher's count, accepts, and lands in the workspace; a
   role change takes effect on their next page; removal sends them to the workspace's 404; a revoked
   invitation answers "This invitation is no longer valid"; the owner hands a workspace over and
