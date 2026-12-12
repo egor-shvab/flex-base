@@ -5,7 +5,9 @@ import {
   findCalendarColumn,
   findColourField,
   findGroupField,
+  findLabelField,
   toCalendarColumns,
+  toCardColumns,
 } from '#shared/utils/table-view'
 import { asMultiple, dateField, dateTimeField, selectField, textField } from '~~/test/fixtures'
 
@@ -29,6 +31,22 @@ describe('findGroupField and findColourField', () => {
   })
 })
 
+describe('findLabelField', () => {
+  const company = textField()
+  const tags = asMultiple(selectField(['A'], { key: 'tags' }))
+  const fields = [company, tags]
+
+  it('finds a field that can name records', () => {
+    expect(findLabelField(fields, 'company')).toBe(company)
+  })
+
+  it('is none for a multi-value field, a missing key and no key', () => {
+    expect(findLabelField(fields, 'tags')).toBeUndefined()
+    expect(findLabelField(fields, 'gone')).toBeUndefined()
+    expect(findLabelField(fields, null)).toBeUndefined()
+  })
+})
+
 describe('findCalendarColumn', () => {
   const signedOn = dateField('signed_on')
   const fields = [
@@ -49,6 +67,19 @@ describe('findCalendarColumn', () => {
     ['no key', null],
   ])('misses %s', (_, key) => {
     expect(findCalendarColumn(fields, key)).toBeUndefined()
+  })
+})
+
+describe('toCardColumns', () => {
+  it('offers every field, then Created and Updated, never the record number', () => {
+    const tags = asMultiple(selectField(['A'], { key: 'tags' }))
+
+    expect(toCardColumns([textField(), tags]).map((column) => column.key)).toEqual([
+      'company',
+      'tags',
+      CREATED_AT_KEY,
+      UPDATED_AT_KEY,
+    ])
   })
 })
 

@@ -25,7 +25,7 @@ import type {
 } from '#shared/types/record'
 import { toDaySpan } from '#shared/utils/calendar-day'
 import { buildFilterParamClaims, filterShapeFor, buildQueryColumns } from '#shared/utils/filter'
-import { calendarFieldKeySchema } from '#shared/validation/view-settings'
+import { viewColumnKeySchema } from '#shared/validation/view-settings'
 
 export function blankValueFor(field: IField): TRecordValue {
   return isMultiValue(field) ? [] : VALUE_SCHEMA_BY_TYPE[field.type].blank(field)
@@ -176,7 +176,7 @@ export const recordBoardQuerySchema = z.object({
  */
 export const recordCalendarQuerySchema = z
   .object({
-    calendarField: calendarFieldKeySchema,
+    calendarField: viewColumnKeySchema,
     calendarFrom: z.iso.date(),
     calendarTo: z.iso.date(),
   })

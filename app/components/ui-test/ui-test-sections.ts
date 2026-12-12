@@ -17,6 +17,7 @@ export const UI_TEST_SECTIONS: IUiTestSection[] = [
       'BaseRating',
       'BaseFileDrop',
       'BaseSegmented',
+      'BaseReorderList',
       'BaseFieldMessage',
       'BaseColorPicker',
     ],
@@ -67,5 +68,9 @@ export const UI_TEST_SECTIONS: IUiTestSection[] = [
       'BaseMenuSeparator',
     ],
   },
-  { path: '/ui-test/overlays', label: 'Overlays', components: ['BaseModal', 'ConfirmModal'] },
+  {
+    path: '/ui-test/overlays',
+    label: 'Overlays',
+    components: ['BaseModal', 'ConfirmModal', 'BasePopoverPanel'],
+  },
 ]

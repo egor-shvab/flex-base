@@ -1,5 +1,5 @@
 <template>
-  <span class="multi-value-cell">
+  <span class="multi-value-cell" :class="{ 'multi-value-cell--wrapped': layout !== 'row' }">
     <component
       :is="FIELD_CELLS[field.type]"
       v-for="entry in value"
@@ -14,7 +14,7 @@
 import { FIELD_CELLS } from '~/field-types/registry'
 import type { IMultiValueCellProps } from '~/field-types/types'
 
-defineProps<IMultiValueCellProps>()
+withDefaults(defineProps<IMultiValueCellProps>(), { layout: 'row' })
 </script>
 
 <style lang="scss" scoped>
@@ -25,6 +25,24 @@ defineProps<IMultiValueCellProps>()
 
   > * + * {
     margin-left: rem(8);
+  }
+
+  // Each value a whole item on as many lines as it takes; one wider than its line is truncated
+  &--wrapped {
+    display: flex;
+    flex-wrap: wrap;
+    gap: rem(6) rem(8);
+    min-width: 0;
+
+    > * {
+      max-width: 100%;
+
+      @include truncate;
+    }
+
+    > * + * {
+      margin-left: 0;
+    }
   }
 }
 </style>

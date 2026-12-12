@@ -7,12 +7,18 @@ export interface ICalendarViewSettings {
   fieldKey: string | null
   /** `null` draws neutral chips. */
   colourFieldKey: string | null
+  /** What names a chip; `null` takes the first shown column that can name records. */
+  titleFieldKey: string | null
 }
 
 export interface IBoardViewSettings {
   fieldKey: string | null
   /** Choice values of the grouping field; `null` is its «No {field}» column. */
   hiddenColumns: (string | null)[]
+  /** What names a card; `null` takes the first shown column that can name records. */
+  titleFieldKey: string | null
+  /** The fields under a card's title, in order; `null` takes the next shown columns. */
+  cardFieldKeys: string[] | null
 }
 
 /** One member's view of one table; each mode keeps its own choices while another is shown. */

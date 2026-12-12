@@ -391,6 +391,35 @@
       </UiTestSpecimen>
     </UiTestSection>
 
+    <UiTestSection title="Reorder list" component="BaseReorderList">
+      <template #description>
+        Rows to pick from and put in order with the keyboard: a checkbox, the row's own controls,
+        then Move up and Move down. A row moves only past another movable one, and a row with no
+        place in the order has no moves; a row that is off may be kept from being turned on.
+      </template>
+      <UiTestSpecimen label="chosen rows move · the rest wait · at most three" wide>
+        <BaseReorderList
+          id-prefix="reorder-demo"
+          :items="reorderItems"
+          @toggle="toggleReorderItem"
+          @move="moveReorderItem"
+        />
+        <template #readout>{{ reorderChosen.join(', ') || 'none' }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="a control per row" wide>
+        <BaseReorderList
+          id-prefix="reorder-controls"
+          :items="reorderControlItems"
+          @toggle="toggleReorderItem"
+          @move="moveReorderItem"
+        >
+          <template #controls="{ item }">
+            <BaseBadge>{{ item.key }}</BaseBadge>
+          </template>
+        </BaseReorderList>
+      </UiTestSpecimen>
+    </UiTestSection>
+
     <UiTestSection title="Field message" component="BaseFieldMessage">
       <template #description>
         The line under a field: the error replaces the hint on the same line. Without an
@@ -436,14 +465,55 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useSeoMeta } from '#imports'
+import type { IReorderItem } from '~/types/reorder-list'
 import type { ISegmentedOption, ISelectOption } from '~/types/select'
 import { BADGE_COLORS, BADGE_COLOR_LABELS } from '#shared/constants/color'
 import type { TBadgeColor } from '#shared/types/color'
 import type { IDateRange, INumberRange } from '#shared/types/range'
 
 useSeoMeta({ title: 'Inputs · Component showcase' })
+
+const REORDER_FIELDS = ['Company', 'Value', 'Signed on', 'Owner', 'Notes']
+const REORDER_MAX = 3
+const reorderChosen = ref(['Value', 'Signed on'])
+
+function toReorderItems(isFullAllowed: boolean): IReorderItem[] {
+  const isFull = isFullAllowed && reorderChosen.value.length >= REORDER_MAX
+  const others = REORDER_FIELDS.filter((name) => !reorderChosen.value.includes(name))
+  return [
+    ...reorderChosen.value.map((name) => ({
+      key: name,
+      label: name,
+      isChecked: true,
+      isCheckable: true,
+      isMovable: true,
+    })),
+    ...others.map((name) => ({
+      key: name,
+      label: name,
+      isChecked: false,
+      isCheckable: !isFull,
+      isMovable: false,
+    })),
+  ]
+}
+
+const reorderItems = computed(() => toReorderItems(true))
+const reorderControlItems = computed(() => toReorderItems(false))
+
+function toggleReorderItem(item: IReorderItem, isChecked: boolean) {
+  reorderChosen.value = isChecked
+    ? [...reorderChosen.value, item.key]
+    : reorderChosen.value.filter((name) => name !== item.key)
+}
+
+function moveReorderItem(item: IReorderItem, index: number) {
+  const names = reorderChosen.value.filter((name) => name !== item.key)
+  names.splice(index, 0, item.key)
+  reorderChosen.value = names
+}
 
 const text = reactive({
   empty: '',

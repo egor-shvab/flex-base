@@ -135,8 +135,10 @@ the one resolver that does not live in its registry file_). The value handed to 
 `toValueList` is **the one place** a not-yet-migrated scalar is tolerated, and the multi-value form
 control normalises through it too. `IFieldCellProps.value` is `TRecordSingleValue` (`decisions.md` →
 _One value union, narrowed by shape — and a prop type is a runtime contract_). A single-value cell
-also gets `layout` — `'row'` (one truncated line) or `'detail'` (the record dialog): a cell that
-shows more there (BARCODE's symbol) reads it, rather than the dialog styling another type's cell.
+also gets `layout` — `'row'` (one truncated line), `'card'` (a board card, drawn as a row) or
+`'detail'` (the record dialog): a cell that shows more there (BARCODE's symbol) reads it, rather
+than the dialog styling another type's cell. `MultiValueCell` reads it too: inline in a row, so the
+list ellipses; wrapped, each value whole, on a card and in the dialog.
 
 **Controls** — `TRecordFieldControl` is `Required<IFieldControl<TRecordValue>>` because a record
 input always adapts, so `RecordForm` never branches on an adapter. Fragment modules hold what a type
@@ -433,6 +435,11 @@ ineligible one reads as `null` — the field may have been deleted, hidden by th
 narrowed in precision, or its key taken by a field of another type; board columns hidden on it go
 with it. A write is judged the same way and stores such a field as `null`, as a read would show
 it; hidden columns are never checked against the choices, so a renamed choice cannot drop the rest.
+**`null` means automatic** for a calendar's or a card's title and a card's fields: it follows the
+member's column layout (the first shown column that can name records, then the next shown ones), so
+a key added to `config` defaults to `null` and an older row still parses. Chosen card fields keep
+their order and lose only keys the caller no longer sees; the grouping field stays stored and is left
+off the card when drawn, so grouping by another field and back restores it.
 
 **One index covers `data` for every table:** `Record_search_trgm_idx`, a `gin_trgm_ops` GIN over
 `record_search_text(data, "number")`. It, the function and the `pg_trgm` extension are hand-written

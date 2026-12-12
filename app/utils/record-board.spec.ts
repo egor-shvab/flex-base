@@ -8,6 +8,7 @@ import {
   toBoardColumnKey,
   toBoardColumnValue,
   toBoardColumnViews,
+  type IBoardCardChoice,
 } from '~/utils/record-board'
 import {
   createdAtColumn,
@@ -17,6 +18,8 @@ import {
   selectField,
   textField,
 } from '~~/test/fixtures'
+
+const AUTOMATIC: IBoardCardChoice = { titleField: undefined, cardFieldKeys: null }
 
 const STAGE = selectField(['Lead', { value: 'Won', color: 'green' }], { name: 'Stage' })
 
@@ -69,6 +72,7 @@ describe('buildBoardCardLayout', () => {
       shown(owner, STAGE, company, numberField(), dateField(), createdAtColumn),
       [...fields, owner],
       STAGE,
+      AUTOMATIC,
     )
 
     expect(layout.titleField?.key).toBe('company')
@@ -81,7 +85,7 @@ describe('buildBoardCardLayout', () => {
   })
 
   it('never titles by a record column, whose value is not in the record’s data', () => {
-    const layout = buildBoardCardLayout(shown(createdAtColumn, company), fields, STAGE)
+    const layout = buildBoardCardLayout(shown(createdAtColumn, company), fields, STAGE, AUTOMATIC)
 
     expect(layout.titleField?.key).toBe('company')
     expect(layout.fields.map((field) => field.key)).toEqual([createdAtColumn.key])
@@ -95,6 +99,7 @@ describe('buildBoardCardLayout', () => {
       ],
       fields,
       STAGE,
+      AUTOMATIC,
     )
 
     expect(layout.titleField?.key).toBe('contract_value')
@@ -102,7 +107,61 @@ describe('buildBoardCardLayout', () => {
   })
 
   it('has no title when nothing shown can name a record', () => {
-    expect(buildBoardCardLayout(shown(relationField()), fields, STAGE).titleField).toBeUndefined()
+    expect(
+      buildBoardCardLayout(shown(relationField()), fields, STAGE, AUTOMATIC).titleField,
+    ).toBeUndefined()
+  })
+
+  it('titles by the chosen field, and still names the automatic one', () => {
+    const layout = buildBoardCardLayout(shown(company, numberField()), fields, STAGE, {
+      titleField: numberField(),
+      cardFieldKeys: null,
+    })
+
+    expect(layout.titleField?.key).toBe('contract_value')
+    expect(layout.automaticTitleField?.key).toBe('company')
+    expect(layout.fields.map((field) => field.key)).toEqual(['company'])
+  })
+
+  it('shows the chosen fields in their order, hidden columns included', () => {
+    const layout = buildBoardCardLayout(
+      [
+        { field: company, hidden: false, width: null },
+        { field: dateField(), hidden: true, width: null },
+      ],
+      fields,
+      STAGE,
+      { titleField: undefined, cardFieldKeys: ['signed_on', 'contract_value'] },
+    )
+
+    expect(layout.fields.map((field) => field.key)).toEqual(['signed_on', 'contract_value'])
+  })
+
+  it('shows Created and Updated when chosen, as the automatic card can', () => {
+    const layout = buildBoardCardLayout(shown(company), fields, STAGE, {
+      titleField: undefined,
+      cardFieldKeys: [createdAtColumn.key, 'contract_value'],
+    })
+
+    expect(layout.fields.map((field) => field.key)).toEqual([createdAtColumn.key, 'contract_value'])
+  })
+
+  it('leaves out of the chosen fields the grouping field, the title and a field gone', () => {
+    const layout = buildBoardCardLayout(shown(company), fields, STAGE, {
+      titleField: undefined,
+      cardFieldKeys: ['stage', 'company', 'gone', 'contract_value'],
+    })
+
+    expect(layout.fields.map((field) => field.key)).toEqual(['contract_value'])
+  })
+
+  it('shows no field under the title when none is chosen', () => {
+    const layout = buildBoardCardLayout(shown(company, numberField()), fields, STAGE, {
+      titleField: undefined,
+      cardFieldKeys: [],
+    })
+
+    expect(layout.fields).toEqual([])
   })
 })
 

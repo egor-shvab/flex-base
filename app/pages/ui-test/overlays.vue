@@ -76,6 +76,64 @@
       </UiTestSpecimen>
     </UiTestSection>
 
+    <UiTestSection title="Popover panel" component="BasePopoverPanel">
+      <template #description>
+        What a popover opens to: a heading, an optional hint and a close button, the content, then
+        an optional footer. Only the content scrolls; the width is the caller's.
+      </template>
+      <UiTestSpecimen label="heading + hint · footer">
+        <BasePopover label="Card">
+          <template #trigger="{ triggerAttrs, setTriggerRef, toggle }">
+            <BaseButton
+              :ref="setTriggerRef"
+              v-bind="triggerAttrs"
+              variant="secondary"
+              prepend-icon="material-symbols:id-card-outline-rounded"
+              @click="toggle"
+            >
+              Card
+            </BaseButton>
+          </template>
+          <template #default="{ dismiss }">
+            <BasePopoverPanel
+              class="popover-panel-demo"
+              heading="Card"
+              hint="Only you see what cards show."
+              @close="dismiss"
+            >
+              <p class="popover-panel-demo__body">The panel's own content goes here.</p>
+              <template #footer>
+                <BaseButton variant="secondary" @click="dismiss">Done</BaseButton>
+              </template>
+            </BasePopoverPanel>
+          </template>
+        </BasePopover>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="heading only · no footer">
+        <BasePopover label="Columns on this board">
+          <template #trigger="{ triggerAttrs, setTriggerRef, toggle }">
+            <BaseButton
+              :ref="setTriggerRef"
+              v-bind="triggerAttrs"
+              variant="secondary"
+              @click="toggle"
+            >
+              Columns
+            </BaseButton>
+          </template>
+          <template #default="{ dismiss }">
+            <BasePopoverPanel
+              class="popover-panel-demo"
+              heading="Columns on this board"
+              @close="dismiss"
+            >
+              <p class="popover-panel-demo__body">No footer: the content ends the panel.</p>
+            </BasePopoverPanel>
+          </template>
+        </BasePopover>
+      </UiTestSpecimen>
+    </UiTestSection>
+
     <LazyConfirmModal
       v-if="openConfirm === 'plain'"
       title="Leave workspace"
@@ -342,6 +400,20 @@ const form = reactive<{
 </script>
 
 <style lang="scss" scoped>
+.popover-panel-demo {
+  width: rem(300);
+
+  @include below-compact {
+    width: auto;
+  }
+
+  &__body {
+    margin: 0;
+    padding: rem(16);
+    font-size: var(--font-size-md);
+  }
+}
+
 .popover-demo {
   @include stack(12);
 

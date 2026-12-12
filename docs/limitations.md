@@ -314,6 +314,11 @@ _Revisit if moves and paging in one column become common: a keyset cursor on the
 Cards follow the view's sort, and a moved card heads its new column only until the board is read
 again. A manual order needs a stored rank per record and grouping field. _Revisit if asked._
 
+### A card shows at most six chosen fields, ordered by buttons only
+
+A member picks up to `BOARD_CARD_FIELDS_MAX` fields for under a card's title and orders them with
+Move up and Move down; no field is dragged into place. _Revisit if asked._
+
 ### A card cannot be dragged by touch
 
 Touch moves a card through Move to… only (`decisions.md` → _A card is dragged by mouse or pen

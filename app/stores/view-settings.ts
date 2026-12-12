@@ -8,7 +8,12 @@ import { createLatestRequest } from '~/utils/latest-request'
 import { createWriteQueue } from '~/utils/write-queue'
 import { DEFAULT_TABLE_VIEW_SETTINGS } from '#shared/constants/table-view'
 import type { ITableViewSettings, TTableViewKind } from '#shared/types/view-settings'
-import { findCalendarColumn, findColourField, findGroupField } from '#shared/utils/table-view'
+import {
+  findCalendarColumn,
+  findColourField,
+  findGroupField,
+  findLabelField,
+} from '#shared/utils/table-view'
 
 interface IViewSettingsTarget {
   workspaceAddress: string
@@ -39,6 +44,13 @@ export const useViewSettingsStore = defineStore('view-settings', () => {
   )
   const calendarColourField = computed(() =>
     findColourField(fieldsStore.fields, settings.value.calendar.colourFieldKey),
+  )
+  /** `undefined` while automatic: the view titles by its first shown column that can. */
+  const calendarTitleField = computed(() =>
+    findLabelField(fieldsStore.fields, settings.value.calendar.titleFieldKey),
+  )
+  const boardTitleField = computed(() =>
+    findLabelField(fieldsStore.fields, settings.value.board.titleFieldKey),
   )
 
   /** Never throws: without settings the table shows in its default view, and says so. */
@@ -104,10 +116,40 @@ export const useViewSettingsStore = defineStore('view-settings', () => {
     await saveSettings({ ...settings.value, calendar: { ...calendar, colourFieldKey } })
   }
 
+  /** `null` titles chips automatically. */
+  async function setCalendarTitleField(titleFieldKey: string | null) {
+    const { calendar } = settings.value
+    if (titleFieldKey === calendar.titleFieldKey) return
+    await saveSettings({ ...settings.value, calendar: { ...calendar, titleFieldKey } })
+  }
+
   /** Hidden columns belong to the field they were hidden on, so another field starts with none. */
   async function setBoardField(fieldKey: string | null) {
-    if (fieldKey === settings.value.board.fieldKey) return
-    await saveSettings({ ...settings.value, board: { fieldKey, hiddenColumns: [] } })
+    const { board } = settings.value
+    if (fieldKey === board.fieldKey) return
+    await saveSettings({ ...settings.value, board: { ...board, fieldKey, hiddenColumns: [] } })
+  }
+
+  /** `null` titles cards automatically. */
+  async function setBoardTitleField(titleFieldKey: string | null) {
+    const { board } = settings.value
+    if (titleFieldKey === board.titleFieldKey) return
+    await saveSettings({ ...settings.value, board: { ...board, titleFieldKey } })
+  }
+
+  /** `null` shows the next shown columns under the title, as the table orders them. */
+  async function setBoardCardFields(cardFieldKeys: string[] | null) {
+    await saveSettings({ ...settings.value, board: { ...settings.value.board, cardFieldKeys } })
+  }
+
+  /** The title and the fields back to automatic, in one write. */
+  async function resetBoardCard() {
+    const { board } = settings.value
+    if (board.titleFieldKey === null && board.cardFieldKeys === null) return
+    await saveSettings({
+      ...settings.value,
+      board: { ...board, titleFieldKey: null, cardFieldKeys: null },
+    })
   }
 
   /** `null` is the «No {field}» column. */
@@ -135,11 +177,17 @@ export const useViewSettingsStore = defineStore('view-settings', () => {
     boardGroupField,
     calendarDateField,
     calendarColourField,
+    calendarTitleField,
+    boardTitleField,
     fetchSettings,
     setView,
     setCalendarField,
     setCalendarColourField,
+    setCalendarTitleField,
     setBoardField,
+    setBoardTitleField,
+    setBoardCardFields,
+    resetBoardCard,
     toggleBoardColumn,
     showAllBoardColumns,
   }
