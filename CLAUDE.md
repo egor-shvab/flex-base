@@ -277,7 +277,8 @@ instant on a small table locks a large one for minutes.
   `BaseListRow` or `BaseDetailRow`; list-page deletes use `useDeleteConfirm`; a popover uses
   `usePopover` (+ `useAnchoredPosition` to escape a clipping ancestor).
 - **A popover swallows Escape only while it has something open.** `BaseModal` and the shell's
-  sidebar hold the only two `document` Escape listeners; a popover adds none — `@keydown.esc.stop`
+  sidebar hold the only two lasting `document` Escape listeners (a `BaseTooltip` adds one only while
+  shown, never stopping the key); a popover adds none — `@keydown.esc.stop`
   on its panel where focus is inside it, a JS check on `isOpen` where focus stays outside (a
   combobox). Details: `docs/decisions.md` → _Escape is swallowed only while something of ours is
   open_.
@@ -366,8 +367,9 @@ replaces the keyboard walk.
   `--radius-md: #{rem(8)}`.
 - **Breakpoints live in `_mixins.scss`, in `em`**: `$breakpoint-shell` (56.25em, the off-canvas
   sidebar, `below-shell`), `$breakpoint-compact` (40em, one-step breadcrumb and bottom sheets,
-  `below-compact`) and `$breakpoint-access-grid` (40em of its card, a container query: the role
-  editor's table grid, `below-access-grid`). Add one only for a real layout need, named for that
+  `below-compact`), `$breakpoint-access-grid` (40em of its card, a container query: the role
+  editor's table grid, `below-access-grid`) and `$breakpoint-nav-rail` (5em of the sidebar, a
+  container query: the folded rail, `in-nav-rail`). Add one only for a real layout need, named for that
   layout.
 - **Icons:** `@nuxt/icon` with Material Symbols outline-rounded names — **never text glyphs** (`×`,
   `+`, `✓`, `→`) as icons; icon buttons use `BaseButton`'s `icon` variant.

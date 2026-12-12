@@ -40,6 +40,20 @@ $breakpoint-access-grid: 40em;
   }
 }
 
+// The sidebar's own width, not the window's: the rail is the sidebar folded on a wide window, and
+// below the shell the off-canvas panel stays wide whatever the rail's cookie says.
+$breakpoint-nav-rail: 5em;
+
+@mixin nav-rail-container {
+  container: nav-rail / inline-size;
+}
+
+@mixin in-nav-rail {
+  @container nav-rail (max-width: #{$breakpoint-nav-rail}) {
+    @content;
+  }
+}
+
 @mixin focus-ring($offset: var(--focus-ring-offset)) {
   &:focus {
     outline: none;

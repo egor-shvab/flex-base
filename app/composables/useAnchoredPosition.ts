@@ -2,6 +2,8 @@ import { nextTick, onBeforeUnmount, readonly, ref, watch } from 'vue'
 import type { Ref } from 'vue'
 
 interface IAnchoredPositionOptions {
+  /** `block` below or above the anchor; `inline-end` beside it, centred on it (a tooltip). */
+  side?: 'block' | 'inline-end'
   gap?: number
   margin?: number
   shouldMatchWidth?: boolean
@@ -14,15 +16,27 @@ export function useAnchoredPosition(
   isOpen: Readonly<Ref<boolean>>,
   options: IAnchoredPositionOptions = {},
 ) {
-  const { gap = 4, margin = 8, shouldMatchWidth = false, maxHeight = 280 } = options
+  const { side = 'block', gap = 4, margin = 8, shouldMatchWidth = false, maxHeight = 280 } = options
 
   const style = ref<Record<string, string>>({})
 
   let pendingFrame: number | undefined
 
+  function measureBeside(rect: DOMRect) {
+    const width = panel.value?.offsetWidth ?? 0
+    const height = panel.value?.offsetHeight ?? 0
+    const centredTop = rect.top + rect.height / 2 - height / 2
+
+    style.value = {
+      top: `${Math.max(margin, Math.min(centredTop, window.innerHeight - height - margin))}px`,
+      left: `${Math.max(margin, Math.min(rect.right + gap, window.innerWidth - width - margin))}px`,
+    }
+  }
+
   function measure() {
     const rect = anchor.value?.getBoundingClientRect()
     if (!rect) return
+    if (side === 'inline-end') return measureBeside(rect)
 
     const spaceBelow = window.innerHeight - rect.bottom - gap - margin
     const spaceAbove = rect.top - gap - margin

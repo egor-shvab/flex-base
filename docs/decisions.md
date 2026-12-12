@@ -956,9 +956,12 @@ for the value overlay — `valueText` is also the accessible name.
 
 ### Escape is swallowed only while something of ours is open
 
-**Two `document`-level Escape listeners exist, and no more** — `BaseModal`'s and the shell's. The
+**Two lasting `document`-level Escape listeners exist, and no more** — `BaseModal`'s and the shell's. The
 shell's returns early inside an `inert` subtree, so the sidebar's own "Add a table" dialog takes the
-first press. **`usePopover` registers no Escape listener and must never grow one:**
+first press. The one exception is `BaseTooltip`'s, alive only while a tooltip shows and never
+stopping the key: a hovered anchor may not hold focus, and WCAG 1.4.13 asks for a dismissal that
+moves neither pointer nor focus. **`usePopover` registers no Escape listener and must never grow
+one:**
 
 - where focus lives inside the panel, `@keydown.esc.stop` on the panel (`BaseColorPicker`,
   `RecordRowMenu`, the non-searchable select) — the panel exists only while open. Two document
@@ -1131,6 +1134,15 @@ scroll away). **`dvh`, never `vh`, app-wide** — a collapsing mobile URL bar le
 overhanging where the pager lives. **`min-width: 0` and `min-height: 0` on the panes are
 load-bearing**: without them the main column's minimum is the table's full width and a pane of 50
 rows outgrows its row, so neither `overflow` fires.
+
+### The rail is the sidebar's own width, remembered in a cookie
+
+Folding the sidebar narrows its grid column; what folds inside it — `BaseNavItem`, the workspace
+switcher, the account row — answers a `nav-rail` container query, so below the shell the off-canvas
+panel stays wide whatever was chosen. The choice is a cookie (`useNavRail`), so the server renders
+the width the caller left. Rejected: a JS breakpoint gating a `rail` prop (a server render cannot
+know the window, and the page would hydrate into another layout), and `localStorage` (a folded
+sidebar would open wide, then jump).
 
 ### A dialog caps against the scrim, and only its body scrolls
 

@@ -134,6 +134,23 @@
       </UiTestSpecimen>
     </UiTestSection>
 
+    <UiTestSection title="Tooltip" component="BaseTooltip">
+      <template #description>
+        Writes out a name the anchor does not show, beside it, after a pause on hover or on focus.
+        The pointer can move onto it; Escape hides it. Hidden from assistive tech, so the anchor
+        keeps its own name.
+      </template>
+      <UiTestSpecimen label="on an icon button">
+        <BaseButton
+          ref="tooltipAnchor"
+          variant="icon"
+          prepend-icon="material-symbols:left-panel-close-outline-rounded"
+          label="Collapse sidebar"
+        />
+        <BaseTooltip :anchor="tooltipAnchorElement">Collapse sidebar</BaseTooltip>
+      </UiTestSpecimen>
+    </UiTestSection>
+
     <LazyConfirmModal
       v-if="openConfirm === 'plain'"
       title="Leave workspace"
@@ -226,12 +243,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, useTemplateRef } from 'vue'
+import type { ComponentPublicInstance } from 'vue'
 import { useSeoMeta } from '#imports'
 import type { ISelectOption } from '~/types/select'
 import type { TBadgeColor } from '#shared/types/color'
 
 useSeoMeta({ title: 'Overlays · Component showcase' })
+
+const tooltipAnchor = useTemplateRef<ComponentPublicInstance>('tooltipAnchor')
+const tooltipAnchorElement = computed(() => tooltipAnchor.value?.$el as HTMLElement | undefined)
 
 const popoverForm = reactive({ compact: false, stage: '' })
 

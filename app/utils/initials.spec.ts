@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toInitials } from '~/utils/initials'
+import { toInitials, toMonogram } from '~/utils/initials'
 
 describe('toInitials', () => {
   it('takes one letter from a single-word name', () => {
@@ -25,5 +25,21 @@ describe('toInitials', () => {
   it('falls back to a question mark when there is nothing to read', () => {
     expect(toInitials('')).toBe('?')
     expect(toInitials('  ')).toBe('?')
+  })
+})
+
+describe('toMonogram', () => {
+  it('takes the first two letters of a single-word name', () => {
+    expect(toMonogram('People')).toBe('PE')
+    expect(toMonogram('Projects')).toBe('PR')
+  })
+
+  it('reads a name of several words as its initials', () => {
+    expect(toMonogram('Reading list')).toBe('RL')
+  })
+
+  it('keeps a one-letter name as it is, and the fallback for none', () => {
+    expect(toMonogram('x')).toBe('X')
+    expect(toMonogram('')).toBe('?')
   })
 })

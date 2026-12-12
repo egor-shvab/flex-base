@@ -126,7 +126,9 @@ beside it are unequal on purpose_).
 
 `app/layouts/default.vue` has **no desktop header**: the sidebar holds `AppMark` on top and the
 user + Log out at the bottom, and only its middle scrolls; the `<header>` is the narrow-viewport
-bar. The shell owns the viewport — `100dvh`, `overflow: hidden`, the main region the scroll pane —
+bar. Above the shell breakpoint the sidebar folds to a rail (`--sidebar-width-rail`); its contents
+fold through `in-nav-rail`, never a prop (`decisions.md` → _The rail is the sidebar's own width,
+remembered in a cookie_). The shell owns the viewport — `100dvh`, `overflow: hidden`, the main region the scroll pane —
 and the `minmax(0, …)` + `min-width: 0` + `min-height: 0` trio is load-bearing (`decisions.md` →
 _The viewport lock lives in the shell, not in the records page_). Dialogs teleport, so the shell's
 `overflow` cannot clip them. The page is `viewport-fit=cover`, so **a surface touching a screen edge
