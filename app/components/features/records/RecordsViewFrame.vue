@@ -1,11 +1,11 @@
 <template>
   <BaseCard
     class="records-view-frame"
-    :class="{ 'records-view-frame--led': chosenField && $slots.leading }"
+    :class="{ 'records-view-frame--led': field && $slots.leading }"
   >
-    <template v-if="chosenField" #header>
+    <template v-if="field" #header>
       <div class="records-view-frame__toolbar">
-        <slot name="leading" :field="chosenField" />
+        <slot name="leading" :field="field" />
         <span class="records-view-frame__label" aria-hidden="true">
           {{ fieldLabel }}
         </span>
@@ -14,14 +14,14 @@
           class="records-view-frame__select"
           :aria-label="fieldLabel"
           :options="fieldOptions"
-          :model-value="chosenField.key"
+          :model-value="field.key"
           @update:model-value="emit('update:fieldKey', $event)"
         />
-        <slot name="toolbar" :field="chosenField" />
+        <slot name="toolbar" :field="field" />
       </div>
     </template>
 
-    <slot v-if="chosenField" :field="chosenField" />
+    <slot v-if="field" :field="field" />
 
     <BaseEmptyState v-else class="records-view-frame__prompt" :title="promptTitle" :icon="icon">
       {{ promptMessage }} Only you see this choice.
@@ -55,7 +55,8 @@ const props = defineProps<{
   fieldLabel: string
   /** The fields this view may be drawn by. */
   fields: IField[]
-  fieldKey: string | null
+  /** The field chosen, while it still qualifies; none draws the prompt. */
+  field: IField | undefined
   icon: string
   promptTitle: string
   promptMessage: string
@@ -75,8 +76,6 @@ defineSlots<{
 const fieldOptions = computed<ISelectOption[]>(() =>
   props.fields.map((field) => ({ value: field.key, label: field.name })),
 )
-
-const chosenField = computed(() => props.fields.find((field) => field.key === props.fieldKey))
 </script>
 
 <style lang="scss" scoped>

@@ -98,7 +98,7 @@ describe('a member’s view settings', () => {
     await expect(write(mallory, SETTINGS)).resolves.toEqual({ settings: SETTINGS })
   })
 
-  it('read a field the role has since hidden as no field, and refuse to write it', async () => {
+  it('read a field the role has since hidden as no field, and store it as none', async () => {
     const secret = await createField(table.id, { key: 'secret', type: 'DATE', order: 3 })
     await addMember(ada.workspace.id, mallory.id, 'Editor')
     const onSecret = { ...SETTINGS, calendar: { fieldKey: 'secret', colourFieldKey: null } }
@@ -108,7 +108,9 @@ describe('a member’s view settings', () => {
 
     const { settings } = await read(mallory)
     expect(settings.calendar.fieldKey).toBeNull()
-    await expect(write(mallory, onSecret)).rejects.toMatchObject({ statusCode: 400 })
+    const written = await write(mallory, onSecret)
+    expect(written.settings.calendar.fieldKey).toBeNull()
+    await expect(read(mallory)).resolves.toEqual(written)
   })
 
   it('read a deleted field as no field, even when a field of another type takes its key', async () => {
@@ -126,17 +128,23 @@ describe('a member’s view settings', () => {
   })
 })
 
-describe('what they refuse', () => {
-  it('400s on a field the table does not have', async () => {
-    await expect(
-      write(ada, { ...SETTINGS, board: { fieldKey: 'nope', hiddenColumns: [] } }),
-    ).rejects.toMatchObject({ statusCode: 400 })
+describe('what they do not keep', () => {
+  it('store a field the table does not have as none', async () => {
+    const { settings } = await write(ada, {
+      ...SETTINGS,
+      board: { fieldKey: 'nope', hiddenColumns: ['Lost'] },
+    })
+
+    expect(settings.board).toEqual({ fieldKey: null, hiddenColumns: [] })
   })
 
-  it('400s on a field that cannot serve the mode', async () => {
-    await expect(
-      write(ada, { ...SETTINGS, calendar: { fieldKey: 'company', colourFieldKey: null } }),
-    ).rejects.toMatchObject({ statusCode: 400 })
+  it('store a field that cannot serve the mode as none', async () => {
+    const { settings } = await write(ada, {
+      ...SETTINGS,
+      calendar: { fieldKey: 'company', colourFieldKey: null },
+    })
+
+    expect(settings.calendar.fieldKey).toBeNull()
   })
 
   it('400s on a body that is not whole settings', async () => {

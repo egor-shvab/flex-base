@@ -247,8 +247,6 @@ import { useRecordCalendarStore } from '~/stores/record-calendar'
 import { useRecordsStore } from '~/stores/records'
 import { useRelationsStore } from '~/stores/relations'
 import { useViewSettingsStore } from '~/stores/view-settings'
-import { canGroupRecords } from '#shared/field-types/table-view'
-import { toCalendarColumns } from '#shared/utils/table-view'
 import { buildMonthGrid, toLocalDay } from '~/utils/calendar'
 import { parseTableAddress } from '#shared/utils/address'
 import { pagePath } from '~/utils/page-path'
@@ -316,11 +314,8 @@ const { loadAggregates } = useRecordAggregates({
   isEnabled: () => activeView.value === 'TABLE',
 })
 
-/** The field the board groups by, while it still may: none draws the prompt to choose one. */
-const boardGroupFieldKey = computed(() => {
-  const key = viewSettingsStore.settings.board.fieldKey
-  return fieldsStore.fields.find((field) => field.key === key && canGroupRecords(field))?.key
-})
+/** None draws the prompt to choose one. */
+const boardGroupFieldKey = computed(() => viewSettingsStore.boardGroupField?.key)
 
 async function loadBoard() {
   const groupFieldKey = boardGroupFieldKey.value
@@ -328,11 +323,8 @@ async function loadBoard() {
   await boardStore.fetchBoard({ workspaceAddress, tableAddress, groupFieldKey }, queryState.value)
 }
 
-/** The field the calendar dates records by, while it still may: none draws the prompt to choose one. */
-const calendarFieldKey = computed(() => {
-  const key = viewSettingsStore.settings.calendar.fieldKey
-  return toCalendarColumns(fieldsStore.fields).find((field) => field.key === key)?.key
-})
+/** None draws the prompt to choose one. */
+const calendarFieldKey = computed(() => viewSettingsStore.calendarDateField?.key)
 
 /**
  * What day it is, where the member is. Set only once mounted: the server cannot know, and a value

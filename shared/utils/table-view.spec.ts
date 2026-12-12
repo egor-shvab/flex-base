@@ -1,7 +1,56 @@
 import { describe, expect, it } from 'vitest'
 import { CREATED_AT_KEY, UPDATED_AT_KEY } from '#shared/constants/filter'
-import { buildCalendarDayFilters, toCalendarColumns } from '#shared/utils/table-view'
+import {
+  buildCalendarDayFilters,
+  findCalendarColumn,
+  findColourField,
+  findGroupField,
+  toCalendarColumns,
+} from '#shared/utils/table-view'
 import { asMultiple, dateField, dateTimeField, selectField, textField } from '~~/test/fixtures'
+
+describe('findGroupField and findColourField', () => {
+  const stage = selectField()
+  const tags = asMultiple(selectField(['A'], { key: 'tags' }))
+  const fields = [textField(), stage, tags]
+
+  it.each([findGroupField, findColourField])('finds a single select by its key', (find) => {
+    expect(find(fields, 'stage')).toBe(stage)
+  })
+
+  it.each([
+    ['a field of another type', 'company'],
+    ['a multi-value select', 'tags'],
+    ['a key no field holds', 'gone'],
+    ['no key', null],
+  ])('misses %s', (_, key) => {
+    expect(findGroupField(fields, key)).toBeUndefined()
+    expect(findColourField(fields, key)).toBeUndefined()
+  })
+})
+
+describe('findCalendarColumn', () => {
+  const signedOn = dateField('signed_on')
+  const fields = [
+    textField(),
+    signedOn,
+    dateField('renewal_month', { options: { datePrecision: 'month' } }),
+  ]
+
+  it('finds a day-precision date and the record columns', () => {
+    expect(findCalendarColumn(fields, 'signed_on')).toBe(signedOn)
+    expect(findCalendarColumn(fields, CREATED_AT_KEY)?.key).toBe(CREATED_AT_KEY)
+  })
+
+  it.each([
+    ['a field of another type', 'company'],
+    ['a coarser date', 'renewal_month'],
+    ['a key no field holds', 'gone'],
+    ['no key', null],
+  ])('misses %s', (_, key) => {
+    expect(findCalendarColumn(fields, key)).toBeUndefined()
+  })
+})
 
 describe('toCalendarColumns', () => {
   it('offers Created and Updated even without a date field', () => {

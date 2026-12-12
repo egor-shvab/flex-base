@@ -21,7 +21,7 @@
     class="records-board-view"
     field-label="Group by"
     :fields="groupFields"
-    :field-key="viewSettingsStore.settings.board.fieldKey"
+    :field="groupField"
     icon="material-symbols:view-kanban-outline-rounded"
     prompt-title="Choose a field to group by"
     prompt-message="Each option of a single-select field becomes a column."
@@ -121,8 +121,8 @@
                 :view="view"
                 :heading-id="headingId(view)"
                 :table-number="tableNumber"
-                :title-field="cardLayout(field).titleField"
-                :card-fields="cardLayout(field).fields"
+                :title-field="cardLayout.titleField"
+                :card-fields="cardLayout.fields"
                 :can-add="canAddTo(view)"
                 :can-edit="canEdit"
                 :can-delete="canDelete"
@@ -174,8 +174,8 @@
                 :view="selectedView"
                 :heading-id="TAB_HEADING_ID"
                 :table-number="tableNumber"
-                :title-field="cardLayout(field).titleField"
-                :card-fields="cardLayout(field).fields"
+                :title-field="cardLayout.titleField"
+                :card-fields="cardLayout.fields"
                 :can-add="canAddTo(selectedView)"
                 :can-edit="canEdit"
                 :can-delete="canDelete"
@@ -276,9 +276,7 @@ const isSkeletonShown = useDelayedFlag(isBoardLoading)
 /** Counts a refetch is about to replace are not shown: they describe the view being left. */
 const isBoardReady = computed(() => boardStore.status === 'ready')
 
-const groupField = computed(() =>
-  groupFields.value.find((field) => field.key === viewSettingsStore.settings.board.fieldKey),
-)
+const groupField = computed(() => viewSettingsStore.boardGroupField)
 
 const columnViews = computed<IBoardColumnView[]>(() =>
   groupField.value
@@ -299,19 +297,11 @@ function columnOf(view: IBoardColumnView): IBoardColumnState {
   return boardStore.columns.find((column) => column.value === view.value)!
 }
 
-const cardLayoutByField = computed(
-  () =>
-    new Map(
-      groupFields.value.map((field) => [
-        field.key,
-        buildBoardCardLayout(props.layoutColumns, fieldsStore.fields, field),
-      ]),
-    ),
+const cardLayout = computed<IBoardCardLayout>(() =>
+  groupField.value
+    ? buildBoardCardLayout(props.layoutColumns, fieldsStore.fields, groupField.value)
+    : { titleField: undefined, fields: [] },
 )
-
-function cardLayout(field: IField): IBoardCardLayout {
-  return cardLayoutByField.value.get(field.key)!
-}
 
 function headingId(view: IBoardColumnView): string {
   return `board-column-${columnViews.value.indexOf(view)}`
@@ -491,7 +481,7 @@ const ghost = computed(() => {
   const found = drag.value && findCard(drag.value.cardId)
   if (!found || !groupField.value) return undefined
 
-  const titleField = cardLayout(groupField.value).titleField
+  const titleField = cardLayout.value.titleField
   return {
     label: buildRecordLabel(found.record, titleField?.key) ?? 'Untitled',
     number: found.record.number,

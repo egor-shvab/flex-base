@@ -431,8 +431,8 @@ column, each view's choices in `config` (read through `viewConfigSchema`), so sw
 them. **A field key in it is judged on every read** against the fields the caller sees now, and an
 ineligible one reads as `null` — the field may have been deleted, hidden by the role, widened,
 narrowed in precision, or its key taken by a field of another type; board columns hidden on it go
-with it. A write naming a hidden or ineligible field is the same 400 as a missing one; hidden
-columns are never checked against the choices, so a renamed choice cannot fail the next write.
+with it. A write is judged the same way and stores such a field as `null`, as a read would show
+it; hidden columns are never checked against the choices, so a renamed choice cannot drop the rest.
 
 **One index covers `data` for every table:** `Record_search_trgm_idx`, a `gin_trgm_ops` GIN over
 `record_search_text(data, "number")`. It, the function and the `pg_trgm` extension are hand-written
