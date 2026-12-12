@@ -8,7 +8,7 @@ export default defineFieldsHandler(
   'READ',
   async ({ event, membership, tableId, fields }): Promise<IViewSettingsResponse> => {
     const input = await readValidatedBody(event, viewSettingsInputSchema.parse)
-    const settings = await ViewSettingsService.putViewSettings(
+    const settings = await ViewSettingsService.setViewSettings(
       { workspaceId: membership.workspace.id, memberId: membership.memberId, tableId },
       input,
       fields,

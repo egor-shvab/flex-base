@@ -441,12 +441,12 @@ watch(
 
 <style lang="scss" scoped>
 .records-calendar-view {
+  // Never narrower than its controls and the month's name: past that the selects wrap instead
   &__lead {
     display: flex;
-    flex: 0 1 auto;
+    flex: 1 1 auto;
     align-items: center;
     gap: rem(10);
-    min-width: 0;
 
     @include below-compact {
       flex: 1 1 100%;
@@ -488,7 +488,10 @@ watch(
     height: rem(20);
   }
 
+  // Zero width so it adds nothing to the lead's minimum: the summary gives way before anything wraps
   &__summary {
+    flex: 1 1 0;
+    width: 0;
     min-width: 0;
     font-family: var(--font-mono);
     font-size: var(--font-size-2xs);
@@ -502,13 +505,14 @@ watch(
   }
 
   &__colour {
-    flex: none;
-    width: rem(180);
-    max-width: 100%;
+    flex: 1 1 rem(120);
+    max-width: rem(180);
+    margin-left: auto;
 
     @include below-compact {
       flex: 1 1 0;
-      width: auto;
+      max-width: none;
+      margin-left: 0;
       min-width: 0;
     }
   }

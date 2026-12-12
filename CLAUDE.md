@@ -382,10 +382,11 @@ replaces the keyboard walk.
 - **`shared/field-types/<type>.ts`** — `IFieldTypeModule`: `label`, `canBeMultiValue`,
   `canLabelRecords`, `reference`, `computed`, `upload`, `aggregates`, `filter` (shape + empty) or
   `null`, `value` (`base`, `listBase`, `blank`, `fromQuery`), `options` (`input` · `stored` ·
-  `refine` · `toStored` · `findChangeError`) or `null`
+  `refine` · `toStored` · `findChangeError`) or `null`, `calendar` (`canDate` · `toDayRange`) or
+  `null`, `board`
 - **`server/db/field-types/<type>.ts`** — `IFieldSqlModule`: `sql` (`expr` · `filter` ·
-  `searchPredicate` or `null` · `sortExpr` only if it orders differently · `sortJoin` only for a
-  value in another row · **`filterIndex` and `sortIndex`**) and `multi`
+  `searchPredicate` or `null` · `dayExpr` or `null` · `sortExpr` only if it orders differently ·
+  `sortJoin` only for a value in another row · **`filterIndex` and `sortIndex`**) and `multi`
 - **`app/field-types/<type>/index.ts`** — `IAppFieldType`: `input` (`null` if computed),
   `multiInput`, `filter`, `multiFilter`, `cell`, `summary`, `multiSummary`, `formatAggregate`,
   `icon`, `align`, `configSummary`, `configControls`, `configEditor` — plus **one** cell component

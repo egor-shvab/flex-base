@@ -109,6 +109,14 @@ module flags read instead of a type check (`canLabelRecords()`, `isRecordReferen
 `isUserReference()`, `isFileReference()`); `upload` is non-null exactly for a file reference, and
 `filter: null` exactly where the SQL slot is `notFilterable` — both held by registry specs.
 
+**Views** — `calendar` (`ICalendarRules`, or `null`: whether a field places a record on a day,
+and the range filter that matches one day) and `board` (whether its choices can be board columns)
+are read only through `canDateRecords`, `canGroupRecords` and `canColourRecords`
+(`shared/field-types/table-view.ts`), which also refuse a multi-value field. The SQL rules'
+`dayExpr` is non-null exactly where `calendar` is, and `null` in every `MULTI_SQL` entry — a spec
+holds both. Created and Updated are no field, so `toCalendarColumns` adds them to the eligible
+fields and `toDayExpr` reads their day from `RECORD_COLUMN_SQL`.
+
 **A computed type** (AUTHOR) declares `computed` — where its value comes from, a record column —
 and stores nothing in `data`. `isComputedField` is its only reader of record: `buildRecordSchema`
 leaves it out (a value sent for it is dropped), `fieldInputSchema` refuses it `required`, the
@@ -376,6 +384,16 @@ explicit sort puts blanks `NULLS LAST` and breaks ties on `"createdAt" DESC, "nu
 counts only the caller's rows. Each column is aliased by position (a key is never SQL text), and a
 value comes back through `to_jsonb`, so it is the JSON a record stores. A value is **there** when
 `holdsValue` says so: not NULL and not `''`, and for a list at least one entry.
+
+**The board and the calendar** (`record-board.ts`, `record-calendar.ts`) are one statement each over
+the **same WHERE**, a window per column or day — `row_number()` for the first cards, `count(*)` for
+an exact count — never a statement per column. A board column is the value where it is one of the
+field's choices, else `NULL`: «No {field}» also collects `''` and a value orphaned by a renamed
+choice. A calendar day is `toDayExpr` — a date's own text, a date and time's first ten characters
+(wall-clock, no zone), a timestamp's UTC `::date` — and `''` is no day; its records order by the
+date itself, then the usual tie-break, so a day's chips and its full list (the list endpoint with
+the day as a range filter, `buildCalendarDayFilters`) agree. Its two other counts — outside the
+month, without a date — stop at `RECORD_COUNT_CAP + 1`, as the pager's does.
 **`"number"` is the tie-break that makes paging stable** — unique per table, where `"createdAt"`
 is not (a bulk insert shares one timestamp) — and every B-tree that serves an order ends on it.
 
@@ -408,6 +426,13 @@ name, whatever its type, which would inherit the old values or fail to cast them
 `TableColumnLayout` is one member's columns of one table, keyed `(memberId, tableId)` with the
 workspace in both foreign keys and cascading with either; a write drops the keys of fields the table
 no longer has, checked against all its fields, not the writer's visible ones.
+`TableViewSettings` is the same member × table row for the records page's view: `view` its own
+column, each view's choices in `config` (read through `viewConfigSchema`), so switching views keeps
+them. **A field key in it is judged on every read** against the fields the caller sees now, and an
+ineligible one reads as `null` — the field may have been deleted, hidden by the role, widened,
+narrowed in precision, or its key taken by a field of another type; board columns hidden on it go
+with it. A write naming a hidden or ineligible field is the same 400 as a missing one; hidden
+columns are never checked against the choices, so a renamed choice cannot fail the next write.
 
 **One index covers `data` for every table:** `Record_search_trgm_idx`, a `gin_trgm_ops` GIN over
 `record_search_text(data, "number")`. It, the function and the `pg_trgm` extension are hand-written
@@ -507,7 +532,12 @@ Only what the name and the code do not say.
   keyed on the inviter.
 - **`api/workspaces/[workspaceAddress]/tables/[tableAddress]/records/index.get.ts`** — validates
   with
-  `buildRecordQuerySchema(fields)`, then decodes with `parseRecordQueryState`.
+  `buildRecordQuerySchema(fields)`, then decodes with `parseRecordQueryState`. `records/board`,
+  `records/board-column` and `records/calendar` take the same query plus their own camelCase
+  params (`groupField`, `groupValue` — absent for «No {field}» — `offset`; `calendarField`,
+  `calendarFrom`, `calendarTo`, at most `CALENDAR_WINDOW_DAYS_MAX` days), which no field key can
+  shadow; a field the role hides or that is not eligible is a 400 (`utils/record-query.ts`). Each
+  answer resolves its cards' links, users and files in one batch (`resolveRecordReferences`).
 
 ### `app/`
 
@@ -556,7 +586,21 @@ Only what the name and the code do not say.
   mirrors them (they would have to survive hydration). `createRecord` refetches only when the new
   record lands on the current page; state clears when called for another table; `fetchRecords` is
   last-request-wins (a superseded response or failure is dropped) and otherwise sets `status` to
-  `'failed'` **and rethrows**.
+  `'failed'` **and rethrows**. Outside the table view the page passes `null` for the query: a write
+  then leaves the list alone, and the active view refreshes itself (`refreshActiveView`).
+- **`stores/record-board.ts`** / **`record-calendar.ts`** — take the query from the caller like the
+  records store, are last-request-wins, and **never throw**: a failure is their own `status`, so the
+  page around them still works. A board's «Load more» dedupes by `id` and fails per column. A move
+  is optimistic — the card heads its new column until the server's record replaces it; a refusal
+  puts it back, keeps the reason in `moveFailure` and rereads the board; one move per card at a
+  time, since a second would carry the version the first replaced. A calendar day's full list
+  (`fetchDay`) is the records list narrowed to that day; a filter that leaves the day out asks
+  nothing.
+- **`stores/view-settings.ts`** — **never writes before settings have loaded**, through
+  `createWriteQueue` (`utils/write-queue.ts`, which `column-layout` shares): one write at a time,
+  never aborted, a failure falling back to what the server last confirmed. `fetchSettings` never
+  throws — the table shows in its default view and says so, and the view switcher is absent until
+  they load.
 - **Edits are conditional writes.** Records, fields and roles carry `updatedAt`; their edit forms
   send the one they opened on as `If-Match` (`buildIfMatchHeaders`), the service puts it in the
   update's `where` (`readIfMatchVersion` on the route), and a miss on a row still there is a **412**
@@ -602,10 +646,13 @@ Only what the name and the code do not say.
 - **`RecordsTableSkeleton`** — row and bar counts are **fixed constants**, never derived from
   `fields` (mid-navigation those belong to the table being left).
 
-**On the records page the URL is the single source of truth.** `queryState` is
-`parseRecordQueryState(fields, route.query)`; one watcher refetches, keyed on
-`toRecordQueryKey(queryState)` so opening a dialog does not refetch. Records load **after** the
-table loader, because filters decode against field metadata.
+**On the records page the URL is the single source of truth** for the query; which view shows is
+the member's `TableViewSettings`. `queryState` is `parseRecordQueryState(fields, route.query)`; one
+watcher refetches the active view, keyed on `toRecordQueryKey(queryState)` so opening a dialog does
+not refetch. The calendar's month is the URL's `calendarDate` (replaced, never pushed), kept across
+query edits but outside that key, so only the calendar rereads it; without it **today is decided on
+the client**, after mount — a server in UTC would draw another day near midnight. Records load
+**after** the table loader, because filters decode against field metadata.
 
 ---
 
