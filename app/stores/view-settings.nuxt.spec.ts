@@ -4,7 +4,9 @@ import { createError, readBody } from 'h3'
 import { createPinia, setActivePinia } from 'pinia'
 import { DEFAULT_TABLE_VIEW_SETTINGS } from '#shared/constants/table-view'
 import type { ITableViewSettings } from '#shared/types/view-settings'
+import { useFieldsStore } from '~/stores/fields'
 import { useViewSettingsStore } from '~/stores/view-settings'
+import { dateField, selectField, textField } from '~~/test/fixtures'
 
 const WS = 'k3f9x2m8qa'
 
@@ -88,6 +90,28 @@ describe('useViewSettingsStore', () => {
 
     expect(store.status).toBe('idle')
     expect(store.settings).toEqual(DEFAULT_TABLE_VIEW_SETTINGS)
+  })
+
+  it('finds each chosen field among the table’s, while it still qualifies', async () => {
+    const stage = selectField(['Won', 'Lost'])
+    const signedOn = dateField('signed_on')
+    const fieldsStore = useFieldsStore()
+    fieldsStore.fields = [signedOn, stage]
+    const store = await loadedStore()
+    await store.setCalendarColourField('stage')
+
+    expect(store.boardGroupField).toBe(stage)
+    expect(store.calendarDateField).toBe(signedOn)
+    expect(store.calendarColourField).toBe(stage)
+
+    fieldsStore.fields = [textField('stage'), signedOn]
+
+    expect(store.boardGroupField).toBeUndefined()
+    expect(store.calendarColourField).toBeUndefined()
+
+    fieldsStore.fields = []
+
+    expect(store.calendarDateField).toBeUndefined()
   })
 
   it('holds the caller’s settings of the table it was asked about', async () => {

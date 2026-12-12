@@ -1,10 +1,9 @@
 import { createError, getValidatedQuery, type H3Event } from 'h3'
-import { canGroupRecords } from '#shared/field-types/table-view'
 import type { IField } from '#shared/types/field'
 import type { IRecordQuery } from '#shared/types/record'
 import { parseRecordQueryState } from '#shared/utils/record-query'
 import type { IDayWindow } from '#shared/utils/calendar-day'
-import { toCalendarColumns } from '#shared/utils/table-view'
+import { findCalendarColumn, findGroupField } from '#shared/utils/table-view'
 import {
   buildRecordQuerySchema,
   recordBoardColumnQuerySchema,
@@ -29,9 +28,9 @@ interface IBoardQuery {
  * nothing; so is one that cannot group records.
  */
 function requireGroupField(fields: IField[], key: string): IField {
-  const groupField = fields.find((field) => field.key === key)
+  const groupField = findGroupField(fields, key)
 
-  if (!groupField || !canGroupRecords(groupField)) {
+  if (!groupField) {
     throw createError({
       statusCode: 400,
       statusMessage: 'The board cannot group records by that field',
@@ -75,7 +74,7 @@ export async function parseCalendarQuery(event: H3Event, fields: IField[]): Prom
   const query = await parseRecordQuery(event, fields)
   const params = await getValidatedQuery(event, recordCalendarQuerySchema.parse)
   // Refused alike whether hidden by the role, missing, or unable to name a day
-  const dateField = toCalendarColumns(fields).find((field) => field.key === params.calendarField)
+  const dateField = findCalendarColumn(fields, params.calendarField)
 
   if (!dateField) {
     throw createError({

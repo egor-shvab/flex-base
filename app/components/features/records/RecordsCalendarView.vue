@@ -4,7 +4,7 @@
     class="records-calendar-view"
     field-label="Dated by"
     :fields="calendarColumns"
-    :field-key="viewSettingsStore.settings.calendar.fieldKey"
+    :field="dateField"
     icon="material-symbols:calendar-month-outline-rounded"
     prompt-title="Choose a date field"
     prompt-message="Pick the date that places each record on the calendar."
@@ -189,7 +189,7 @@
                 :next-count="toNextCount(selectedDate)"
                 :status="toDayStatus(selectedDate)"
                 :table-number="tableNumber"
-                :title-field="findCalendarTitleField(field)"
+                :title-field="titleField"
                 :colour-field="colourField"
                 @more="showMoreRecords(field, selectedDate)"
               />
@@ -215,7 +215,7 @@
           :next-count="toNextCount(openDate)"
           :status="toDayStatus(openDate)"
           :table-number="tableNumber"
-          :title-field="findCalendarTitleField(field)"
+          :title-field="titleField"
           :colour-field="colourField"
           @more="showMoreRecords(field, openDate)"
           @open="openDate = null"
@@ -306,11 +306,7 @@ const detailTo = useDetailLink()
 const calendarColumns = computed(() => toCalendarColumns(fieldsStore.fields))
 const colourFields = computed(() => fieldsStore.fields.filter(canColourRecords))
 
-const colourField = computed(() =>
-  colourFields.value.find(
-    (field) => field.key === viewSettingsStore.settings.calendar.colourFieldKey,
-  ),
-)
+const colourField = computed(() => viewSettingsStore.calendarColourField)
 
 const colourOptions = computed<ISelectOption[]>(() => [
   { value: NO_COLOUR_KEY, label: 'None' },
@@ -359,22 +355,12 @@ function formatDayLabel(day: IMonthGridDay): string {
   return `${day.label}, ${count === 0 ? 'no records' : formatCount(count, 'record')}`
 }
 
-const titleFieldByKey = computed(
-  () =>
-    new Map(
-      calendarColumns.value.map((field) => [
-        field.key,
-        findTitleField(toShownFields(props.layoutColumns, field.key), fieldsStore.fields),
-      ]),
-    ),
-)
+const dateField = computed(() => viewSettingsStore.calendarDateField)
 
-function findCalendarTitleField(dateField: IField): IField | undefined {
-  return titleFieldByKey.value.get(dateField.key)
-}
-
-const dateField = computed(() =>
-  calendarColumns.value.find((field) => field.key === viewSettingsStore.settings.calendar.fieldKey),
+const titleField = computed(() =>
+  dateField.value
+    ? findTitleField(toShownFields(props.layoutColumns, dateField.value.key), fieldsStore.fields)
+    : undefined,
 )
 
 /**
@@ -397,8 +383,7 @@ function createOnDay(field: IField, date: string) {
 }
 
 function toChipLabel(record: IRecord): string {
-  const titleField = dateField.value ? findCalendarTitleField(dateField.value) : undefined
-  return buildRecordLabel(record, titleField?.key) ?? 'Untitled'
+  return buildRecordLabel(record, titleField.value?.key) ?? 'Untitled'
 }
 
 function toChipColor(record: IRecord): TBadgeColor | null {

@@ -144,21 +144,36 @@ describe('ViewSettingsService.setViewSettings', () => {
   it.each([
     [
       'a calendar field of a type that dates nothing',
-      { calendar: { fieldKey: 'company', colourFieldKey: null } },
+      { calendar: { fieldKey: 'company', colourFieldKey: 'stage' } },
+      { calendar: { fieldKey: null, colourFieldKey: 'stage' } },
     ],
     [
       'a colour field without choices',
-      { calendar: { fieldKey: null, colourFieldKey: 'meeting_at' } },
+      { calendar: { fieldKey: 'signed_on', colourFieldKey: 'meeting_at' } },
+      { calendar: { fieldKey: 'signed_on', colourFieldKey: null } },
     ],
-    ['a board field the caller does not see', { board: { fieldKey: 'secret', hiddenColumns: [] } }],
-    ['a multi-value board field', { board: { fieldKey: 'tags', hiddenColumns: [] } }],
-  ])('400s on %s, writing nothing', async (_, change) => {
+    [
+      'a board field the caller does not see, and its hidden columns',
+      { board: { fieldKey: 'secret', hiddenColumns: ['Lost'] } },
+      { board: { fieldKey: null, hiddenColumns: [] } },
+    ],
+    [
+      'a multi-value board field',
+      { board: { fieldKey: 'tags', hiddenColumns: [] } },
+      { board: { fieldKey: null, hiddenColumns: [] } },
+    ],
+  ])('stores %s as none', async (_, change, stored) => {
     const tags = asMultiple(selectField(['A'], { key: 'tags' }))
+    const expected = { ...STORED, ...stored }
 
     await expect(
       ViewSettingsService.setViewSettings(OWNER, { ...STORED, ...change }, [...FIELDS, tags]),
-    ).rejects.toMatchObject({ statusCode: 400 })
-    expect(prismaMock.tableViewSettings.upsert).not.toHaveBeenCalled()
+    ).resolves.toEqual(expected)
+
+    const { view, ...config } = expected
+    expect(prismaMock.tableViewSettings.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ update: { view, config } }),
+    )
   })
 
   it('stores hidden columns that match no choice', async () => {

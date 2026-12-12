@@ -1,5 +1,10 @@
 import { CALENDAR_RECORD_COLUMN_KEYS } from '#shared/constants/table-view'
-import { canDateRecords, toCalendarDayRange } from '#shared/field-types/table-view'
+import {
+  canColourRecords,
+  canDateRecords,
+  canGroupRecords,
+  toCalendarDayRange,
+} from '#shared/field-types/table-view'
 import type { IField } from '#shared/types/field'
 import type { TRecordFilterValues } from '#shared/types/filter'
 import { toRangeIntersection } from '#shared/utils/calendar-day'
@@ -13,6 +18,32 @@ export function toCalendarColumns(fields: readonly IField[]): IField[] {
     CALENDAR_RECORD_COLUMN_KEY_LIST.includes(column.key),
   )
   return [...fields.filter(canDateRecords), ...recordColumns]
+}
+
+function findFieldBy(
+  fields: readonly IField[],
+  key: string | null,
+  isEligible: (field: IField) => boolean,
+): IField | undefined {
+  return key === null ? undefined : fields.find((field) => field.key === key && isEligible(field))
+}
+
+/** The field `key` names, while a board may still group records by it. */
+export function findGroupField(fields: readonly IField[], key: string | null): IField | undefined {
+  return findFieldBy(fields, key, canGroupRecords)
+}
+
+/** The field `key` names, while a calendar may still colour its records by it. */
+export function findColourField(fields: readonly IField[], key: string | null): IField | undefined {
+  return findFieldBy(fields, key, canColourRecords)
+}
+
+/** The field or record column `key` names, while a calendar may still date records by it. */
+export function findCalendarColumn(
+  fields: readonly IField[],
+  key: string | null,
+): IField | undefined {
+  return findFieldBy(toCalendarColumns(fields), key, () => true)
 }
 
 /**

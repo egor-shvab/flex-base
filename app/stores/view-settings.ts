@@ -1,12 +1,14 @@
-import { ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { useViewSettingsApi } from '~/api/view-settings'
+import { useFieldsStore } from '~/stores/fields'
 import type { TLoadStatus } from '~/types/load-status'
 import { getApiErrorMessage } from '~/utils/api-error'
 import { createLatestRequest } from '~/utils/latest-request'
 import { createWriteQueue } from '~/utils/write-queue'
 import { DEFAULT_TABLE_VIEW_SETTINGS } from '#shared/constants/table-view'
 import type { ITableViewSettings, TTableViewKind } from '#shared/types/view-settings'
+import { findCalendarColumn, findColourField, findGroupField } from '#shared/utils/table-view'
 
 interface IViewSettingsTarget {
   workspaceAddress: string
@@ -16,6 +18,7 @@ interface IViewSettingsTarget {
 /** The caller's own view of the open table: shown at once, written back on every change. */
 export const useViewSettingsStore = defineStore('view-settings', () => {
   const api = useViewSettingsApi()
+  const fieldsStore = useFieldsStore()
 
   const settings = shallowRef<ITableViewSettings>(DEFAULT_TABLE_VIEW_SETTINGS)
   /** What the server last confirmed: a failed write falls back to it. State, so it hydrates. */
@@ -26,6 +29,17 @@ export const useViewSettingsStore = defineStore('view-settings', () => {
 
   const loadRequest = createLatestRequest()
   const writeQueue = createWriteQueue(() => target.value)
+
+  // The chosen fields while they still qualify: a field deleted or changed since reads as none
+  const boardGroupField = computed(() =>
+    findGroupField(fieldsStore.fields, settings.value.board.fieldKey),
+  )
+  const calendarDateField = computed(() =>
+    findCalendarColumn(fieldsStore.fields, settings.value.calendar.fieldKey),
+  )
+  const calendarColourField = computed(() =>
+    findColourField(fieldsStore.fields, settings.value.calendar.colourFieldKey),
+  )
 
   /** Never throws: without settings the table shows in its default view, and says so. */
   async function fetchSettings(workspaceAddress: string, tableAddress: string) {
@@ -118,6 +132,9 @@ export const useViewSettingsStore = defineStore('view-settings', () => {
     status,
     saveError,
     target,
+    boardGroupField,
+    calendarDateField,
+    calendarColourField,
     fetchSettings,
     setView,
     setCalendarField,
