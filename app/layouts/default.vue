@@ -1,5 +1,9 @@
 <template>
-  <div ref="shell" class="app-layout" :class="{ 'app-layout--nav-open': isNavOpen }">
+  <div
+    ref="shell"
+    class="app-layout"
+    :class="{ 'app-layout--nav-open': isNavOpen, 'app-layout--nav-rail': isNavRail }"
+  >
     <header class="app-layout__header">
       <BaseButton
         variant="secondary"
@@ -15,7 +19,13 @@
 
     <div class="app-layout__scrim" role="presentation" @click="isNavOpen = false"></div>
 
-    <AppSidebar id="app-sidebar" class="app-layout__sidebar" @close="isNavOpen = false" />
+    <AppSidebar
+      id="app-sidebar"
+      class="app-layout__sidebar"
+      :rail="isNavRail"
+      @close="isNavOpen = false"
+      @toggle-rail="toggleNavRail"
+    />
 
     <main class="app-layout__main">
       <slot />
@@ -27,6 +37,7 @@
 import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useAsyncData, useRoute } from '#imports'
 import { useActiveWorkspace } from '~/composables/useActiveWorkspace'
+import { useNavRail } from '~/composables/useNavRail'
 import { useInvitationsStore } from '~/stores/invitations'
 import { useTablesStore } from '~/stores/tables'
 import { useWorkspacesStore } from '~/stores/workspaces'
@@ -59,6 +70,7 @@ await Promise.all([
 ])
 
 const isNavOpen = ref(false)
+const { isNavRail, toggleNavRail } = useNavRail()
 
 watch(
   () => route.fullPath,
@@ -101,6 +113,12 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
   height: 100dvh;
   overflow: hidden;
   background: var(--color-canvas);
+  transition: grid-template-columns 0.2s ease;
+
+  // The sidebar folds to its rail; what folds inside it follows the sidebar's own width
+  &--nav-rail {
+    grid-template-columns: var(--sidebar-width-rail) minmax(0, 1fr);
+  }
 
   &__header {
     display: none;
@@ -184,6 +202,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .app-layout,
   .app-layout__sidebar {
     transition: none;
   }

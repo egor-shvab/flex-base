@@ -4,6 +4,8 @@ import type { Ref, WatchSource } from 'vue'
 interface IDelayedFlagOptions {
   delay?: number
   minDuration?: number
+  /** Once shown and past `minDuration`, how long it outlasts the source: a gap shorter is no blink. */
+  hideDelay?: number
 }
 
 /** Long enough that a fast request never shows its indicator. */
@@ -18,19 +20,36 @@ export const INDICATOR_MIN_DURATION_MS = 500
  */
 export function useDelayedFlag(
   source: WatchSource<boolean>,
-  { delay = INDICATOR_DELAY_MS, minDuration = INDICATOR_MIN_DURATION_MS }: IDelayedFlagOptions = {},
+  {
+    delay = INDICATOR_DELAY_MS,
+    minDuration = INDICATOR_MIN_DURATION_MS,
+    hideDelay = 0,
+  }: IDelayedFlagOptions = {},
 ): Readonly<Ref<boolean>> {
   const isShown = ref(false)
 
   let showTimer: ReturnType<typeof setTimeout> | undefined
   let minDurationTimer: ReturnType<typeof setTimeout> | undefined
+  let hideTimer: ReturnType<typeof setTimeout> | undefined
   let shouldHideWhenAllowed = false
 
   function clearTimers() {
     clearTimeout(showTimer)
     clearTimeout(minDurationTimer)
+    clearTimeout(hideTimer)
     showTimer = undefined
     minDurationTimer = undefined
+    hideTimer = undefined
+  }
+
+  function hide() {
+    hideTimer = undefined
+    isShown.value = false
+  }
+
+  function scheduleHide() {
+    if (hideDelay > 0) hideTimer ??= setTimeout(hide, hideDelay)
+    else isShown.value = false
   }
 
   function show() {
@@ -38,7 +57,7 @@ export function useDelayedFlag(
     isShown.value = true
     minDurationTimer = setTimeout(() => {
       minDurationTimer = undefined
-      if (shouldHideWhenAllowed) isShown.value = false
+      if (shouldHideWhenAllowed) scheduleHide()
     }, minDuration)
   }
 
@@ -50,14 +69,16 @@ export function useDelayedFlag(
 
       if (isOn) {
         shouldHideWhenAllowed = false
+        clearTimeout(hideTimer)
+        hideTimer = undefined
         if (!isShown.value && showTimer === undefined) showTimer = setTimeout(show, delay)
         return
       }
 
       clearTimeout(showTimer)
       showTimer = undefined
-      if (minDurationTimer === undefined) isShown.value = false
-      else shouldHideWhenAllowed = true
+      if (minDurationTimer !== undefined) shouldHideWhenAllowed = true
+      else if (isShown.value) scheduleHide()
     },
     { immediate: true },
   )

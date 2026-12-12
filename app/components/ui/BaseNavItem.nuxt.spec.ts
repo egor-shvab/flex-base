@@ -38,4 +38,15 @@ describe('BaseNavItem', () => {
 
     expect(wrapper.classes()).toContain('base-nav-item--active')
   })
+
+  it('keeps its label as the name when a mark stands in for it, the mark hidden', async () => {
+    const wrapper = await mountTracked(BaseNavItem, {
+      props: { to: '/tables/1', icon: 'material-symbols:table-outline-rounded' },
+      slots: { default: () => 'Clients', mark: () => 'C' },
+    })
+
+    expect(wrapper.find('.base-nav-item__mark').attributes('aria-hidden')).toBe('true')
+    expect(wrapper.find('.base-nav-item__icon').classes()).toContain('base-nav-item__icon--marked')
+    expect(wrapper.find('.base-nav-item__label').text()).toBe('Clients')
+  })
 })

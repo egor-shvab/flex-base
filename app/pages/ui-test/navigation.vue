@@ -142,7 +142,8 @@
       <template #description>
         A row of a vertical navigation. The current page is marked by the link itself;
         <code>active</code> covers a section spanning several routes. Without <code>to</code> it is
-        a button beside the links.
+        a button beside the links. In a <code>nav-rail</code> container too narrow for its label it
+        keeps its <code>#mark</code> or icon, and a tooltip writes out what was cut.
       </template>
       <UiTestSpecimen label="every state">
         <nav class="nav-demo" aria-label="Demo navigation">
@@ -171,6 +172,29 @@
           </BaseNavItem>
         </nav>
         <template #readout>Add a table pressed {{ navActionCount }}×</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="folded into a rail">
+        <nav class="nav-demo nav-demo--rail" aria-label="Demo rail">
+          <BaseNavItem to="/ui-test/navigation" icon="material-symbols:home-outline-rounded">
+            Current page
+          </BaseNavItem>
+          <BaseNavItem to="/ui-test" icon="material-symbols:table-outline-rounded">
+            <template #mark>CL</template>
+            Clients
+            <template #trailing>212</template>
+          </BaseNavItem>
+          <BaseNavItem to="/ui-test" icon="material-symbols:table-outline-rounded" active>
+            <template #mark>AS</template>
+            Active section
+          </BaseNavItem>
+          <BaseNavItem
+            icon="material-symbols:add-rounded"
+            tone="accent"
+            @click="navActionCount += 1"
+          >
+            Add a table
+          </BaseNavItem>
+        </nav>
       </UiTestSpecimen>
     </UiTestSection>
 
@@ -386,5 +410,11 @@ const PAGER_SPECIMENS: IPagerSpecimen[] = [
   flex-direction: column;
   gap: rem(2);
   max-width: rem(240);
+
+  &--rail {
+    @include nav-rail-container;
+
+    width: rem(36);
+  }
 }
 </style>

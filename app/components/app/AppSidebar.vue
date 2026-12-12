@@ -21,7 +21,9 @@
           Home
         </BaseNavItem>
 
-        <p class="g-eyebrow app-sidebar__heading">Tables</p>
+        <p class="g-eyebrow app-sidebar__heading">
+          <span class="app-sidebar__heading-text">Tables</span>
+        </p>
 
         <BaseFieldMessage
           v-if="tablesStore.status === 'failed'"
@@ -50,6 +52,7 @@
           icon="material-symbols:table-outline-rounded"
           :active="table.number === activeTableNumber"
         >
+          <template #mark>{{ toMonogram(table.name) }}</template>
           {{ table.name }}
           <template v-if="table._count.records !== null" #trailing>
             {{ table._count.records }}
@@ -84,6 +87,46 @@
         Workspace settings
       </BaseNavItem>
     </div>
+
+    <div class="app-sidebar__rail-toggle">
+      <BaseNavItem
+        :icon="
+          rail
+            ? 'material-symbols:left-panel-open-outline-rounded'
+            : 'material-symbols:left-panel-close-outline-rounded'
+        "
+        @click="emit('toggleRail')"
+      >
+        {{ rail ? 'Expand sidebar' : 'Collapse sidebar' }}
+      </BaseNavItem>
+    </div>
+
+    <!-- Both exist; the sidebar's width shows one, so a narrow window's panel stays the wide one -->
+    <BaseMenu v-if="auth.user" class="app-sidebar__user-menu" label="Your account">
+      <template #trigger="{ triggerAttrs, setTriggerRef, triggerElement, toggle, open }">
+        <button
+          :ref="setTriggerRef"
+          v-bind="triggerAttrs"
+          type="button"
+          class="app-sidebar__user-trigger"
+          :aria-label="auth.user.name"
+          @click="toggle"
+          @keydown.down.prevent="open"
+        >
+          <BaseAvatar :initials="toInitials(auth.user.name)" shape="round" />
+        </button>
+        <BaseTooltip :anchor="triggerElement">{{ auth.user.name }}</BaseTooltip>
+      </template>
+      <BaseMenuItem
+        icon="material-symbols:person-edit-outline-rounded"
+        @click="isProfileOpen = true"
+      >
+        Edit profile
+      </BaseMenuItem>
+      <BaseMenuItem icon="material-symbols:logout-rounded" @click="auth.logout()">
+        Log out
+      </BaseMenuItem>
+    </BaseMenu>
 
     <div v-if="auth.user" class="app-sidebar__user">
       <BaseAvatar :initials="toInitials(auth.user.name)" shape="round" />
@@ -125,11 +168,16 @@ import { parseTableAddress, toTableAddress } from '#shared/utils/address'
 import { useAuthStore } from '~/stores/auth'
 import { useActiveWorkspace } from '~/composables/useActiveWorkspace'
 import { useTablesStore } from '~/stores/tables'
-import { toInitials } from '~/utils/initials'
+import { toInitials, toMonogram } from '~/utils/initials'
 import { pagePath } from '~/utils/page-path'
 
-/** `close` asks the shell to fold the panel away; the button is only there below the shell. */
-const emit = defineEmits<{ close: [] }>()
+/**
+ * `close` asks the shell to fold the off-canvas panel away, `toggleRail` to fold the docked sidebar
+ * to its rail and back; each button is there only on its side of the shell breakpoint.
+ */
+defineProps<{ rail: boolean }>()
+
+const emit = defineEmits<{ close: []; toggleRail: [] }>()
 
 const route = useRoute()
 const tablesStore = useTablesStore()
@@ -164,6 +212,8 @@ const isSettings = computed(
 
 <style lang="scss" scoped>
 .app-sidebar {
+  @include nav-rail-container;
+
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -215,6 +265,43 @@ const isSettings = computed(
     padding: 0 rem(10);
   }
 
+  &__rail-toggle {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    margin-top: rem(2);
+
+    @include below-shell {
+      display: none;
+    }
+  }
+
+  &__user-menu {
+    display: none;
+    flex: none;
+    margin-top: rem(8);
+    padding-top: rem(8);
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  &__user-trigger {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-height: var(--control-height);
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-md);
+    background: none;
+    cursor: pointer;
+
+    @include focus-ring;
+
+    @include hover {
+      background: var(--color-surface-hover);
+    }
+  }
+
   &__add {
     margin-top: rem(4);
   }
@@ -232,6 +319,33 @@ const isSettings = computed(
     margin-top: rem(8);
     padding: rem(4) 0 0 rem(10);
     border-top: 1px solid var(--color-border-subtle);
+  }
+
+  // The rail: the heading becomes a rule, the account row its avatar's menu
+  @include in-nav-rail {
+    &__heading {
+      height: 1px;
+      margin: rem(10) rem(6);
+      padding: 0;
+      background: var(--color-border-subtle);
+    }
+
+    &__heading-text {
+      @include visually-hidden;
+    }
+
+    &__message {
+      padding: rem(4) 0;
+      overflow-wrap: anywhere;
+    }
+
+    &__user {
+      display: none;
+    }
+
+    &__user-menu {
+      display: block;
+    }
   }
 }
 </style>

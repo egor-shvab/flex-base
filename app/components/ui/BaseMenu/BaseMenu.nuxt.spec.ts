@@ -8,12 +8,12 @@ import { mountTracked, unmountAll } from '~~/test/mount'
 const onRename = vi.fn()
 const onRetry = vi.fn()
 
-function menu(initialItemIndex = 0) {
+function menu(initialItemIndex = 0, minWidth?: number) {
   const Harness = defineComponent(
     () => () =>
       h(
         BaseMenu,
-        { label: 'Actions', initialItemIndex },
+        { label: 'Actions', initialItemIndex, minWidth },
         {
           trigger: ({
             triggerAttrs,
@@ -69,6 +69,17 @@ describe('BaseMenu', () => {
     expect(panel()?.getAttribute('aria-label')).toBe('Actions')
     expect(trigger(wrapper).attributes('aria-controls')).toBe(panel()?.id)
     expect(document.activeElement?.textContent?.trim()).toBe('Rename')
+  })
+
+  it('keeps the panel at least minWidth wide, and sets no floor without it', async () => {
+    const floored = await menu(0, 224)
+    await open(floored)
+    expect(panel()?.style.minWidth).toBe('224px')
+    unmountAll()
+
+    const plain = await menu()
+    await open(plain)
+    expect(panel()?.style.minWidth).toBe('')
   })
 
   it('makes an item with `checked` a radio item', async () => {
