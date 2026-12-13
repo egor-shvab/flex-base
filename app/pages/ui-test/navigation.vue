@@ -57,6 +57,20 @@
       >
         <BasePagination v-bind="specimen.props" />
       </UiTestSpecimen>
+      <UiTestSpecimen label="g-dense · compact view, cells at 24px above 640px" wide>
+        <div class="g-dense">
+          <BasePagination
+            :page="interactivePage"
+            :page-count="10"
+            :page-size="50"
+            :total="500"
+            :total-capped="false"
+            :has-next="interactivePage < 10"
+            @update:page="interactivePage = $event"
+          />
+        </div>
+        <template #readout>page {{ interactivePage }}</template>
+      </UiTestSpecimen>
     </UiTestSection>
 
     <UiTestSection title="Tab strip" component="BaseTabStrip">

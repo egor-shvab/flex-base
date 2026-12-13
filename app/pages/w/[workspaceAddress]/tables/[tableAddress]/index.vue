@@ -16,7 +16,7 @@
         <template #crumbs-actions>
           <BaseButton
             variant="ghost"
-            prepend-icon="material-symbols:density-small-rounded"
+            prepend-icon="material-symbols:compress-rounded"
             label="Compact view"
             :selected="isDenseView"
             :aria-pressed="isDenseView"

@@ -1094,7 +1094,7 @@ but honours `overflow-clip-margin`, written as `rem(4)` because **Chrome drops i
 
 AA is SC 2.5.8 (24×24); 44×44 is SC 2.5.5, AAA. Dropping from 44 removed 8px of height **and** 8px
 of padding together — trimming height alone clips text. Every control that edits or commits a value
-is one height; compact chrome (pager 30px, chip remove 24px, a calendar day's `+` 24px) is the only
+is one height; compact chrome (pager 30px, 24px in the compact view; chip remove 24px, a calendar day's `+` 24px) is the only
 tier below, and only for navigation, a remove, or a shortcut inside a dense surface whose full-size
 path exists too. The day's `+` sits in a 112px cell three 24px chips already fill: at 36 it would
 cover the first chip, and the day dialog's «New record» is its full-size path; dropping a chip
