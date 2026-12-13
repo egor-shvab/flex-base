@@ -65,14 +65,18 @@
               Filters
               <BaseCount v-if="activeFilterCount > 0">{{ activeFilterCount }}</BaseCount>
             </BaseButton>
-            <RecordsColumnsPanel
-              :columns="layoutColumns"
-              :is-default="isLayoutDefault"
-              :status="columnLayoutStore.status"
-              @update:columns="applyLayoutColumns"
-              @reset="resetLayout"
-              @retry="retryLayout"
-            />
+            <BaseButton
+              variant="ghost"
+              prepend-icon="material-symbols:view-column-outline-rounded"
+              :selected="!isLayoutDefault"
+              icon-only-below-compact
+              @click="isColumnsPanelOpen = true"
+            >
+              Columns
+              <BaseCount v-if="hiddenColumnCount > 0" class="records-page__hidden-count">
+                {{ hiddenColumnCount }} hidden
+              </BaseCount>
+            </BaseButton>
           </div>
         </template>
       </BasePageHead>
@@ -206,6 +210,17 @@
       @update:filters="applyFilters"
       @update:sort="setSort"
       @close="isFilterPanelOpen = false"
+    />
+
+    <LazyRecordsColumnsPanel
+      v-if="isColumnsPanelOpen"
+      :columns="layoutColumns"
+      :is-default="isLayoutDefault"
+      :status="columnLayoutStore.status"
+      @update:columns="applyLayoutColumns"
+      @reset="resetLayout"
+      @retry="retryLayout"
+      @close="isColumnsPanelOpen = false"
     />
 
     <LazyRecordFormModal
@@ -488,6 +503,11 @@ const breadcrumbs = computed<IBreadcrumb[]>(() => [
 const hasFields = computed(() => fieldsStore.fields.length > 0)
 
 const isFilterPanelOpen = ref(false)
+const isColumnsPanelOpen = ref(false)
+
+const hiddenColumnCount = computed(
+  () => layoutColumns.value.filter((column) => column.hidden).length,
+)
 
 const {
   isOpen: isRecordModalOpen,
@@ -615,6 +635,12 @@ const {
   &__views {
     @include below-compact {
       flex: 1 1 100%;
+    }
+  }
+
+  &__hidden-count {
+    @include below-compact {
+      display: none;
     }
   }
 

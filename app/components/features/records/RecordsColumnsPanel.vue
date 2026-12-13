@@ -1,83 +1,60 @@
 <template>
-  <BasePopover class="records-columns" label="Columns">
-    <template #trigger="{ triggerAttrs, setTriggerRef, toggle }">
-      <BaseButton
-        :ref="setTriggerRef"
-        v-bind="triggerAttrs"
-        variant="ghost"
-        prepend-icon="material-symbols:view-column-outline-rounded"
-        :selected="!isDefault"
-        icon-only-below-compact
-        @click="toggle"
+  <BaseModal title="Columns" variant="drawer" @close="emit('close')">
+    <div class="records-columns">
+      <p class="g-note">Only you see this layout. Drag a header’s edge for an exact width.</p>
+
+      <div v-if="status === 'failed'" class="records-columns__state">
+        <BaseErrorBanner message="Your column layout couldn’t be loaded." />
+        <BaseButton variant="secondary" @click="emit('retry')">Try again</BaseButton>
+      </div>
+
+      <p v-else-if="status !== 'ready'" class="records-columns__state" role="status">
+        Loading your columns…
+      </p>
+
+      <BaseReorderList
+        v-else
+        ref="listRef"
+        class="records-columns__list"
+        id-prefix="columns-shown"
+        :items="items"
+        @toggle="setHidden"
+        @move="move"
       >
-        Columns
-        <BaseCount v-if="hiddenCount > 0" class="records-columns__count">
-          {{ hiddenCount }} hidden
-        </BaseCount>
+        <template #before>
+          <li class="records-columns__pinned">
+            <Icon
+              name="material-symbols:lock-outline-rounded"
+              class="records-columns__lock"
+              aria-hidden="true"
+            />
+            <span class="records-columns__pinned-name">Record #</span>
+            <span class="records-columns__pinned-note">Always shown</span>
+          </li>
+        </template>
+        <template #controls="{ item }">
+          <BaseSelect
+            :id="`columns-width-${item.key}`"
+            class="records-columns__width"
+            :aria-label="`Width of ${item.label}`"
+            :model-value="toWidthValue(item.column.width)"
+            :options="widthOptionsFor(item.column.width)"
+            @update:model-value="setWidth(item.column, $event)"
+          />
+        </template>
+      </BaseReorderList>
+    </div>
+
+    <template #footer>
+      <span v-if="status === 'ready'" class="g-note records-columns__summary">
+        {{ shownCount }} of {{ columns.length }} columns shown
+      </span>
+      <BaseButton v-if="status === 'ready' && !isDefault" variant="secondary" @click="resetColumns">
+        Reset to default
       </BaseButton>
+      <BaseButton @click="emit('close')">Done</BaseButton>
     </template>
-
-    <template #default="{ dismiss }">
-      <BasePopoverPanel
-        class="records-columns__panel"
-        heading="Columns"
-        hint="Only you see this layout. Drag a header’s edge for an exact width."
-        @close="dismiss"
-      >
-        <div v-if="status === 'failed'" class="records-columns__state">
-          <BaseErrorBanner message="Your column layout couldn’t be loaded." />
-          <BaseButton variant="secondary" @click="emit('retry')">Try again</BaseButton>
-        </div>
-
-        <p v-else-if="status !== 'ready'" class="records-columns__state" role="status">
-          Loading your columns…
-        </p>
-
-        <template v-else>
-          <div class="records-columns__list">
-            <BaseReorderList
-              ref="listRef"
-              id-prefix="columns-shown"
-              :items="items"
-              @toggle="setHidden"
-              @move="move"
-            >
-              <template #before>
-                <li class="records-columns__pinned">
-                  <Icon
-                    name="material-symbols:lock-outline-rounded"
-                    class="records-columns__lock"
-                    aria-hidden="true"
-                  />
-                  <span class="records-columns__pinned-name">Record #</span>
-                  <span class="records-columns__pinned-note">Always shown</span>
-                </li>
-              </template>
-              <template #controls="{ item }">
-                <BaseSelect
-                  :id="`columns-width-${item.key}`"
-                  class="records-columns__width"
-                  :aria-label="`Width of ${item.label}`"
-                  :model-value="toWidthValue(item.column.width)"
-                  :options="widthOptionsFor(item.column.width)"
-                  @update:model-value="setWidth(item.column, $event)"
-                />
-              </template>
-            </BaseReorderList>
-          </div>
-        </template>
-
-        <template v-if="status === 'ready'" #footer>
-          <span class="records-columns__summary">
-            {{ shownCount }} of {{ columns.length }} columns shown
-          </span>
-          <BaseButton v-if="!isDefault" variant="secondary" @click="resetColumns">
-            Reset to default
-          </BaseButton>
-        </template>
-      </BasePopoverPanel>
-    </template>
-  </BasePopover>
+  </BaseModal>
 </template>
 
 <script setup lang="ts">
@@ -102,6 +79,7 @@ const emit = defineEmits<{
   'update:columns': [columns: ILayoutColumn[]]
   reset: []
   retry: []
+  close: []
 }>()
 
 const AUTO_WIDTH = 'auto'
@@ -134,8 +112,7 @@ const items = computed<IColumnItem[]>(() =>
   })),
 )
 
-const hiddenCount = computed(() => props.columns.filter((column) => column.hidden).length)
-const shownCount = computed(() => props.columns.length - hiddenCount.value)
+const shownCount = computed(() => props.columns.filter((column) => !column.hidden).length)
 
 function isPresetWidth(width: number | null): boolean {
   return width === null || WIDTH_PRESETS.some((preset) => preset.value === String(width))
@@ -175,21 +152,8 @@ function move(item: IColumnItem, index: number) {
 
 <style lang="scss" scoped>
 .records-columns {
-  &__count {
-    @include below-compact {
-      display: none;
-    }
-  }
+  @include stack(12);
 
-  &__panel {
-    width: rem(456);
-
-    @include below-compact {
-      width: auto;
-    }
-  }
-
-  &__summary,
   &__pinned-note {
     font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
@@ -199,16 +163,13 @@ function move(item: IColumnItem, index: number) {
     @include stack(12);
 
     align-items: flex-start;
-    padding: rem(16);
     font-size: var(--font-size-md);
     color: var(--color-text-secondary);
   }
 
+  // The checkboxes' own padding lines their labels up with the note's
   &__list {
-    flex: 1 1 auto;
-    min-height: 0;
-    padding: rem(6) rem(8);
-    overflow-y: auto;
+    margin-inline: rem(-8);
   }
 
   &__pinned {
@@ -243,6 +204,7 @@ function move(item: IColumnItem, index: number) {
 
   &__summary {
     flex: 1;
+    min-width: 0;
   }
 }
 </style>

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from '~~/test/e2e/setup/fixtures'
+import { expect, settingsSaved, test } from '~~/test/e2e/setup/fixtures'
 import type { ISeededTable } from '~~/test/e2e/setup/fixtures'
 
 let table: ISeededTable
@@ -20,14 +20,6 @@ test.beforeEach(async ({ seedTable }) => {
     ],
   )
 })
-
-/** Resolves once the view settings have been written. */
-function settingsSaved(page: Page) {
-  return page.waitForResponse(
-    (response) =>
-      response.url().includes('/view-settings') && response.request().method() === 'PUT',
-  )
-}
 
 /** The calendar dated by Due, chosen as a member would, then opened at 12 May 2026. */
 async function openCalendarByDue(page: Page) {

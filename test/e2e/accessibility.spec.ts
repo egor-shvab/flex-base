@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { prisma } from '#server/db/prisma'
-import { expect, test } from '~~/test/e2e/setup/fixtures'
+import { expect, settingsSaved, test } from '~~/test/e2e/setup/fixtures'
 import { axeViolations, undersizedTargets } from '~~/test/e2e/setup/a11y'
 import { E2E_USER } from '~~/test/e2e/setup/global-setup'
 import { createUser } from '~~/test/integration/seed'
@@ -75,10 +75,13 @@ async function seedMembersOf(workspaceId: string) {
 /** The calendar dated by Kickoff at, chosen as a member would, at the month of its one record. */
 async function openCalendar(page: Page, url: string) {
   await page.goto(url)
+  let saved = settingsSaved(page)
   await page.getByRole('radio', { name: 'Calendar' }).click()
+  await saved
+  saved = settingsSaved(page)
   await page.getByRole('button', { name: /^Dated by/ }).click()
   await page.getByRole('option', { name: 'Kickoff at' }).click()
-  await expect(page.getByRole('button', { name: /^Dated by Kickoff at/ })).toBeVisible()
+  await saved
   await page.goto(`${url}?calendarDate=2026-03-10`)
   await expect(page.getByRole('link', { name: 'Acme' }).filter({ visible: true })).toHaveCount(1)
 }
