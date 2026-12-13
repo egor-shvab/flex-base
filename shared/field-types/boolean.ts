@@ -22,6 +22,8 @@ export const BOOLEAN_FIELD_TYPE: IFieldTypeModule<
   label: 'Checkbox',
   canBeMultiValue: false,
   canLabelRecords: true,
+  calendar: null,
+  board: false,
   reference: null,
   upload: null,
   computed: null,

@@ -1,8 +1,10 @@
 import type { IAuthUser, IUserRef } from '#shared/types/auth'
+import type { TColumnLayout } from '#shared/types/column-layout'
 import type { IField } from '#shared/types/field'
 import type { IFileRef } from '#shared/types/file'
 import type { IRecord, IRecordOption } from '#shared/types/record'
 import type { ITable, ITableListItem } from '#shared/types/table'
+import type { ITableViewSettings } from '#shared/types/view-settings'
 import type {
   IAccessTable,
   IRoleRows,
@@ -127,6 +129,16 @@ export interface ITableRoleAccess {
 /** Every role of the workspace, with its access to one table. */
 export interface ITableAccessResponse {
   roles: ITableRoleAccess[]
+}
+
+/** The caller's own layout of one table; empty until they change it. */
+export interface IColumnLayoutResponse {
+  columns: TColumnLayout
+}
+
+/** The caller's own view of one table, its keys judged against the fields they see now. */
+export interface IViewSettingsResponse {
+  settings: ITableViewSettings
 }
 
 export interface IMembersResponse {

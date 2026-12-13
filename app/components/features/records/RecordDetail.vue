@@ -36,12 +36,6 @@ const authors = computed(() => [
 
 <style lang="scss" scoped>
 .record-detail {
-  // Inline content has no `row-gap`, so this `line-height` is the only leading between a
-  // multi-value cell's wrapped rows. `BaseBadge` fixes its own, so pills do not resize
-  :deep(.multi-value-cell) {
-    line-height: 2;
-  }
-
   // `relative` keeps the absolutely positioned `.g-visually-hidden` inside the drawer's scroller
   &__unknown {
     position: relative;

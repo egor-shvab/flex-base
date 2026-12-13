@@ -9,11 +9,13 @@ import {
   FILTER_VALUES_MAX,
   SEARCH_MIN_LENGTH,
 } from '#shared/constants/filter'
+import { FIELD_CHOICE_MAX_LENGTH, FIELD_KEY_PATTERN } from '#shared/constants/field'
 import {
   MULTI_VALUE_MAX_ITEMS,
   RECORD_PAGE_SIZE,
   RECORD_PAGE_SIZE_MAX,
 } from '#shared/constants/record'
+import { CALENDAR_WINDOW_DAYS_MAX } from '#shared/constants/table-view'
 import type { IField } from '#shared/types/field'
 import type {
   IRecordQueryParams,
@@ -21,7 +23,9 @@ import type {
   TRecordSingleValue,
   TRecordValue,
 } from '#shared/types/record'
+import { toDaySpan } from '#shared/utils/calendar-day'
 import { buildFilterParamClaims, filterShapeFor, buildQueryColumns } from '#shared/utils/filter'
+import { viewColumnKeySchema } from '#shared/validation/view-settings'
 
 export function blankValueFor(field: IField): TRecordValue {
   return isMultiValue(field) ? [] : VALUE_SCHEMA_BY_TYPE[field.type].blank(field)
@@ -67,14 +71,25 @@ function buildValueSchema(field: IField): z.ZodType<TRecordValue> {
 }
 
 /** A computed field is left out: its value is the record's own, and any sent for it is dropped. */
-export function buildRecordSchema(fields: IField[]): z.ZodType<TRecordData> {
-  return z.object(
-    Object.fromEntries(
-      fields
-        .filter((field) => !isComputedField(field))
-        .map((field) => [field.key, buildValueSchema(field)]),
-    ),
+function buildRecordShape(fields: IField[]): Record<string, z.ZodType<TRecordValue>> {
+  return Object.fromEntries(
+    fields
+      .filter((field) => !isComputedField(field))
+      .map((field) => [field.key, buildValueSchema(field)]),
   )
+}
+
+/** A new record: a field left out is blank, and a required one is refused. */
+export function buildRecordSchema(fields: IField[]): z.ZodType<TRecordData> {
+  return z.object(buildRecordShape(fields))
+}
+
+/**
+ * An update: a field left out keeps its stored value (the write merges), and one sent is checked
+ * as on create — a required field sent blank is still refused.
+ */
+export function buildRecordPatchSchema(fields: IField[]): z.ZodType<TRecordData> {
+  return z.object(buildRecordShape(fields)).partial() as z.ZodType<TRecordData>
 }
 
 export function buildFilterValueSchema(field: IField): z.ZodType<TRecordSingleValue> {
@@ -146,3 +161,33 @@ export function buildRecordQuerySchema(fields: IField[]): z.ZodType<IRecordQuery
     }
   })
 }
+
+/**
+ * The board's own params, beside a records query's. Which field they name, and whether it may
+ * group records, is judged against the caller's fields where the query is parsed.
+ */
+export const recordBoardQuerySchema = z.object({
+  groupField: z.string().regex(FIELD_KEY_PATTERN, 'Unknown group field'),
+})
+
+/**
+ * A calendar's own params: the field it dates records by — judged where the query is parsed — and
+ * the days it shows, at most `CALENDAR_WINDOW_DAYS_MAX` of them.
+ */
+export const recordCalendarQuerySchema = z
+  .object({
+    calendarField: viewColumnKeySchema,
+    calendarFrom: z.iso.date(),
+    calendarTo: z.iso.date(),
+  })
+  .refine(
+    ({ calendarFrom: from, calendarTo: to }) =>
+      from <= to && toDaySpan({ from, to }) <= CALENDAR_WINDOW_DAYS_MAX,
+    { path: ['calendarTo'], error: `A calendar shows at most ${CALENDAR_WINDOW_DAYS_MAX} days` },
+  )
+
+/** An absent `groupValue` is the «No {field}» column: no choice is empty. */
+export const recordBoardColumnQuerySchema = recordBoardQuerySchema.extend({
+  groupValue: z.string().max(FIELD_CHOICE_MAX_LENGTH).optional(),
+  offset: z.coerce.number().int().min(0),
+})

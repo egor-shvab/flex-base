@@ -86,9 +86,15 @@
   --radius-pill: 999px;
   --control-height: #{rem(36)};
   --control-padding-x: #{rem(16)};
+  --control-padding-y: #{rem(6)};
+  // The dense tier, read only through `.g-dense`: still above SC 2.5.8's 24px
+  --control-height-dense: #{rem(28)};
+  --control-padding-x-dense: #{rem(10)};
+  --control-padding-y-dense: #{rem(4)};
 
   --header-height: #{rem(56)};
   --sidebar-width: #{rem(248)};
+  --sidebar-width-rail: #{rem(60)};
   --page-column-width: #{rem(760)};
 
   --z-scrim: 40;

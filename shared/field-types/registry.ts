@@ -19,6 +19,7 @@ import { TIME_FIELD_TYPE } from '#shared/field-types/time'
 import { URL_FIELD_TYPE } from '#shared/field-types/url'
 import type { z } from 'zod'
 import type {
+  ICalendarRules,
   IFieldOptionRules,
   IFieldTypeModule,
   IFileUploadRules,
@@ -99,6 +100,10 @@ export const FILTER_VALUE_BY_TYPE: {
 export const VALUE_SCHEMA_BY_TYPE: Record<TFieldType, IValueSchemaRules> = pickSlot('value')
 
 export const CAN_LABEL_RECORDS_BY_TYPE: Record<TFieldType, boolean> = pickSlot('canLabelRecords')
+
+export const CALENDAR_BY_TYPE: Record<TFieldType, ICalendarRules | null> = pickSlot('calendar')
+
+export const BOARD_BY_TYPE: Record<TFieldType, boolean> = pickSlot('board')
 
 export const REFERENCE_BY_TYPE: Record<TFieldType, TFieldReference> = pickSlot('reference')
 

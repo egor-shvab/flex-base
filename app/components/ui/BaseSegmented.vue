@@ -31,11 +31,19 @@
         type="button"
         role="radio"
         class="base-segmented__segment"
+        :class="{ 'base-segmented__segment--icon-only': iconOnly && option.icon }"
+        :title="iconOnly && option.icon ? option.label : undefined"
         :aria-checked="option.value === model"
         :tabindex="index === tabStop ? 0 : -1"
         @click="choose(index)"
       >
-        {{ option.label }}
+        <Icon
+          v-if="option.icon"
+          :name="option.icon"
+          class="base-segmented__icon"
+          aria-hidden="true"
+        />
+        <span :class="{ 'g-visually-hidden': iconOnly && option.icon }">{{ option.label }}</span>
       </button>
     </div>
   </BaseField>
@@ -45,7 +53,7 @@
 import { computed, useId } from 'vue'
 import type { ComponentPublicInstance } from 'vue'
 import type { INavLink } from '~/types/nav-link'
-import type { ISelectOption } from '~/types/select'
+import type { ISegmentedOption } from '~/types/select'
 
 /**
  * A radiogroup over `options` bound by `v-model`, or, given `links`, a navigation whose current
@@ -54,11 +62,13 @@ import type { ISelectOption } from '~/types/select'
 const props = withDefaults(
   defineProps<{
     id?: string
-    options?: ISelectOption[]
+    options?: ISegmentedOption[]
     links?: INavLink[]
     label?: string
     ariaLabel?: string
     error?: string
+    /** Each option with an icon shows only it; its label still names it, and is its tooltip. */
+    iconOnly?: boolean
   }>(),
   {
     id: undefined,
@@ -67,6 +77,7 @@ const props = withDefaults(
     label: undefined,
     ariaLabel: undefined,
     error: undefined,
+    iconOnly: false,
   },
 )
 
@@ -119,12 +130,15 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <style lang="scss" scoped>
+// Thins as the control height falls, so a segment never drops under SC 2.5.8's 24px
+$track-inset: clamp(1px, calc((var(--control-height) - 2px - #{rem(24)}) / 2), #{rem(3)});
+
 .base-segmented {
   &__track {
     display: flex;
     gap: rem(2);
     min-height: var(--control-height);
-    padding: rem(3);
+    padding: $track-inset;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     background: var(--color-surface-muted);
@@ -140,7 +154,8 @@ function onKeydown(event: KeyboardEvent) {
     align-items: center;
     justify-content: center;
     gap: rem(6);
-    min-height: rem(28);
+    // The track's own height less its padding and border, so the track stays a control's height
+    min-height: calc(var(--control-height) - 2px - 2 * #{$track-inset});
     padding: 0 rem(12);
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
@@ -166,6 +181,16 @@ function onKeydown(event: KeyboardEvent) {
       font-weight: 600;
       color: var(--color-accent);
     }
+  }
+
+  &__segment--icon-only {
+    position: relative;
+    padding: 0 rem(6);
+  }
+
+  &__icon {
+    flex: none;
+    font-size: rem(18);
   }
 }
 </style>

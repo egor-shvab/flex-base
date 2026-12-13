@@ -15,6 +15,8 @@ export const DURATION_FIELD_TYPE: IFieldTypeModule<'DURATION'> = {
   canBeMultiValue: false,
   // A label would show the stored seconds
   canLabelRecords: false,
+  calendar: null,
+  board: false,
   reference: null,
   upload: null,
   computed: null,

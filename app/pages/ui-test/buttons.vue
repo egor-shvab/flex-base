@@ -48,6 +48,38 @@
       </UiTestSpecimen>
     </UiTestSection>
 
+    <UiTestSection title="Dense tier" component="BaseButton">
+      <template #description>
+        Inside <code>.g-dense</code>, above 640px, every control draws at 28px instead of 36px — the
+        records page's compact view. Below 640px the house height stays.
+      </template>
+      <UiTestSpecimen label="g-dense · every variant">
+        <div class="button-row g-dense">
+          <BaseButton prepend-icon="material-symbols:add-rounded">Primary</BaseButton>
+          <BaseButton variant="secondary">Secondary</BaseButton>
+          <BaseButton variant="ghost" prepend-icon="material-symbols:filter-list-rounded" selected>
+            Ghost
+          </BaseButton>
+          <BaseButton
+            variant="ghost"
+            prepend-icon="material-symbols:close-fullscreen-rounded"
+            label="Ghost, icon only"
+          />
+          <BaseButton
+            variant="icon"
+            prepend-icon="material-symbols:edit-outline-rounded"
+            label="Icon"
+          />
+          <BaseInput
+            id="dense-input"
+            aria-label="Dense input"
+            placeholder="Search records"
+            icon="material-symbols:search-rounded"
+          />
+        </div>
+      </UiTestSpecimen>
+    </UiTestSection>
+
     <UiTestSection title="Icon-only" component="BaseButton">
       <template #description>
         Every icon-only button carries a <code>label</code>, which is both its accessible name and
@@ -125,9 +157,20 @@
           >
             Settings
           </BaseButton>
+          <BaseButton
+            variant="ghost"
+            prepend-icon="material-symbols:visibility-off-outline-rounded"
+            selected
+            icon-only-below-compact
+          >
+            Hidden columns
+            <template #count>
+              <BaseCount>2</BaseCount>
+            </template>
+          </BaseButton>
         </div>
         <template #readout>
-          resize below 640px: the label is hidden but still names the button
+          resize below 640px: the label is hidden but still names the button; a count stays
         </template>
       </UiTestSpecimen>
     </UiTestSection>

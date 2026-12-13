@@ -7,6 +7,7 @@
     v-else-if="isList"
     :field="column"
     :value="toValueList(value)"
+    :layout="layout"
   />
   <component
     :is="cellComponent(column)"

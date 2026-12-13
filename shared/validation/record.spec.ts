@@ -1,5 +1,6 @@
 ﻿import { describe, expect, it } from 'vitest'
 import { FIELD_TYPES } from '#shared/field-types/registry'
+import { FIELD_CHOICE_MAX_LENGTH } from '#shared/constants/field'
 import { FILTER_VALUES_MAX, SEARCH_MIN_LENGTH } from '#shared/constants/filter'
 import {
   MULTI_VALUE_MAX_ITEMS,
@@ -11,7 +12,11 @@ import {
   blankValueFor,
   buildFilterValueSchema,
   buildRecordQuerySchema,
+  buildRecordPatchSchema,
   buildRecordSchema,
+  recordBoardColumnQuerySchema,
+  recordBoardQuerySchema,
+  recordCalendarQuerySchema,
 } from '#shared/validation/record'
 import {
   ALL_TYPE_FIELDS,
@@ -164,6 +169,31 @@ describe('buildRecordSchema — required', () => {
   it('accepts a filled-in value', () => {
     const schema = buildRecordSchema([textField('company', { required: true })])
     expect(schema.parse({ company: 'acme' })).toEqual({ company: 'acme' })
+  })
+})
+
+describe('buildRecordPatchSchema', () => {
+  const FIELDS = [
+    textField('company', { required: true }),
+    selectField(['Lead', 'Won'], { key: 'stage', required: true }),
+    asMultiple(selectField(['A', 'B'], { key: 'tags' })),
+  ]
+
+  it('leaves out every field not sent, so the merge keeps its stored value', () => {
+    expect(buildRecordPatchSchema(FIELDS).parse({ stage: 'Won' })).toEqual({ stage: 'Won' })
+    expect(buildRecordPatchSchema(FIELDS).parse({})).toEqual({})
+  })
+
+  it('checks a value sent as on create, a required one sent blank included', () => {
+    expect(issuePaths(buildRecordPatchSchema(FIELDS), { stage: 'Lost' })).toEqual(['stage'])
+    expect(issuePaths(buildRecordPatchSchema(FIELDS), { company: '' })).toEqual(['company'])
+    expect(buildRecordPatchSchema(FIELDS).parse({ tags: '' })).toEqual({ tags: [] })
+  })
+
+  it('strips keys the table does not declare', () => {
+    expect(buildRecordPatchSchema(FIELDS).parse({ crafted: 'x', stage: 'Lead' })).toEqual({
+      stage: 'Lead',
+    })
   })
 })
 
@@ -362,5 +392,76 @@ describe('buildRecordQuerySchema — filter params', () => {
   it('never judges a param a reserved name has already claimed', () => {
     const shadowed = buildRecordQuerySchema([textField('search'), textField('page')])
     expect(shadowed.safeParse({ page: '2' })).toMatchObject({ data: { page: 2 } })
+  })
+})
+
+describe('the board query schemas', () => {
+  it('take a field key to group by and refuse anything else', () => {
+    expect(recordBoardQuerySchema.parse({ groupField: 'stage' })).toEqual({ groupField: 'stage' })
+    expect(issuePaths(recordBoardQuerySchema, { groupField: 'Not a key!' })).toEqual(['groupField'])
+    expect(issuePaths(recordBoardQuerySchema, {})).toEqual(['groupField'])
+  })
+
+  it('read a column’s offset from the query string, and its value only when given', () => {
+    expect(recordBoardColumnQuerySchema.parse({ groupField: 'stage', offset: '10' })).toEqual({
+      groupField: 'stage',
+      offset: 10,
+    })
+    expect(
+      recordBoardColumnQuerySchema.parse({ groupField: 'stage', groupValue: 'Won', offset: '0' }),
+    ).toMatchObject({ groupValue: 'Won' })
+  })
+
+  it('refuse a negative or missing offset and an over-long value', () => {
+    const base = { groupField: 'stage' }
+    expect(issuePaths(recordBoardColumnQuerySchema, { ...base, offset: '-1' })).toEqual(['offset'])
+    expect(issuePaths(recordBoardColumnQuerySchema, { ...base, offset: '1.5' })).toEqual(['offset'])
+    expect(issuePaths(recordBoardColumnQuerySchema, base)).toEqual(['offset'])
+    expect(
+      issuePaths(recordBoardColumnQuerySchema, {
+        ...base,
+        offset: '0',
+        groupValue: 'x'.repeat(FIELD_CHOICE_MAX_LENGTH + 1),
+      }),
+    ).toEqual(['groupValue'])
+  })
+})
+
+describe('the calendar query schema', () => {
+  const window = { calendarFrom: '2026-08-31', calendarTo: '2026-10-11' }
+
+  it('takes a field key or a date column, and six weeks of days at most', () => {
+    expect(recordCalendarQuerySchema.parse({ calendarField: 'signed_on', ...window })).toEqual({
+      calendarField: 'signed_on',
+      ...window,
+    })
+    expect(
+      recordCalendarQuerySchema.safeParse({ calendarField: 'createdAt', ...window }).success,
+    ).toBe(true)
+  })
+
+  it('refuses a window longer than six weeks, or one that runs backwards', () => {
+    const tooLong = { calendarField: 'signed_on', ...window, calendarTo: '2026-10-12' }
+    const backwards = {
+      calendarField: 'signed_on',
+      calendarFrom: '2026-09-02',
+      calendarTo: '2026-09-01',
+    }
+
+    expect(recordCalendarQuerySchema.safeParse(tooLong).success).toBe(false)
+    expect(recordCalendarQuerySchema.safeParse(backwards).success).toBe(false)
+  })
+
+  it('refuses a day that is no day, and a key that is no field', () => {
+    expect(
+      recordCalendarQuerySchema.safeParse({
+        ...window,
+        calendarField: 'signed_on',
+        calendarTo: '2026-02-31',
+      }).success,
+    ).toBe(false)
+    expect(
+      recordCalendarQuerySchema.safeParse({ calendarField: 'Not A Key', ...window }).success,
+    ).toBe(false)
   })
 })

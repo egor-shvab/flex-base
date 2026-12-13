@@ -48,4 +48,31 @@ describe('BasePageHead', () => {
 
     expect(wrapper.find('.base-page-head__crumbs--current-only').exists()).toBe(true)
   })
+
+  it('renders the leading control and the toolbar, and marks the dense row', async () => {
+    const wrapper = await mountTracked(BasePageHead, {
+      props: {
+        title: 'Tasks',
+        crumbs: [{ label: 'Home', to: '/' }, { label: 'Tasks' }],
+        dense: true,
+      },
+      slots: {
+        leading: () => h('button', 'Show tables'),
+        toolbar: () => h('input', { 'aria-label': 'Search this table' }),
+      },
+    })
+
+    expect(wrapper.classes()).toContain('base-page-head--dense')
+    expect(wrapper.get('.base-page-head__leading button').text()).toBe('Show tables')
+    expect(wrapper.find('.base-page-head__toolbar input').exists()).toBe(true)
+    expect(wrapper.get('h1').text()).toBe('Tasks')
+  })
+
+  it('leaves out the leading and toolbar boxes when given neither', async () => {
+    const wrapper = await mountTracked(BasePageHead, { props: { title: 'Tasks' } })
+
+    expect(wrapper.classes()).not.toContain('base-page-head--dense')
+    expect(wrapper.find('.base-page-head__leading').exists()).toBe(false)
+    expect(wrapper.find('.base-page-head__toolbar').exists()).toBe(false)
+  })
 })

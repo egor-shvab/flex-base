@@ -357,6 +357,17 @@ describe('useRecordsStore', () => {
       expect(listCalls()).toBe(1)
     })
 
+    it('refreshes no list and names no page while another view is on screen', async () => {
+      const tables = await loadedTables()
+      const store = useRecordsStore()
+
+      const nextPage = await store.createRecord(WS, 'tbl_1', { company: 'New' }, null)
+
+      expect(nextPage).toBeNull()
+      expect(listCalls()).toBe(0)
+      expect(tables.tables[0]?._count).toEqual({ fields: 2, records: 8 })
+    })
+
     it('creates before it decides anything', async () => {
       const store = useRecordsStore()
 
@@ -413,6 +424,19 @@ describe('useRecordsStore', () => {
       ).rejects.toMatchObject({ statusCode: 412 })
 
       await vi.waitFor(() => expect(listCalls()).toBe(1))
+    })
+
+    it('refreshes no list while another view is on screen, even after a lost race', async () => {
+      const store = useRecordsStore()
+      await store.fetchRecords(WS, 'tbl_1', DEFAULT_QUERY)
+      requests.length = 0
+
+      await store.updateRecord(WS, 'tbl_1', ACME, { company: 'Renamed' }, null)
+      await expect(
+        store.updateRecord(WS, 'tbl_1', { ...ACME, id: 'rec_stale' }, { company: 'Mine' }, null),
+      ).rejects.toMatchObject({ statusCode: 412 })
+
+      expect(listCalls()).toBe(0)
     })
 
     it('swaps the row when the record was addressed by its number', async () => {
@@ -484,6 +508,17 @@ describe('useRecordsStore', () => {
 
       expect(writes).toContain('DELETE rec_1')
       expect(listCalls()).toBe(1)
+    })
+
+    it('refreshes no list while another view is on screen', async () => {
+      const tables = await loadedTables()
+      const store = useRecordsStore()
+
+      await store.deleteRecord(WS, 'tbl_1', 'rec_1', null)
+
+      expect(writes).toContain('DELETE rec_1')
+      expect(listCalls()).toBe(0)
+      expect(tables.tables[0]?._count).toEqual({ fields: 2, records: 6 })
     })
 
     it('stays put while the page still has records', async () => {

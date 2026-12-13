@@ -59,6 +59,13 @@ enum FieldAccess {
   READ
 }
 
+// How a member looks at a table's records
+enum TableViewKind {
+  TABLE
+  CALENDAR
+  BOARD
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -135,7 +142,13 @@ model WorkspaceMember {
   role        WorkspaceRole @relation(fields: [workspaceId, roleId], references: [workspaceId, id], onDelete: NoAction)
   createdAt   DateTime      @default(now())
 
+  columnLayouts TableColumnLayout[]
+  viewSettings  TableViewSettings[]
+
   @@unique([workspaceId, userId])
+  // The target of `TableColumnLayout`'s and `TableViewSettings`' member key, which carries the
+  // workspace too
+  @@unique([workspaceId, id])
   @@index([userId])
   @@index([roleId])
 }
@@ -170,12 +183,14 @@ model Table {
   recordCounter Int @default(0)
   recordCount   Int @default(0)
 
-  fields     Field[]
-  records    Record[]
-  files      FileAsset[]
-  roleAccess RoleTableAccess[]
-  createdAt  DateTime          @default(now())
-  updatedAt  DateTime          @updatedAt
+  fields        Field[]
+  records       Record[]
+  files         FileAsset[]
+  roleAccess    RoleTableAccess[]
+  columnLayouts TableColumnLayout[]
+  viewSettings  TableViewSettings[]
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
 
   @@unique([workspaceId, name])
   @@unique([workspaceId, number])
@@ -264,6 +279,37 @@ model RoleFieldAccess {
 
   @@id([roleId, fieldId])
   @@index([fieldId])
+}
+
+/// One member's columns of one table: order, visibility and width over the table's own. Keyed with
+/// the workspace, so the member and the table cannot belong to different ones. Presentation only:
+/// nothing about access is ever read from it.
+model TableColumnLayout {
+  workspaceId String
+  memberId    String
+  member      WorkspaceMember @relation(fields: [workspaceId, memberId], references: [workspaceId, id], onDelete: Cascade)
+  tableId     String
+  table       Table           @relation(fields: [workspaceId, tableId], references: [workspaceId, id], onDelete: Cascade)
+  columns     Json
+
+  @@id([memberId, tableId])
+  @@index([tableId])
+}
+
+/// One member's view of one table: the mode they look at it in, and each mode's own choices in
+/// `config`, so switching modes keeps them. Keyed like `TableColumnLayout`, for the same reason.
+/// Presentation only: nothing about access is ever read from it.
+model TableViewSettings {
+  workspaceId String
+  memberId    String
+  member      WorkspaceMember @relation(fields: [workspaceId, memberId], references: [workspaceId, id], onDelete: Cascade)
+  tableId     String
+  table       Table           @relation(fields: [workspaceId, tableId], references: [workspaceId, id], onDelete: Cascade)
+  view        TableViewKind   @default(TABLE)
+  config      Json
+
+  @@id([memberId, tableId])
+  @@index([tableId])
 }
 
 /// A file uploaded to a FILE or IMAGE field. `data` holds its id; the bytes sit in file storage

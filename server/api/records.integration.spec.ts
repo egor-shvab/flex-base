@@ -3,6 +3,7 @@ import recordsGet from '#server/api/workspaces/[workspaceAddress]/tables/[tableA
 import recordsPost from '#server/api/workspaces/[workspaceAddress]/tables/[tableAddress]/records/index.post'
 import recordGet from '#server/api/workspaces/[workspaceAddress]/tables/[tableAddress]/records/[recordAddress].get'
 import recordPatch from '#server/api/workspaces/[workspaceAddress]/tables/[tableAddress]/records/[recordAddress].patch'
+import { prisma } from '#server/db/prisma'
 import { SEARCH_MIN_LENGTH } from '#shared/constants/filter'
 import { MULTI_VALUE_MAX_ITEMS, RECORD_PAGE_SIZE_MAX } from '#shared/constants/record'
 import { testEvent } from '~~/test/integration/event'
@@ -229,13 +230,27 @@ describe('writing through the endpoint', () => {
       expect(await companies({})).toEqual(['Beta', 'Renamed'])
     })
 
-    it('replaces the record’s data rather than merging into it', async () => {
+    it('keeps every field the body leaves out, and blanks one sent blank', async () => {
       const { records } = await list({})
       const acme = records.find((row) => row.data.company === 'Acme')
 
-      const { record } = await patch(acme!.id, { company: 'Acme' })
+      const { record } = await patch(acme!.id, { stage: 'Lost' })
+      expect(record.data).toMatchObject({ company: 'Acme', contract_value: 100, stage: 'Lost' })
 
-      expect(record.data).toMatchObject({ company: 'Acme', contract_value: null })
+      const cleared = await patch(acme!.id, { contract_value: '' })
+      expect(cleared.record.data).toMatchObject({ company: 'Acme', contract_value: null })
+    })
+
+    it('400s on a required field sent blank, though one left out passes', async () => {
+      await prisma.field.updateMany({
+        where: { tableId, key: 'company' },
+        data: { required: true },
+      })
+      const { records } = await list({})
+      const acme = records.find((row) => row.data.company === 'Acme')
+
+      await expect(patch(acme!.id, { company: '' })).rejects.toMatchObject({ statusCode: 400 })
+      await expect(patch(acme!.id, { stage: 'Lost' })).resolves.toBeDefined()
     })
 
     it('400s on a value of the wrong type, storing nothing', async () => {

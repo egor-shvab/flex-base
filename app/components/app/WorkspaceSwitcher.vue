@@ -1,7 +1,13 @@
 <template>
   <div class="workspace-switcher">
-    <BaseMenu label="Workspaces" match-width :max-height="360" :initial-item-index="activeIndex">
-      <template #trigger="{ triggerAttrs, setTriggerRef, toggle, open }">
+    <BaseMenu
+      label="Workspaces"
+      match-width
+      :min-width="RAIL_MENU_MIN_WIDTH"
+      :max-height="360"
+      :initial-item-index="activeIndex"
+    >
+      <template #trigger="{ triggerAttrs, setTriggerRef, triggerElement, toggle, open }">
         <button
           :ref="setTriggerRef"
           v-bind="triggerAttrs"
@@ -12,10 +18,12 @@
         >
           <BaseAvatar :initials="activeInitials" />
           <BaseIdentity
-            :name="activeMembership?.workspace.name ?? 'Choose a workspace'"
+            ref="identityRef"
+            class="workspace-switcher__identity"
+            :name="activeName"
             :caption="activeMembership ? formatMemberRole(activeMembership) : undefined"
           />
-          <BaseCount v-if="invitationCount > 0">
+          <BaseCount v-if="invitationCount > 0" class="workspace-switcher__count">
             <span aria-hidden="true">{{ invitationCount }}</span>
             <span class="g-visually-hidden">{{ invitationSummary }}</span>
           </BaseCount>
@@ -25,6 +33,9 @@
             aria-hidden="true"
           />
         </button>
+        <BaseTooltip :anchor="triggerElement" :should-show="isTriggerFolded">
+          {{ activeName }}
+        </BaseTooltip>
       </template>
 
       <BaseMenuItem
@@ -79,7 +90,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
+import type { ComponentPublicInstance } from 'vue'
 import { useActiveWorkspace } from '~/composables/useActiveWorkspace'
 import { useInvitationsStore } from '~/stores/invitations'
 import { useWorkspacesStore } from '~/stores/workspaces'
@@ -87,6 +99,9 @@ import { formatCount } from '~/utils/format'
 import { toInitials } from '~/utils/initials'
 import { pagePath } from '~/utils/page-path'
 import { formatMemberRole } from '~/utils/workspace-permissions'
+
+/** The trigger's width in the wide sidebar, kept when the rail leaves it an avatar. */
+const RAIL_MENU_MIN_WIDTH = 224
 
 const workspacesStore = useWorkspacesStore()
 const invitationsStore = useInvitationsStore()
@@ -98,6 +113,16 @@ const invitationCount = computed(() => invitationsStore.incoming.length)
 const invitationSummary = computed(
   () => `${formatCount(invitationCount.value, 'invitation')} waiting`,
 )
+
+const identityRef = useTemplateRef<ComponentPublicInstance>('identityRef')
+
+const activeName = computed(() => activeMembership.value?.workspace.name ?? 'Choose a workspace')
+
+/** When the name is cut: folded to the rail, or truncated in the wide sidebar. */
+function isTriggerFolded() {
+  const identity: unknown = identityRef.value?.$el
+  return identity instanceof HTMLElement && identity.scrollWidth > identity.clientWidth
+}
 
 const activeInitials = computed(() =>
   activeMembership.value ? toInitials(activeMembership.value.workspace.name) : '',
@@ -150,6 +175,29 @@ const activeIndex = computed(() =>
 
   &__chevron {
     color: var(--color-text-secondary);
+  }
+
+  // The rail keeps the avatar, the invitation count pinned to its corner
+  @include in-nav-rail {
+    &__trigger {
+      position: relative;
+      justify-content: center;
+      padding: rem(3);
+    }
+
+    &__identity {
+      @include visually-hidden;
+    }
+
+    &__count {
+      position: absolute;
+      top: rem(-6);
+      right: rem(-6);
+    }
+
+    &__chevron {
+      display: none;
+    }
   }
 
   &__check {

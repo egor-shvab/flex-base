@@ -101,6 +101,49 @@ describe('usePopover', () => {
     expect(popover.isOpen.value).toBe(true)
   })
 
+  it('stays open for a pick from a popover opened after it, which teleports its own panel', async () => {
+    const outer = setup()
+    outer.popover.show()
+    await nextTick()
+    const inner = setup()
+    inner.popover.show()
+    await nextTick()
+
+    pointerDownOn(inner.popover.panelRef.value!)
+
+    expect(outer.popover.isOpen.value).toBe(true)
+    expect(inner.popover.isOpen.value).toBe(true)
+  })
+
+  it('still closes a later popover on a pointerdown in an earlier one', async () => {
+    const outer = setup()
+    outer.popover.show()
+    await nextTick()
+    const inner = setup()
+    inner.popover.show()
+    await nextTick()
+
+    pointerDownOn(outer.popover.panelRef.value!)
+
+    expect(inner.popover.isOpen.value).toBe(false)
+    expect(outer.popover.isOpen.value).toBe(true)
+  })
+
+  it('forgets a closed popover, so it no longer holds an earlier one open', async () => {
+    const outer = setup()
+    outer.popover.show()
+    await nextTick()
+    const inner = setup()
+    inner.popover.show()
+    await nextTick()
+    inner.popover.toggle()
+    await nextTick()
+
+    pointerDownOn(inner.popover.panelRef.value!)
+
+    expect(outer.popover.isOpen.value).toBe(false)
+  })
+
   it('leaves focus where the pointer put it when closing on an outside click', async () => {
     const { popover, at } = setup()
 

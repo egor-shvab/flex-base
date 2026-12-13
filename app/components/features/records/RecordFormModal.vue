@@ -41,9 +41,11 @@ const props = withDefaults(
     fields: IField[]
     readOnlyFieldIds?: ReadonlySet<string>
     record?: IRecord
+    /** A new record's values to start from, such as the board column it is added to. */
+    initialData?: TRecordData
     submitHandler: (data: TRecordData) => Promise<void>
   }>(),
-  { readOnlyFieldIds: () => new Set<string>(), record: undefined },
+  { readOnlyFieldIds: () => new Set<string>(), record: undefined, initialData: undefined },
 )
 
 const emit = defineEmits<{ saved: []; close: [] }>()
@@ -57,7 +59,11 @@ const editableFields = props.fields.filter((field) => !props.readOnlyFieldIds.ha
 const shownFields = props.record ? props.fields : editableFields
 
 const initial: TRecordData = Object.fromEntries(
-  editableFields.map((field) => [field.key, props.record?.data[field.key] ?? blankValueFor(field)]),
+  editableFields.map((field) => [
+    field.key,
+    (props.record ? props.record.data[field.key] : props.initialData?.[field.key]) ??
+      blankValueFor(field),
+  ]),
 )
 
 const { form, errors, serverError, isSubmitting, submit } = useForm({

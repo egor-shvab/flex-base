@@ -21,6 +21,11 @@ export const DATE_FIELD_TYPE: IFieldTypeModule<
   label: 'Date',
   canBeMultiValue: false,
   canLabelRecords: true,
+  calendar: {
+    canDate: (field) => readDatePrecision(field) === 'day',
+    toDayRange: (day) => ({ from: day, to: day }),
+  },
+  board: false,
   reference: null,
   upload: null,
   computed: null,

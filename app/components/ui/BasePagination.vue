@@ -84,6 +84,10 @@ const cells = computed(() => buildPageWindow(props.page, props.pageCount, props.
   &__count {
     font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
+
+    @include in-dense {
+      font-size: var(--font-size-xs);
+    }
   }
 
   &__figure {
@@ -95,6 +99,10 @@ const cells = computed(() => buildPageWindow(props.page, props.pageCount, props.
     display: flex;
     align-items: center;
     gap: rem(4);
+
+    @include in-dense {
+      gap: rem(2);
+    }
   }
 
   &__cell {
@@ -113,6 +121,13 @@ const cells = computed(() => buildPageWindow(props.page, props.pageCount, props.
     color: var(--color-text);
     cursor: pointer;
 
+    // SC 2.5.8's floor, the compact chrome's lowest step
+    @include in-dense {
+      min-width: rem(24);
+      height: rem(24);
+      padding: 0 rem(4);
+    }
+
     @include focus-ring;
 
     @include hover(":not(:disabled, [aria-current='page'])") {
@@ -128,6 +143,10 @@ const cells = computed(() => buildPageWindow(props.page, props.pageCount, props.
 
     &:not(&--page) {
       font-size: rem(18);
+
+      @include in-dense {
+        font-size: rem(16);
+      }
     }
 
     &[aria-current='page'] {

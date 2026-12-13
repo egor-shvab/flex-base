@@ -4,6 +4,7 @@
       name="trigger"
       :trigger-attrs="triggerAttrs"
       :set-trigger-ref="setTriggerRef"
+      :trigger-element="triggerRef"
       :toggle="toggleMenu"
       :open="openMenu"
     />
@@ -18,7 +19,7 @@
         :id="panelId"
         ref="panelRef"
         class="base-menu__panel"
-        :style="panelStyle"
+        :style="[panelStyle, minWidth ? { minWidth: `${minWidth}px` } : {}]"
         role="menu"
         :aria-label="label"
         @keydown.esc.stop="dismiss"
@@ -28,7 +29,7 @@
         @keydown.home.prevent="focusMenuItem(0)"
         @keydown.end.prevent="focusMenuItem(-1)"
       >
-        <slot />
+        <slot :focus-item="focusMenuItem" />
       </div>
     </Teleport>
   </div>
@@ -47,10 +48,12 @@ const props = withDefaults(
     label: string
     matchWidth?: boolean
     maxHeight?: number
+    /** A floor under `matchWidth`, for a trigger that can be narrower than its items. */
+    minWidth?: number
     /** The item focused on open, as a radio group lands on its checked item. */
     initialItemIndex?: number
   }>(),
-  { matchWidth: false, maxHeight: 280, initialItemIndex: 0 },
+  { matchWidth: false, maxHeight: 280, minWidth: undefined, initialItemIndex: 0 },
 )
 
 const { isOpen, containerRef, triggerRef, panelRef, panelId, show, toggle, dismiss } = usePopover()

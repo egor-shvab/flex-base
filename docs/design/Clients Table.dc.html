@@ -31,6 +31,33 @@
   <button onClick="{{ onMobile }}" style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:none;border-radius:6px;background:{{ mobTabBg }};color:{{ mobTabFg }};font-family:inherit;font-size:12px;font-weight:600;cursor:pointer"><span style="font-size:16px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">smartphone</span>Mobile</button>
 </div>
 
+<sc-if value="{{ showStateSwitch }}" hint-placeholder-val="{{ false }}">
+<div style="position:fixed;right:16px;bottom:58px;z-index:60;display:flex;align-items:center;gap:2px;padding:3px;border:1px solid #e4e4e7;border-radius:9px;background:#fff;box-shadow:0 6px 18px rgba(24,24,27,.12)">
+  <span style="padding:0 6px 0 8px;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77">State</span>
+  <sc-for list="{{ stateTabs }}" as="s" hint-placeholder-count="5">
+    <button onClick="{{ s.onClick }}" style="height:28px;padding:0 10px;border:none;border-radius:6px;background:{{ s.bg }};color:{{ s.fg }};font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">{{ s.label }}</button>
+  </sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasPopover }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ onClosePopover }}" style="position:fixed;inset:0;z-index:61"></div>
+  <div role="{{ popRole }}" aria-label="{{ popLabel }}" style="position:fixed;left:{{ popX }};top:{{ popY }};z-index:62;width:{{ popW }};max-width:calc(100vw - 16px);padding:4px;background:#fff;border:1px solid #d1d1d6;border-radius:10px;box-shadow:0 12px 32px rgba(24,24,27,.14);display:flex;flex-direction:column;gap:2px">
+    <sc-for list="{{ popHeads }}" as="h" hint-placeholder-count="0">
+      <div style="display:flex;flex-direction:column;gap:2px;padding:8px 10px 6px"><span style="font-size:13px;font-weight:600">{{ h.title }}</span><span style="font-size:12px;color:#5c5c66;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ h.text }}</span></div>
+    </sc-for>
+    <sc-for list="{{ popItems }}" as="it" hint-placeholder-count="4">
+      <sc-for list="{{ it.seps }}" as="s" hint-placeholder-count="0"><span role="separator" style="height:1px;margin:3px 6px;background:#ededef"></span></sc-for>
+      <button role="{{ it.role }}" aria-checked="{{ it.checked }}" onClick="{{ it.onClick }}" style="display:flex;align-items:center;gap:10px;width:100%;height:{{ popItemH }};padding:0 10px;border:none;border-radius:6px;background:transparent;color:{{ it.fg }};font-family:inherit;font-size:14px;text-align:left;cursor:pointer" style-hover="background:#f0f0f2">
+        <span style="display:{{ it.iconDisplay }};flex:none;width:18px;color:{{ it.iconFg }};font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ it.glyph }}</span>
+        <span style="display:{{ it.dotDisplay }};flex:none;width:6px;height:6px;border-radius:2px;background:{{ it.dot }}"></span>
+        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ it.label }}</span>
+        <span style="flex:none;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#6d6d77">{{ it.meta }}</span>
+      </button>
+    </sc-for>
+  </div>
+</sc-if>
+
 <sc-if value="{{ isDesktop }}" hint-placeholder-val="{{ true }}">
 <div style="display:flex;align-items:stretch;min-height:100vh;background:#f6f6f7">
 
@@ -95,6 +122,37 @@
           <input type="text" placeholder="Search records" value="{{ query }}" onChange="{{ onQuery }}" style="width:100%;height:36px;padding:0 12px 0 36px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-size:14px;outline:none" style-focus="border-color:#2f9e6b;box-shadow:0 0 0 4px #e6f2eb">
         </div>
         <button onClick="{{ onToggleFilters }}" style="height:36px;padding:0 12px;border:1px solid {{ filterBtnBorder }};border-radius:8px;background:{{ filterBtnBg }};color:{{ filterBtnFg }};font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:7px;flex:none"><span style="font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;font-size:19px;flex:none">filter_list</span>Filter<span style="width:17px;height:17px;border-radius:50%;background:{{ filterBadgeBg }};color:#fff;font-family:'IBM Plex Mono',monospace;font-size:10px;display:flex;align-items:center;justify-content:center">{{ filterCount }}</span></button>
+        <div style="position:relative;flex:none">
+          <button onClick="{{ onToggleColumns }}" aria-expanded="{{ colPanelOpen }}" style="height:36px;padding:0 12px;border:1px solid {{ colBtnBorder }};border-radius:8px;background:{{ colBtnBg }};color:{{ colBtnFg }};font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:7px"><span style="font-size:19px;flex:none;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">view_column</span>Columns<sc-if value="{{ hasHiddenCols }}"><span style="height:17px;padding:0 6px;border-radius:999px;background:#1c6b4a;color:#fff;font-family:'IBM Plex Mono',monospace;font-size:10px;display:flex;align-items:center">{{ hiddenColsLabel }}</span></sc-if></button>
+          <sc-if value="{{ colPanelDesktop }}" hint-placeholder-val="{{ false }}">
+            <div onClick="{{ onCloseColumns }}" style="position:fixed;inset:0;z-index:29"></div>
+            <div role="dialog" aria-label="Columns" style="position:absolute;top:42px;left:0;z-index:30;width:456px;background:#fff;border:1px solid #d1d1d6;border-radius:10px;box-shadow:0 12px 32px rgba(24,24,27,.14);display:flex;flex-direction:column">
+              <div style="display:flex;align-items:flex-start;gap:10px;padding:14px 12px 12px 16px;border-bottom:1px solid #ededef">
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding-top:2px"><span style="font-size:16px;font-weight:600">Columns</span><span style="font-size:12px;color:#5c5c66">Only you see this layout. Drag a header's edge for an exact width.</span></div>
+                <button aria-label="Close" onClick="{{ onCloseColumns }}" style="width:36px;height:36px;flex:none;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">close</button>
+              </div>
+              <div style="padding:6px;display:flex;flex-direction:column;gap:2px;max-height:420px;overflow-y:auto">
+                <div style="display:flex;align-items:center;gap:10px;height:40px;padding:0 10px">
+                  <span style="flex:none;color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">lock</span>
+                  <span style="flex:1;min-width:0;font-size:14px;color:#5c5c66"><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#6d6d77;margin-right:8px">#</span>Record number</span>
+                  <span style="flex:none;font-size:12px;color:#6d6d77">Always shown</span>
+                </div>
+                <sc-for list="{{ panelCols }}" as="p" hint-placeholder-count="6">
+                  <div style="display:flex;align-items:center;gap:4px;padding:2px 0">
+                    <label style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:8px;cursor:pointer" style-hover="background:#f6f6f7"><input type="checkbox" checked="{{ p.visible }}" onChange="{{ p.onToggle }}" style="flex:none;width:16px;height:16px;margin:0;accent-color:#1c6b4a;cursor:pointer"><span style="flex:none;color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ p.glyph }}</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;color:{{ p.fg }}">{{ p.name }}</span></label>
+                    <select aria-label="{{ p.widthLabel }}" value="{{ p.widthValue }}" onChange="{{ p.onWidth }}" style="flex:none;width:124px;height:36px;padding:0 8px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;cursor:pointer" style-focus="border-color:#2f9e6b;box-shadow:0 0 0 4px #e6f2eb;outline:none"><sc-for list="{{ p.widthOptions }}" as="o" hint-placeholder-count="5"><option value="{{ o.value }}">{{ o.label }}</option></sc-for></select>
+                    <button aria-label="{{ p.upLabel }}" disabled="{{ p.isFirst }}" onClick="{{ p.onUp }}" style="width:36px;height:36px;flex:none;border:1px solid transparent;border-radius:8px;background:transparent;color:{{ p.upColor }};font-size:18px;display:flex;align-items:center;justify-content:center;cursor:{{ p.upCursor }};font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2">arrow_upward</button>
+                    <button aria-label="{{ p.downLabel }}" disabled="{{ p.isLast }}" onClick="{{ p.onDown }}" style="width:36px;height:36px;flex:none;border:1px solid transparent;border-radius:8px;background:transparent;color:{{ p.downColor }};font-size:18px;display:flex;align-items:center;justify-content:center;cursor:{{ p.downCursor }};font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2">arrow_downward</button>
+                  </div>
+                </sc-for>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;min-height:57px;padding:10px 12px 10px 16px;border-top:1px solid #ededef">
+                <span style="flex:1;font-size:12px;color:#5c5c66">{{ colSummary }}</span>
+                <sc-if value="{{ isLayoutCustomised }}" hint-placeholder-val="{{ false }}"><button onClick="{{ onResetColumns }}" style="height:36px;padding:0 14px;flex:none;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer" style-hover="background:#fafafa;border-color:#a1a1aa">Reset to default</button></sc-if>
+              </div>
+            </div>
+          </sc-if>
+        </div>
       </div>
     </div>
 
@@ -102,6 +160,15 @@
       <div style="flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;padding:20px 24px 0;position:relative">
 
         <div style="flex:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px">
+          <sc-if value="{{ hasHiddenSort }}" hint-placeholder-val="{{ false }}">
+            <span style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 2px 0 10px;border:1px solid #e4e4e7;border-radius:999px;background:#fff;font-size:13px">
+              <span style="color:#6d6d77;font-size:16px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">visibility_off</span>
+              <span style="color:#5c5c66">Sorted by</span>
+              <span style="font-weight:500;color:#18181b">{{ hiddenSortName }}</span>
+              <span style="color:#6d6d77;font-size:16px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ hiddenSortGlyph }}</span>
+              <button onClick="{{ onShowSortColumn }}" style="height:24px;padding:0 10px;border:none;border-radius:999px;background:#f0f0f2;color:#1c6b4a;font-family:inherit;font-size:12px;font-weight:500;cursor:pointer" style-hover="background:#e6f2eb">Show column</button>
+            </span>
+          </sc-if>
           <sc-for list="{{ chips }}" as="chip" hint-placeholder-count="2">
             <span style="display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 4px 0 10px;border:1px solid {{ chip.border }};border-radius:999px;background:{{ chip.bg }};font-size:13px">
               <span style="color:{{ chip.labelFg }}">{{ chip.field }}</span>
@@ -120,12 +187,9 @@
               <tr style="background:#fafafa">
                 <th style="vertical-align:middle;width:1px;padding:0 8px 0 12px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa"><button onClick="{{ onToggleAll }}" style="width:16px;height:16px;padding:0;border:1px solid {{ allCheckBorder }};border-radius:4px;background:{{ allCheckBg }};color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ allCheckGlyph }}</button></th>
                 <th style="vertical-align:middle;width:1px;padding:10px 16px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;color:#6d6d77;white-space:nowrap"><span onClick="{{ onSortNo }}" style="display:flex;align-items:center;gap:5px;cursor:pointer">#<span style="color:{{ noSortColor }};font-size:16px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ noSortGlyph }}</span></span></th>
-                <th style="vertical-align:middle;padding:10px 16px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span onClick="{{ onSortCompany }}" style="display:flex;align-items:center;gap:7px;line-height:1.2;cursor:pointer"><span style="color:#a1a1aa;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">text_fields</span>Company<span style="color:{{ companySortColor }};font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ companySortGlyph }}</span></span></th>
-                <th style="vertical-align:middle;padding:10px 16px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span style="display:flex;align-items:center;gap:7px;line-height:1.2;cursor:pointer" onClick="{{ onSortStage }}"><span style="color:#a1a1aa;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">radio_button_checked</span>Stage<span style="color:{{ stageSortColor }};font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ stageSortGlyph }}</span></span></th>
-                <th style="vertical-align:middle;padding:10px 16px;text-align:right;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span onClick="{{ onSortValue }}" style="display:flex;align-items:center;gap:7px;line-height:1.2;justify-content:flex-end;cursor:pointer"><span style="color:#a1a1aa;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">euro</span>Contract value<span style="color:{{ valueSortColor }};font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ valueSortGlyph }}</span></span></th>
-                <th style="vertical-align:middle;padding:10px 16px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span style="display:flex;align-items:center;gap:7px;line-height:1.2;cursor:pointer" onClick="{{ onSortOwner }}"><span style="color:#a1a1aa;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">person</span>Owner<span style="color:{{ ownerSortColor }};font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ ownerSortGlyph }}</span></span></th>
-                <th style="vertical-align:middle;padding:10px 16px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span style="display:flex;align-items:center;gap:7px;line-height:1.2;cursor:pointer" onClick="{{ onSortRenewal }}"><span style="color:#a1a1aa;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">event</span>Renewal<span style="color:{{ renewalSortColor }};font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ renewalSortGlyph }}</span></span></th>
-                <th style="vertical-align:middle;padding:10px 16px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span style="display:flex;align-items:center;gap:7px;line-height:1.2;cursor:pointer" onClick="{{ onSortProjects }}"><span style="color:#a1a1aa;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">arrow_outward</span>Projects<span style="color:{{ projectsSortColor }};font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ projectsSortGlyph }}</span></span></th>
+                <sc-for list="{{ headCols }}" as="col" hint-placeholder-count="6">
+                  <th style="vertical-align:middle;width:{{ col.thWidth }};padding:0;text-align:{{ col.align }};border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span onClick="{{ col.onSort }}" style="display:flex;align-items:center;gap:7px;line-height:1.2;justify-content:{{ col.justify }};padding:10px 24px 10px 16px;overflow:hidden;cursor:pointer"><span style="flex:none;color:#a1a1aa;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ col.glyph }}</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">{{ col.name }}</span><span style="flex:none;color:{{ col.sortColor }};font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ col.sortGlyph }}</span></span><span role="separator" aria-orientation="vertical" aria-label="{{ col.resizeLabel }}" aria-valuemin="80" aria-valuemax="800" aria-valuenow="{{ col.valueNow }}" aria-valuetext="{{ col.valueText }}" tabIndex="0" onPointerDown="{{ col.onGripDown }}" onPointerMove="{{ col.onGripMove }}" onPointerUp="{{ col.onGripUp }}" onPointerCancel="{{ col.onGripUp }}" onKeyDown="{{ col.onGripKey }}" onDoubleClick="{{ col.onGripReset }}" style="position:absolute;top:0;right:0;width:24px;height:100%;border-radius:4px;box-shadow:{{ col.gripShadow }};outline:none;cursor:col-resize;touch-action:none" style-hover="box-shadow:inset -2px 0 0 #a1a1aa" style-focus="box-shadow:inset -2px 0 0 #1c6b4a;outline:2px solid #1c6b4a;outline-offset:-2px"></span></th>
+                </sc-for>
                 <th style="vertical-align:middle;width:1px;padding:10px 16px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;right:0;z-index:2;background:#fafafa;border-left:1px solid #ededef;box-shadow:-8px 0 8px -8px rgba(24,24,27,.10);font-size:13px;font-weight:600;color:#5c5c66">Actions</th>
               </tr>
             </thead>
@@ -134,12 +198,9 @@
                 <tr style="background:{{ row.rowBg }}" style-hover="background:#fafafa">
                   <td style="padding:0 8px 0 10px;border-bottom:1px solid #ededef;border-left:2px solid {{ row.edge }};height:{{ rowHeight }}"><button onClick="{{ row.onToggle }}" style="width:16px;height:16px;padding:0;border:1px solid {{ row.checkBorder }};border-radius:4px;background:{{ row.checkBg }};color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ row.checkGlyph }}</button></td>
                   <td style="padding:4px 16px;border-bottom:1px solid #ededef;font-family:'IBM Plex Mono',monospace;font-size:13px;color:#5c5c66">{{ row.no }}</td>
-                  <td style="padding:4px 16px;border-bottom:1px solid #ededef;font-weight:400"><span style="display:block;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:{{ row.companyFg }}">{{ row.company }}</span></td>
-                  <td style="padding:4px 16px;border-bottom:1px solid #ededef"><span style="display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:6px;background:{{ row.stageBg }};color:{{ row.stageFg }};font-size:12px;font-weight:500;white-space:nowrap"><span style="width:6px;height:6px;border-radius:2px;background:{{ row.stageDot }}"></span>{{ row.stage }}</span></td>
-                  <td style="padding:4px 16px;border-bottom:1px solid #ededef;font-family:'IBM Plex Mono',monospace;font-size:13px;text-align:right;white-space:nowrap">{{ row.money }}</td>
-                  <td style="padding:4px 16px;border-bottom:1px solid #ededef"><span style="display:inline-flex;align-items:center;gap:7px;font-size:13px;white-space:nowrap"><span style="width:22px;height:22px;border-radius:50%;background:{{ row.ownerBg }};color:{{ row.ownerFg }};font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none">{{ row.ownerInitials }}</span>{{ row.owner }}</span></td>
-                  <td style="padding:4px 16px;border-bottom:1px solid #ededef;font-size:13px;color:#5c5c66;white-space:nowrap">{{ row.renewal }}</td>
-                  <td style="padding:4px 16px;border-bottom:1px solid #ededef"><span style="display:inline-flex;gap:5px;align-items:center"><span style="color:#a1a1aa;font-size:13px">{{ row.projDash }}</span><sc-for list="{{ row.projShown }}" as="chip" hint-placeholder-count="0"><span style="display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff;white-space:nowrap"><span style="font-family:'IBM Plex Mono',monospace;color:#6d6d77">{{ chip.no }}</span>{{ chip.name }}</span></sc-for><sc-for list="{{ row.projRest }}" as="more" hint-placeholder-count="0"><span style="display:inline-flex;align-items:center;height:22px;padding:0 7px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff;color:#5c5c66;white-space:nowrap">{{ more.label }}</span></sc-for></span></td>
+                  <sc-for list="{{ row.cells }}" as="cell" hint-placeholder-count="6">
+                    <td style="padding:4px 16px;border-bottom:1px solid #ededef;text-align:{{ cell.align }}"><div style="width:{{ cell.width }};max-width:{{ cell.maxWidth }};overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><sc-if value="{{ cell.isCompany }}"><span style="color:{{ cell.fg }}">{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isStage }}"><span style="display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:6px;background:{{ cell.bg }};color:{{ cell.fg }};font-size:12px;font-weight:500;vertical-align:middle"><span style="width:6px;height:6px;border-radius:2px;background:{{ cell.dot }}"></span>{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isMoney }}"><span style="font-family:'IBM Plex Mono',monospace;font-size:13px">{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isOwner }}"><span style="display:inline-flex;align-items:center;gap:7px;font-size:13px;vertical-align:middle"><span style="width:22px;height:22px;border-radius:50%;background:{{ cell.bg }};color:{{ cell.fg }};font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none">{{ cell.initials }}</span>{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isRenewal }}"><span style="font-size:13px;color:#5c5c66">{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isProjects }}"><span style="display:inline-flex;gap:5px;align-items:center;vertical-align:middle"><span style="color:#a1a1aa;font-size:13px">{{ cell.projDash }}</span><sc-for list="{{ cell.projShown }}" as="chip" hint-placeholder-count="0"><span style="display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff"><span style="font-family:'IBM Plex Mono',monospace;color:#6d6d77">{{ chip.no }}</span>{{ chip.name }}</span></sc-for><sc-for list="{{ cell.projRest }}" as="more" hint-placeholder-count="0"><span style="display:inline-flex;align-items:center;height:22px;padding:0 7px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff;color:#5c5c66">{{ more.label }}</span></sc-for></span></sc-if></div></td>
+                  </sc-for>
                   <td style="padding:4px 8px;border-bottom:1px solid #ededef;border-left:1px solid #ededef;box-shadow:-8px 0 8px -8px rgba(24,24,27,.10);position:sticky;right:0;background:{{ row.actionsBg }}"><span style="display:flex;gap:2px"><button style="width:36px;height:36px;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:18px;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">open_in_full</button><button style="width:36px;height:36px;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:18px;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">edit</button><button style="width:36px;height:36px;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:18px;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">more_horiz</button></span></td>
                 </tr>
               </sc-for>
@@ -147,13 +208,10 @@
             <tfoot>
               <tr>
                 <td style="height:34px;padding:0 8px 0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1"></td>
-                <td style="height:34px;padding:0 16px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1"></td>
                 <td style="height:34px;padding:0 16px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77;white-space:nowrap">{{ footScope }}</td>
-                <td style="height:34px;padding:0 16px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1"></td>
-                <td style="height:34px;padding:0 16px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1;text-align:right;white-space:nowrap"><span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77;margin-right:7px">Sum</span><span style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-variant-numeric:tabular-nums;color:#1c1c1f">{{ footSum }}</span></td>
-                <td style="height:34px;padding:0 16px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1"></td>
-                <td style="height:34px;padding:0 16px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1"></td>
-                <td style="height:34px;padding:0 16px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1;white-space:nowrap"><span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77;margin-right:7px">Filled</span><span style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-variant-numeric:tabular-nums;color:#1c1c1f">{{ footFilled }}</span></td>
+                <sc-for list="{{ footCells }}" as="f" hint-placeholder-count="6">
+                  <td style="height:34px;padding:0 16px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1;text-align:{{ f.align }};white-space:nowrap"><sc-if value="{{ f.hasValue }}"><span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77;margin-right:7px">{{ f.label }}</span><span style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-variant-numeric:tabular-nums;color:#1c1c1f">{{ f.value }}</span></sc-if></td>
+                </sc-for>
                 <td style="height:34px;padding:0 16px;border-top:1px solid #ededef;background:#f6f6f7;border-left:1px solid #ededef;box-shadow:-8px 0 8px -8px rgba(24,24,27,.10);position:sticky;right:0;bottom:0;z-index:2"></td>
               </tr>
             </tfoot>
@@ -182,102 +240,191 @@
 
         <sc-if value="{{ isCalView }}" hint-placeholder-val="{{ false }}">
           <div style="flex:1;min-height:0;display:flex;flex-direction:column;background:#fff;border:1px solid #e4e4e7;border-radius:10px;overflow:hidden;margin-bottom:18px">
+            <sc-if value="{{ hasViewToolbar }}" hint-placeholder-val="{{ true }}">
             <div style="flex:none;display:flex;align-items:center;gap:10px;padding:12px;background:#fafafa;border-bottom:1px solid #e4e4e7;flex-wrap:wrap">
-              <div style="display:flex;align-items:center">
-                <button onClick="{{ onCalPrev }}" style="width:36px;height:36px;border:1px solid #d1d1d6;border-radius:8px 0 0 8px;background:#fff;display:flex;align-items:center;justify-content:center;color:#5c5c66;cursor:pointer;font-size:20px;font-family:'Material Symbols Rounded';font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;line-height:1;margin-right:-1px">chevron_left</button>
-                <button onClick="{{ onCalNext }}" style="width:36px;height:36px;border:1px solid #d1d1d6;border-radius:0 8px 8px 0;background:#fff;display:flex;align-items:center;justify-content:center;color:#5c5c66;cursor:pointer;font-size:20px;font-family:'Material Symbols Rounded';font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;line-height:1">chevron_right</button>
-              </div>
-              <button onClick="{{ onCalToday }}" style="height:36px;padding:0 12px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">Today</button>
-              <span style="font-size:17px;font-weight:600;letter-spacing:-.01em;margin-left:6px">{{ calTitle }}</span>
-              <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#6d6d77">{{ calDatedLabel }}</span>
+              <sc-if value="{{ hasViewField }}" hint-placeholder-val="{{ true }}">
+                <div style="display:flex;align-items:center">
+                  <button aria-label="Previous month" onClick="{{ onCalPrev }}" style="width:36px;height:36px;border:1px solid #d1d1d6;border-radius:8px 0 0 8px;background:#fff;display:flex;align-items:center;justify-content:center;color:#5c5c66;cursor:pointer;font-size:20px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;margin-right:-1px" style-hover="background:#fafafa">chevron_left</button>
+                  <button aria-label="Next month" onClick="{{ onCalNext }}" style="width:36px;height:36px;border:1px solid #d1d1d6;border-radius:0 8px 8px 0;background:#fff;display:flex;align-items:center;justify-content:center;color:#5c5c66;cursor:pointer;font-size:20px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#fafafa">chevron_right</button>
+                </div>
+                <button onClick="{{ onCalToday }}" style="height:36px;padding:0 12px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer" style-hover="background:#fafafa;border-color:#a1a1aa">Today</button>
+                <h2 style="font-size:17px;font-weight:600;letter-spacing:-.01em;margin-left:6px">{{ calTitle }}</h2>
+                <sc-if value="{{ isViewReady }}" hint-placeholder-val="{{ true }}"><span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#6d6d77">{{ calDatedLabel }}</span></sc-if>
+              </sc-if>
               <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
-                <span style="display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 11px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;font-size:14px;cursor:pointer"><span style="color:#a1a1aa;font-size:18px;font-family:'Material Symbols Rounded';font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;line-height:1">event</span><span style="color:#6d6d77;font-size:13px">By</span>{{ calFieldLabel }}<span style="color:#5c5c66;font-size:18px;font-family:'Material Symbols Rounded';font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;line-height:1">expand_more</span></span>
-                <span style="display:inline-flex;align-items:center;gap:2px;height:36px;padding:3px;background:#f0f0f2;border:1px solid #e4e4e7;border-radius:8px">
-                  <span style="display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:6px;background:#fff;color:#1c6b4a;font-size:13px;font-weight:600;box-shadow:0 1px 2px rgba(24,24,27,.08)">Month</span>
-                  <span style="display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:6px;color:#5c5c66;font-size:13px;font-weight:500;cursor:pointer">Week</span>
-                  <span style="display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:6px;color:#5c5c66;font-size:13px;font-weight:500;cursor:pointer">Day</span>
-                </span>
+                <button onClick="{{ onPickField }}" aria-haspopup="listbox" style="display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 8px 0 11px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;cursor:pointer" style-hover="border-color:#a1a1aa"><span style="color:#a1a1aa;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">event</span><span style="color:#6d6d77;font-size:13px">Dated by</span><span style="color:{{ fieldValueFg }}">{{ calFieldLabel }}</span><span style="color:#5c5c66;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">expand_more</span></button>
+                <sc-if value="{{ hasViewField }}" hint-placeholder-val="{{ true }}">
+                  <button onClick="{{ onPickColour }}" aria-haspopup="listbox" style="display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 8px 0 11px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;cursor:pointer" style-hover="border-color:#a1a1aa"><span style="color:#a1a1aa;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">palette</span><span style="color:#6d6d77;font-size:13px">Colour</span>{{ calColourLabel }}<span style="color:#5c5c66;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">expand_more</span></button>
+                </sc-if>
               </div>
             </div>
+            </sc-if>
 
-            <div style="flex:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:#fafafa;border-bottom:1px solid #e4e4e7">
-              <sc-for list="{{ weekdays }}" as="d" hint-placeholder-count="7">
-                <span style="padding:7px 9px;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:{{ d.fg }}">{{ d.label }}</span>
-              </sc-for>
-            </div>
-
-            <div style="flex:1;min-height:0;overflow:auto">
-              <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:#ededef">
-                <sc-for list="{{ calCells }}" as="c" hint-placeholder-count="35">
-                  <div style="min-height:104px;background:{{ c.bg }};padding:7px 8px;display:flex;flex-direction:column;gap:4px">
-                    <span style="align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;width:{{ c.numW }};height:22px;border-radius:{{ c.numRadius }};background:{{ c.numBg }};color:{{ c.numFg }};margin:{{ c.numMargin }};font-family:'IBM Plex Mono',monospace;font-size:12px">{{ c.day }}</span>
-                    <sc-for list="{{ c.chips }}" as="chip" hint-placeholder-count="0">
-                      <span style="display:flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:6px;background:{{ chip.bg }};color:{{ chip.fg }};font-size:12px;font-weight:500;cursor:pointer"><span style="width:6px;height:6px;border-radius:2px;background:{{ chip.dot }};flex:none"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ chip.name }}</span></span>
-                    </sc-for>
-                    <sc-for list="{{ c.more }}" as="m" hint-placeholder-count="0">
-                      <span style="font-size:12px;font-weight:500;color:#1c6b4a;padding:0 8px;cursor:pointer">{{ m.label }}</span>
-                    </sc-for>
-                  </div>
+            <sc-if value="{{ isViewReady }}" hint-placeholder-val="{{ true }}">
+              <div style="flex:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:#fafafa;border-bottom:1px solid #e4e4e7">
+                <sc-for list="{{ weekdays }}" as="d" hint-placeholder-count="7">
+                  <span style="padding:7px 9px;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:{{ d.fg }}">{{ d.label }}</span>
                 </sc-for>
               </div>
-            </div>
+              <div style="flex:1;min-height:0;overflow:auto">
+                <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:#ededef">
+                  <sc-for list="{{ calCells }}" as="c" hint-placeholder-count="35">
+                    <div onPointerEnter="{{ c.onHover }}" onPointerLeave="{{ onCalUnhover }}" style="min-height:112px;min-width:0;background:{{ c.bg }};padding:6px 6px 7px;display:flex;flex-direction:column;gap:4px">
+                      <div style="display:flex;align-items:center;justify-content:space-between;height:24px"><span style="display:inline-flex;align-items:center;justify-content:center;width:{{ c.numW }};height:22px;border-radius:{{ c.numRadius }};background:{{ c.numBg }};color:{{ c.numFg }};margin:{{ c.numMargin }};padding:0 2px;font-family:'IBM Plex Mono',monospace;font-size:12px">{{ c.day }}</span><sc-for list="{{ c.add }}" as="a" hint-placeholder-count="0"><button aria-label="{{ a.label }}" title="{{ a.label }}" onClick="{{ a.onClick }}" style="width:24px;height:24px;flex:none;border:none;border-radius:6px;background:transparent;color:#5c5c66;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#e9e9ec;color:#18181b">add</button></sc-for></div>
+                      <sc-for list="{{ c.chips }}" as="chip" hint-placeholder-count="0">
+                        <button onClick="{{ chip.onClick }}" style="display:flex;align-items:center;gap:6px;width:100%;min-width:0;height:24px;padding:0 8px;border:1px solid {{ chip.border }};border-radius:6px;background:{{ chip.bg }};color:{{ chip.fg }};font-family:inherit;font-size:12px;font-weight:500;text-align:left;cursor:pointer"><span style="display:{{ chip.dotDisplay }};width:6px;height:6px;border-radius:2px;background:{{ chip.dot }};flex:none"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ chip.name }}</span></button>
+                      </sc-for>
+                      <sc-for list="{{ c.more }}" as="m" hint-placeholder-count="0">
+                        <button onClick="{{ m.onClick }}" aria-haspopup="dialog" style="align-self:flex-start;height:24px;padding:0 8px;border:none;border-radius:6px;background:transparent;color:#1c6b4a;font-family:inherit;font-size:12px;font-weight:500;cursor:pointer" style-hover="background:#e6f2eb">{{ m.label }}</button>
+                      </sc-for>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="flex:none;display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid #e4e4e7;background:#f6f6f7;flex-wrap:wrap">
+                <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77">Outside this month</span>
+                <span style="font-size:12px;color:#18181b"><span style="font-family:'IBM Plex Mono',monospace">{{ calOutsideCount }}</span> records · <span style="font-family:'IBM Plex Mono',monospace">{{ calUndatedCount }}</span> without a date</span>
+                <span style="font-size:12px;color:#5c5c66">The same filters apply — only the month on screen changes.</span>
+              </div>
+            </sc-if>
 
-            <div style="flex:none;display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid #e4e4e7;background:#f6f6f7;flex-wrap:wrap">
-              <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77">Outside this month</span>
-              <span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border:1px dashed #d1d1d6;border-radius:6px;font-size:12px;color:#5c5c66;background:#fff">{{ calOutsideLabel }}</span>
-              <span style="font-size:12px;color:#5c5c66">The same filters apply — only the month on screen changes.</span>
-            </div>
+            <sc-if value="{{ isViewLoading }}" hint-placeholder-val="{{ false }}">
+              <div aria-busy="true" style="flex:1;min-height:0;overflow:hidden">
+                <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:#fafafa;border-bottom:1px solid #e4e4e7">
+                  <sc-for list="{{ weekdays }}" as="d" hint-placeholder-count="7">
+                    <span style="padding:7px 9px;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:{{ d.fg }}">{{ d.label }}</span>
+                  </sc-for>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:#ededef">
+                  <sc-for list="{{ calSkelCells }}" as="c" hint-placeholder-count="35">
+                    <div style="min-height:112px;background:#fff;padding:10px 6px 7px;display:flex;flex-direction:column;gap:6px">
+                      <span style="width:16px;height:10px;margin-left:2px;border-radius:3px;background:#ededef"></span>
+                      <sc-for list="{{ c.bars }}" as="b" hint-placeholder-count="0">
+                        <span style="width:{{ b.w }};height:24px;border-radius:6px;background:#f0f0f2"></span>
+                      </sc-for>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+
+            <sc-for list="{{ viewNotices }}" as="n" hint-placeholder-count="0">
+              <div style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:44px 18px;text-align:center;background:#fafafa">
+                <span style="width:40px;height:40px;border-radius:10px;background:#e6f2eb;color:#1c6b4a;display:flex;align-items:center;justify-content:center;font-size:22px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ n.glyph }}</span>
+                <span style="font-size:14px;font-weight:600">{{ n.title }}</span>
+                <span style="max-width:380px;font-size:12px;color:#5c5c66">{{ n.text }}</span>
+                <sc-for list="{{ n.actions }}" as="a" hint-placeholder-count="0">
+                  <button onClick="{{ a.onClick }}" style="height:36px;padding:0 14px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer" style-hover="background:#fafafa;border-color:#a1a1aa">{{ a.label }}</button>
+                </sc-for>
+              </div>
+            </sc-for>
+            <sc-for list="{{ viewErrors }}" as="e" hint-placeholder-count="0">
+              <div style="flex:1;min-height:0;padding:16px;background:#fafafa">
+                <div role="alert" style="display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border:1px solid #f0c8c4;border-radius:10px;background:#fdeceb;color:#b42318;font-size:13px">
+                  <span style="flex:none;font-size:20px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">error</span>
+                  <span style="flex:1;min-width:0">{{ e.text }}</span>
+                  <button onClick="{{ e.onRetry }}" style="flex:none;height:36px;padding:0 14px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer" style-hover="background:#fafafa;border-color:#a1a1aa">Retry</button>
+                </div>
+              </div>
+            </sc-for>
           </div>
         </sc-if>
 
         <sc-if value="{{ isBoardView }}" hint-placeholder-val="{{ false }}">
           <div style="flex:1;min-height:0;display:flex;flex-direction:column;background:#fff;border:1px solid #e4e4e7;border-radius:10px;overflow:hidden;margin-bottom:18px">
+            <sc-if value="{{ hasViewToolbar }}" hint-placeholder-val="{{ true }}">
             <div style="flex:none;display:flex;align-items:center;gap:10px;padding:12px;background:#fafafa;border-bottom:1px solid #e4e4e7;flex-wrap:wrap">
-              <span style="display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 11px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;font-size:14px;cursor:pointer"><span style="color:#a1a1aa;font-size:18px;font-family:'Material Symbols Rounded';font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;line-height:1">radio_button_checked</span><span style="color:#6d6d77;font-size:13px">Group by</span>{{ boardGroupLabel }}<span style="color:#5c5c66;font-size:18px;font-family:'Material Symbols Rounded';font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;line-height:1">expand_more</span></span>
-              <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#6d6d77">{{ boardCountLabel }}</span>
+              <button onClick="{{ onPickField }}" aria-haspopup="listbox" style="display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 8px 0 11px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;cursor:pointer" style-hover="border-color:#a1a1aa"><span style="color:#a1a1aa;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">radio_button_checked</span><span style="color:#6d6d77;font-size:13px">Group by</span><span style="color:{{ fieldValueFg }}">{{ boardGroupLabel }}</span><span style="color:#5c5c66;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">expand_more</span></button>
+              <sc-if value="{{ isViewReady }}" hint-placeholder-val="{{ true }}"><span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#6d6d77">{{ boardCountLabel }}</span></sc-if>
+              <sc-if value="{{ hasHiddenBoardCols }}" hint-placeholder-val="{{ false }}">
+                <button onClick="{{ onOpenHiddenCols }}" aria-haspopup="dialog" style="margin-left:auto;height:36px;padding:0 12px;border:1px solid #b9dbc8;border-radius:8px;background:#e6f2eb;color:#1c6b4a;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:7px"><span style="font-size:19px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">visibility_off</span>Hidden columns<span style="height:17px;padding:0 6px;border-radius:999px;background:#1c6b4a;color:#fff;font-family:'IBM Plex Mono',monospace;font-size:10px;display:flex;align-items:center">{{ hiddenBoardCount }}</span></button>
+              </sc-if>
             </div>
-            <div style="flex:1;min-height:0;display:flex;gap:12px;padding:14px;overflow:auto;background:#f6f6f7;align-items:flex-start">
-              <sc-for list="{{ boardColumns }}" as="col" hint-placeholder-count="6">
-                <div style="flex:0 0 272px;display:flex;flex-direction:column;gap:8px;background:#fafafa;border:1px solid #ededef;border-radius:10px;padding:10px">
-                  <div style="display:flex;align-items:center;gap:7px">
-                    <span style="width:6px;height:6px;border-radius:2px;background:{{ col.dot }};flex:none"></span>
-                    <span style="font-size:13px;font-weight:600">{{ col.name }}</span>
-                    <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#6d6d77">{{ col.count }}</span>
-                    <span style="margin-left:auto;width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#5c5c66;cursor:pointer;font-size:18px;font-family:'Material Symbols Rounded';font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;line-height:1">add</span>
-                    <span style="width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#5c5c66;cursor:pointer;font-size:18px;font-family:'Material Symbols Rounded';font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;line-height:1">more_horiz</span>
-                  </div>
-                  <sc-for list="{{ col.cards }}" as="c" hint-placeholder-count="3">
-                    <div style="background:#fff;border:1px solid #e4e4e7;border-radius:10px;padding:10px 11px;display:flex;flex-direction:column;gap:8px;cursor:grab">
-                      <span style="font-size:14px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:{{ c.companyFg }}">{{ c.company }}</span>
-                      <span style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-variant-numeric:tabular-nums">{{ c.money }}</span>
-                      <div style="display:flex;align-items:center;gap:6px">
-                        <span style="width:22px;height:22px;border-radius:50%;background:{{ c.ownerBg }};color:{{ c.ownerFg }};font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none">{{ c.ownerInitials }}</span>
-                        <sc-for list="{{ c.projShown }}" as="p" hint-placeholder-count="0">
-                          <span style="display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff;max-width:110px"><span style="font-family:'IBM Plex Mono',monospace;color:#6d6d77">{{ p.no }}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ p.name }}</span></span>
-                        </sc-for>
-                        <sc-for list="{{ c.projRest }}" as="m" hint-placeholder-count="0">
-                          <span style="display:inline-flex;align-items:center;height:22px;padding:0 7px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff;color:#5c5c66">{{ m.label }}</span>
-                        </sc-for>
-                        <sc-for list="{{ c.projNone }}" as="n" hint-placeholder-count="0">
-                          <span style="font-size:12px;color:#a1a1aa">{{ n.label }}</span>
-                        </sc-for>
-                        <span style="margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#6d6d77">{{ c.no }}</span>
-                      </div>
+            </sc-if>
+
+            <sc-if value="{{ isViewReady }}" hint-placeholder-val="{{ true }}">
+              <div onPointerMove="{{ onBoardPointerMove }}" onPointerUp="{{ onBoardPointerUp }}" onPointerLeave="{{ onBoardPointerUp }}" onPointerCancel="{{ onBoardPointerUp }}" style="flex:1;min-height:0;display:flex;gap:12px;padding:14px;overflow:auto;background:#f6f6f7;align-items:flex-start;user-select:{{ boardUserSelect }};cursor:{{ boardCursor }}">
+                <sc-for list="{{ boardColumns }}" as="col" hint-placeholder-count="6">
+                  <section aria-label="{{ col.name }}" onPointerEnter="{{ col.onPointerEnter }}" onPointerUp="{{ col.onDrop }}" style="flex:0 0 272px;display:flex;flex-direction:column;gap:8px;background:#fafafa;border:1px solid {{ col.border }};box-shadow:{{ col.ring }};border-radius:10px;padding:4px 10px 10px">
+                    <div style="display:flex;align-items:center;gap:7px;min-height:36px">
+                      <span style="width:6px;height:6px;border-radius:2px;background:{{ col.dot }};flex:none"></span>
+                      <h3 style="font-size:13px;font-weight:600;color:{{ col.nameFg }}">{{ col.name }}</h3>
+                      <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#6d6d77">{{ col.count }}</span>
+                      <button aria-label="{{ col.addLabel }}" style="margin-left:auto;width:36px;height:36px;flex:none;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">add</button>
+                      <button aria-label="{{ col.menuLabel }}" aria-haspopup="menu" onClick="{{ col.onMenu }}" style="width:36px;height:36px;flex:none;margin-right:-6px;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">more_horiz</button>
                     </div>
-                  </sc-for>
-                  <sc-for list="{{ col.more }}" as="m" hint-placeholder-count="0">
-                    <span onClick="{{ m.onClick }}" style="font-size:13px;font-weight:500;color:#1c6b4a;padding:6px 2px;cursor:pointer">{{ m.label }}</span>
-                  </sc-for>
-                  <sc-for list="{{ col.empty }}" as="e" hint-placeholder-count="0">
-                    <div style="height:74px;border:1px dashed #d1d1d6;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77">{{ e.label }}</div>
-                  </sc-for>
+                    <sc-for list="{{ col.cards }}" as="c" hint-placeholder-count="3">
+                      <article aria-label="{{ c.label }}" onPointerDown="{{ c.onPointerDown }}" style="background:#fff;border:1px {{ c.borderStyle }} {{ c.borderColor }};border-radius:10px;padding:10px 11px;display:flex;flex-direction:column;gap:8px;cursor:{{ c.cursor }};opacity:{{ c.opacity }}">
+                        <div style="display:flex;align-items:flex-start;gap:6px">
+                          <span style="flex:1;min-width:0;font-size:14px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:{{ c.companyFg }}">{{ c.company }}</span>
+                          <button aria-label="{{ c.menuLabel }}" aria-haspopup="menu" onPointerDown="{{ stopPress }}" onClick="{{ c.onMenu }}" style="width:36px;height:36px;flex:none;margin:-9px -8px -9px 0;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">more_horiz</button>
+                        </div>
+                        <span style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-variant-numeric:tabular-nums">{{ c.money }}</span>
+                        <div style="display:flex;align-items:center;gap:6px">
+                          <span style="width:22px;height:22px;border-radius:50%;background:{{ c.ownerBg }};color:{{ c.ownerFg }};font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none">{{ c.ownerInitials }}</span>
+                          <sc-for list="{{ c.projShown }}" as="p" hint-placeholder-count="0">
+                            <span style="display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff;max-width:110px"><span style="font-family:'IBM Plex Mono',monospace;color:#6d6d77">{{ p.no }}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ p.name }}</span></span>
+                          </sc-for>
+                          <sc-for list="{{ c.projRest }}" as="m" hint-placeholder-count="0">
+                            <span style="display:inline-flex;align-items:center;height:22px;padding:0 7px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff;color:#5c5c66">{{ m.label }}</span>
+                          </sc-for>
+                          <sc-for list="{{ c.projNone }}" as="n" hint-placeholder-count="0">
+                            <span style="font-size:12px;color:#6d6d77">{{ n.label }}</span>
+                          </sc-for>
+                          <span style="margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#6d6d77">{{ c.no }}</span>
+                        </div>
+                      </article>
+                    </sc-for>
+                    <sc-for list="{{ col.dropSlot }}" as="d" hint-placeholder-count="0">
+                      <div style="height:52px;border:1px dashed #1c6b4a;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:500;color:#1c6b4a"><span style="font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">south</span>{{ d.label }}</div>
+                    </sc-for>
+                    <sc-for list="{{ col.more }}" as="m" hint-placeholder-count="0">
+                      <button onClick="{{ m.onClick }}" style="align-self:flex-start;height:36px;padding:0 8px;border:none;border-radius:8px;background:transparent;color:#1c6b4a;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer" style-hover="background:#e6f2eb">{{ m.label }}</button>
+                    </sc-for>
+                    <sc-for list="{{ col.empty }}" as="e" hint-placeholder-count="0">
+                      <div style="height:74px;border:1px dashed #d1d1d6;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77">{{ e.label }}</div>
+                    </sc-for>
+                  </section>
+                </sc-for>
+              </div>
+              <div style="flex:none;display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid #e4e4e7;background:#f6f6f7;flex-wrap:wrap">
+                <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77">Grouped by Stage</span>
+                <span aria-live="polite" style="font-size:12px;color:#5c5c66">{{ boardFootNote }}</span>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ isViewLoading }}" hint-placeholder-val="{{ false }}">
+              <div aria-busy="true" style="flex:1;min-height:0;display:flex;gap:12px;padding:14px;overflow:hidden;background:#f6f6f7;align-items:flex-start">
+                <sc-for list="{{ boardSkelCols }}" as="col" hint-placeholder-count="4">
+                  <div style="flex:0 0 272px;display:flex;flex-direction:column;gap:8px;background:#fafafa;border:1px solid #ededef;border-radius:10px;padding:4px 10px 10px">
+                    <div style="display:flex;align-items:center;gap:8px;height:36px"><span style="width:90px;height:12px;border-radius:4px;background:#ededef"></span></div>
+                    <sc-for list="{{ col.cards }}" as="c" hint-placeholder-count="3">
+                      <div style="height:96px;border:1px solid #ededef;border-radius:10px;background:#fff;padding:12px 11px;display:flex;flex-direction:column;gap:10px"><span style="width:70%;height:12px;border-radius:4px;background:#f0f0f2"></span><span style="width:40%;height:12px;border-radius:4px;background:#f0f0f2"></span><span style="width:22px;height:22px;border-radius:50%;background:#f0f0f2"></span></div>
+                    </sc-for>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+
+            <sc-for list="{{ viewNotices }}" as="n" hint-placeholder-count="0">
+              <div style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:44px 18px;text-align:center;background:#fafafa">
+                <span style="width:40px;height:40px;border-radius:10px;background:#e6f2eb;color:#1c6b4a;display:flex;align-items:center;justify-content:center;font-size:22px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ n.glyph }}</span>
+                <span style="font-size:14px;font-weight:600">{{ n.title }}</span>
+                <span style="max-width:380px;font-size:12px;color:#5c5c66">{{ n.text }}</span>
+                <sc-for list="{{ n.actions }}" as="a" hint-placeholder-count="0">
+                  <button onClick="{{ a.onClick }}" style="height:36px;padding:0 14px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer" style-hover="background:#fafafa;border-color:#a1a1aa">{{ a.label }}</button>
+                </sc-for>
+              </div>
+            </sc-for>
+            <sc-for list="{{ viewErrors }}" as="e" hint-placeholder-count="0">
+              <div style="flex:1;min-height:0;padding:16px;background:#fafafa">
+                <div role="alert" style="display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border:1px solid #f0c8c4;border-radius:10px;background:#fdeceb;color:#b42318;font-size:13px">
+                  <span style="flex:none;font-size:20px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">error</span>
+                  <span style="flex:1;min-width:0">{{ e.text }}</span>
+                  <button onClick="{{ e.onRetry }}" style="flex:none;height:36px;padding:0 14px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer" style-hover="background:#fafafa;border-color:#a1a1aa">Retry</button>
                 </div>
-              </sc-for>
-            </div>
-            <div style="flex:none;display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid #e4e4e7;background:#f6f6f7;flex-wrap:wrap">
-              <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77">Grouped by Stage</span>
-              <span style="font-size:12px;color:#5c5c66">Moving a card between columns writes that stage back to the record; the same filters and search apply.</span>
-            </div>
+              </div>
+            </sc-for>
           </div>
         </sc-if>
 
@@ -327,6 +474,37 @@
         </div>
       </sc-if>
     </div>
+    <sc-if value="{{ calDayOpen }}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ onCloseDay }}" style="position:fixed;inset:0;z-index:50;background:rgba(24,24,27,.32)"></div>
+      <div role="dialog" aria-modal="true" aria-label="{{ calDayTitle }}" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:51;width:440px;max-width:calc(100vw - 32px);max-height:70vh;display:flex;flex-direction:column;background:#fff;border:1px solid #d1d1d6;border-radius:12px;box-shadow:0 20px 48px rgba(24,24,27,.18)">
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:14px 12px 12px 16px;border-bottom:1px solid #ededef">
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding-top:2px"><span style="font-size:16px;font-weight:600">{{ calDayTitle }}</span><span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#6d6d77">{{ calDayCount }}</span></div>
+          <button aria-label="Close" onClick="{{ onCloseDay }}" style="width:36px;height:36px;flex:none;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">close</button>
+        </div>
+        <div style="flex:1;min-height:0;overflow-y:auto;padding:4px;display:flex;flex-direction:column">
+          <sc-for list="{{ calDayRows }}" as="r" hint-placeholder-count="5">
+            <button style="min-height:40px;display:flex;align-items:center;gap:9px;padding:6px 10px;border:none;border-radius:8px;background:transparent;font-family:inherit;color:#18181b;text-align:left;cursor:pointer" style-hover="background:#f6f6f7"><span style="display:{{ r.dotDisplay }};width:6px;height:6px;border-radius:2px;background:{{ r.dot }};flex:none"></span><span style="flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span><span style="flex:none;display:{{ r.badgeDisplay }};align-items:center;height:22px;padding:0 8px;border-radius:6px;background:{{ r.bg }};color:{{ r.fg }};font-size:12px;font-weight:500">{{ r.stage }}</span><span style="flex:none;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#6d6d77">{{ r.no }}</span></button>
+          </sc-for>
+        </div>
+        <div style="display:flex;justify-content:flex-end;padding:10px 12px;border-top:1px solid #ededef">
+          <button onClick="{{ onCreateOnOpenDay }}" style="display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:1px solid #c7c7cc;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer" style-hover="background:#f6f6f7"><span style="font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">add</span>New record</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ hasCreateNote }}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:58;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);padding:8px 8px 8px 14px;background:#18181b;color:#fff;border-radius:10px;box-shadow:0 12px 28px rgba(24,24,27,.24);font-size:13px">
+        <span>{{ createNote }}</span>
+        <button onClick="{{ onCloseCreateNote }}" style="height:28px;padding:0 10px;border:none;border-radius:6px;background:rgba(255,255,255,.12);color:#fff;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">OK</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isDragging }}" hint-placeholder-val="{{ false }}">
+      <div aria-hidden="true" style="position:fixed;left:{{ ghostX }};top:{{ ghostY }};z-index:70;width:250px;pointer-events:none;background:#fff;border:1px solid #d1d1d6;border-radius:10px;padding:10px 11px;box-shadow:0 12px 28px rgba(24,24,27,.18);transform:rotate(1.5deg);display:flex;flex-direction:column;gap:6px">
+        <span style="font-size:14px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ ghostTitle }}</span>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:13px">{{ ghostMoney }}</span>
+      </div>
+    </sc-if>
   </main>
 </div>
 </sc-if>
@@ -369,6 +547,7 @@
           <input type="text" placeholder="Search records" value="{{ query }}" onChange="{{ onQuery }}" style="width:100%;height:40px;padding:0 12px 0 36px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-size:14px;outline:none" style-focus="border-color:#2f9e6b;box-shadow:0 0 0 4px #e6f2eb">
         </div>
         <button onClick="{{ onToggleFilters }}" style="height:40px;padding:0 12px;flex:none;border:1px solid {{ filterBtnBorder }};border-radius:8px;background:{{ filterBtnBg }};color:{{ filterBtnFg }};font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:7px"><span style="font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;font-size:19px;flex:none">filter_list</span><span style="width:17px;height:17px;border-radius:50%;background:{{ filterBadgeBg }};color:#fff;font-family:'IBM Plex Mono',monospace;font-size:10px;display:flex;align-items:center;justify-content:center">{{ filterCount }}</span></button>
+        <button onClick="{{ onToggleColumns }}" aria-label="Columns" aria-expanded="{{ colPanelOpen }}" style="width:40px;height:40px;flex:none;border:1px solid {{ colBtnBorder }};border-radius:8px;background:{{ colBtnBg }};color:{{ colBtnFg }};font-size:19px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">view_column</button>
       </div>
     </div>
 
@@ -378,105 +557,200 @@
 
       <sc-if value="{{ isCalView }}" hint-placeholder-val="{{ false }}">
         <div style="flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid #e4e4e7;border-radius:12px;overflow:hidden;background:#fff">
-          <div style="flex:none;display:flex;align-items:center;gap:8px;padding:8px;background:#fafafa;border-bottom:1px solid #e4e4e7">
-            <button onClick="{{ onCalPrev }}" style="width:36px;height:36px;border:none;border-radius:8px;background:transparent;display:flex;align-items:center;justify-content:center;color:#5c5c66;cursor:pointer;font-size:20px;font-family:'Material Symbols Rounded';font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;line-height:1">chevron_left</button>
-            <span style="font-size:15px;font-weight:600">{{ calTitle }}</span>
-            <button onClick="{{ onCalNext }}" style="width:36px;height:36px;border:none;border-radius:8px;background:transparent;display:flex;align-items:center;justify-content:center;color:#5c5c66;cursor:pointer;font-size:20px;font-family:'Material Symbols Rounded';font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;line-height:1">chevron_right</button>
-            <span style="margin-left:auto;display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 10px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;font-size:13px"><span style="color:#a1a1aa;font-size:16px;font-family:'Material Symbols Rounded';font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;line-height:1">event</span>{{ calFieldLabel }}</span>
-          </div>
-          <div style="flex:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:8px 8px 0">
-            <sc-for list="{{ calMobWeekdays }}" as="d" hint-placeholder-count="7">
-              <span style="height:20px;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;color:{{ d.fg }}">{{ d.label }}</span>
-            </sc-for>
-          </div>
-          <div style="flex:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:2px 8px 8px">
-            <sc-for list="{{ calMobDays }}" as="d" hint-placeholder-count="35">
-              <button onClick="{{ d.onClick }}" style="height:44px;border:none;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;padding:0">
-                <span style="display:inline-flex;align-items:center;justify-content:center;width:{{ d.w }};height:{{ d.w }};min-height:18px;border-radius:{{ d.radius }};background:{{ d.bg }};color:{{ d.fg }};font-family:'IBM Plex Mono',monospace;font-size:13px">{{ d.day }}</span>
-                <span style="display:flex;gap:2px;height:4px">
-                  <sc-for list="{{ d.dots }}" as="dot" hint-placeholder-count="0">
-                    <span style="width:4px;height:4px;border-radius:2px;background:{{ dot.color }}"></span>
-                  </sc-for>
-                </span>
-              </button>
-            </sc-for>
-          </div>
-          <div style="flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px;background:#fafafa;border-top:1px solid #e4e4e7">
-            <span style="font-size:14px;font-weight:600">{{ calSelTitle }}</span>
-            <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#6d6d77">{{ calSelCount }}</span>
-          </div>
-          <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column">
-            <sc-for list="{{ calSelRows }}" as="r" hint-placeholder-count="3">
-              <span style="min-height:44px;display:flex;align-items:center;gap:9px;padding:8px 12px;border-bottom:1px solid #ededef"><span style="width:6px;height:6px;border-radius:2px;background:{{ r.dot }};flex:none"></span><span style="font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span><span style="margin-left:auto;flex:none;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;background:{{ r.bg }};color:{{ r.fg }};font-size:12px;font-weight:500">{{ r.stage }}</span></span>
-            </sc-for>
-            <sc-if value="{{ calSelEmpty }}" hint-placeholder-val="{{ false }}">
-              <span style="padding:28px 16px;text-align:center;font-size:13px;color:#5c5c66">No records on this day.</span>
+          <sc-if value="{{ hasViewToolbar }}" hint-placeholder-val="{{ true }}">
+          <div style="flex:none;display:flex;flex-direction:column;gap:8px;padding:8px;background:#fafafa;border-bottom:1px solid #e4e4e7">
+            <sc-if value="{{ hasViewField }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;align-items:center;gap:4px">
+              <button aria-label="Previous month" onClick="{{ onCalPrev }}" style="width:36px;height:36px;flex:none;border:none;border-radius:8px;background:transparent;display:flex;align-items:center;justify-content:center;color:#5c5c66;cursor:pointer;font-size:20px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2">chevron_left</button>
+              <h2 style="font-size:15px;font-weight:600;white-space:nowrap">{{ calTitle }}</h2>
+              <button aria-label="Next month" onClick="{{ onCalNext }}" style="width:36px;height:36px;flex:none;border:none;border-radius:8px;background:transparent;display:flex;align-items:center;justify-content:center;color:#5c5c66;cursor:pointer;font-size:20px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2">chevron_right</button>
+              <button onClick="{{ onCalToday }}" style="margin-left:auto;height:36px;padding:0 12px;flex:none;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer">Today</button>
+            </div>
             </sc-if>
+            <div style="display:flex;align-items:center;gap:8px">
+              <button onClick="{{ onPickField }}" aria-haspopup="listbox" style="flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;height:36px;padding:0 6px 0 10px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:13px;cursor:pointer;text-align:left"><span style="flex:none;color:#a1a1aa;font-size:16px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">event</span><span style="flex:none;color:#6d6d77">Dated by</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:{{ fieldValueFg }}">{{ calFieldLabel }}</span><span style="flex:none;color:#5c5c66;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">expand_more</span></button>
+              <sc-if value="{{ hasViewField }}" hint-placeholder-val="{{ true }}">
+                <button onClick="{{ onPickColour }}" aria-haspopup="listbox" style="flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;height:36px;padding:0 6px 0 10px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:13px;cursor:pointer;text-align:left"><span style="flex:none;color:#a1a1aa;font-size:16px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">palette</span><span style="flex:none;color:#6d6d77">Colour</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ calColourLabel }}</span><span style="flex:none;color:#5c5c66;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">expand_more</span></button>
+              </sc-if>
+            </div>
           </div>
+          </sc-if>
+
+          <sc-if value="{{ isViewReady }}" hint-placeholder-val="{{ true }}">
+            <div style="flex:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:8px 8px 0">
+              <sc-for list="{{ calMobWeekdays }}" as="d" hint-placeholder-count="7">
+                <span style="height:20px;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;color:{{ d.fg }}">{{ d.label }}</span>
+              </sc-for>
+            </div>
+            <div style="flex:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:2px 8px 4px">
+              <sc-for list="{{ calMobDays }}" as="d" hint-placeholder-count="35">
+                <button onClick="{{ d.onClick }}" aria-label="{{ d.label }}" aria-pressed="{{ d.selected }}" style="height:44px;border:none;border-radius:8px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;padding:0">
+                  <span style="display:inline-flex;align-items:center;justify-content:center;width:{{ d.w }};height:{{ d.w }};min-height:18px;border-radius:{{ d.radius }};background:{{ d.bg }};color:{{ d.fg }};box-shadow:{{ d.ring }};font-family:'IBM Plex Mono',monospace;font-size:13px">{{ d.day }}</span>
+                  <span style="display:flex;gap:2px;height:4px">
+                    <sc-for list="{{ d.dots }}" as="dot" hint-placeholder-count="0">
+                      <span style="width:4px;height:4px;border-radius:2px;background:{{ dot.color }}"></span>
+                    </sc-for>
+                  </span>
+                </button>
+              </sc-for>
+            </div>
+            <p style="flex:none;padding:0 12px 8px;font-size:12px;color:#5c5c66"><span style="font-family:'IBM Plex Mono',monospace">{{ calOutsideCount }}</span> outside this month · <span style="font-family:'IBM Plex Mono',monospace">{{ calUndatedCount }}</span> without a date</p>
+            <div style="flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px;background:#fafafa;border-top:1px solid #e4e4e7;border-bottom:1px solid #ededef">
+              <h3 style="font-size:14px;font-weight:600">{{ calSelTitle }}</h3>
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#6d6d77">{{ calSelCount }}</span>
+              <button aria-label="{{ calSelAddLabel }}" onClick="{{ onCreateOnSelDay }}" style="margin-left:auto;width:36px;height:36px;flex:none;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">add</button>
+            </div>
+            <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column">
+              <sc-for list="{{ calSelRows }}" as="r" hint-placeholder-count="3">
+                <button style="flex:none;min-height:44px;display:flex;align-items:center;gap:9px;padding:8px 12px;border:none;border-bottom:1px solid #ededef;background:#fff;font-family:inherit;color:#18181b;text-align:left;cursor:pointer"><span style="display:{{ r.dotDisplay }};width:6px;height:6px;border-radius:2px;background:{{ r.dot }};flex:none"></span><span style="flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span><span style="flex:none;display:{{ r.badgeDisplay }};align-items:center;height:22px;padding:0 8px;border-radius:6px;background:{{ r.bg }};color:{{ r.fg }};font-size:12px;font-weight:500">{{ r.stage }}</span></button>
+              </sc-for>
+              <sc-if value="{{ calSelEmpty }}" hint-placeholder-val="{{ false }}">
+                <span style="padding:28px 16px;text-align:center;font-size:13px;color:#5c5c66">No records on this day.</span>
+              </sc-if>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ isViewLoading }}" hint-placeholder-val="{{ false }}">
+            <div aria-busy="true" style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column">
+              <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px 0;padding:12px 8px">
+                <sc-for list="{{ calSkelCells }}" as="c" hint-placeholder-count="35">
+                  <span style="height:38px;display:flex;align-items:center;justify-content:center"><span style="width:18px;height:12px;border-radius:4px;background:#f0f0f2"></span></span>
+                </sc-for>
+              </div>
+              <div style="height:41px;background:#fafafa;border-top:1px solid #e4e4e7;border-bottom:1px solid #ededef"></div>
+              <sc-for list="{{ mobSkelRows }}" as="r" hint-placeholder-count="3">
+                <span style="min-height:44px;display:flex;align-items:center;gap:9px;padding:8px 12px;border-bottom:1px solid #ededef"><span style="width:{{ r.w }};height:12px;border-radius:4px;background:#f0f0f2"></span></span>
+              </sc-for>
+            </div>
+          </sc-if>
+
+          <sc-for list="{{ viewNotices }}" as="n" hint-placeholder-count="0">
+            <div style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:32px 16px;text-align:center;background:#fafafa">
+              <span style="width:40px;height:40px;border-radius:10px;background:#e6f2eb;color:#1c6b4a;display:flex;align-items:center;justify-content:center;font-size:22px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ n.glyph }}</span>
+              <span style="font-size:14px;font-weight:600">{{ n.title }}</span>
+              <span style="font-size:12px;color:#5c5c66">{{ n.text }}</span>
+              <sc-for list="{{ n.actions }}" as="a" hint-placeholder-count="0">
+                <button onClick="{{ a.onClick }}" style="height:40px;padding:0 14px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">{{ a.label }}</button>
+              </sc-for>
+            </div>
+          </sc-for>
+          <sc-for list="{{ viewErrors }}" as="e" hint-placeholder-count="0">
+            <div style="flex:1;min-height:0;padding:12px;background:#fafafa">
+              <div role="alert" style="display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:12px 14px;border:1px solid #f0c8c4;border-radius:10px;background:#fdeceb;color:#b42318;font-size:13px">
+                <span style="display:flex;align-items:flex-start;gap:10px"><span style="flex:none;font-size:20px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">error</span>{{ e.text }}</span>
+                <button onClick="{{ e.onRetry }}" style="height:40px;padding:0 14px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">Retry</button>
+              </div>
+            </div>
+          </sc-for>
         </div>
       </sc-if>
 
       <sc-if value="{{ isBoardView }}" hint-placeholder-val="{{ false }}">
         <div style="flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid #e4e4e7;border-radius:12px;overflow:hidden;background:#fff">
+          <sc-if value="{{ hasViewToolbar }}" hint-placeholder-val="{{ true }}">
           <div style="flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px;background:#fafafa;border-bottom:1px solid #e4e4e7">
-            <span style="display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;font-size:13px"><span style="color:#a1a1aa;font-size:16px;font-family:'Material Symbols Rounded';font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;line-height:1">radio_button_checked</span>{{ boardGroupLabel }}</span>
-            <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#6d6d77">{{ boardCountLabel }}</span>
+            <button onClick="{{ onPickField }}" aria-haspopup="listbox" style="flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 6px 0 10px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:13px;cursor:pointer"><span style="color:#a1a1aa;font-size:16px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">radio_button_checked</span><span style="color:{{ fieldValueFg }}">{{ boardGroupLabel }}</span><span style="color:#5c5c66;font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">expand_more</span></button>
+            <sc-if value="{{ isViewReady }}" hint-placeholder-val="{{ true }}"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#6d6d77">{{ boardCountLabel }}</span></sc-if>
+            <sc-if value="{{ hasHiddenBoardCols }}" hint-placeholder-val="{{ false }}">
+              <button onClick="{{ onOpenHiddenCols }}" aria-label="{{ hiddenColsAria }}" aria-haspopup="dialog" style="margin-left:auto;flex:none;height:36px;padding:0 10px;border:1px solid #b9dbc8;border-radius:8px;background:#e6f2eb;color:#1c6b4a;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px"><span style="font-size:18px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">visibility_off</span><span style="font-family:'IBM Plex Mono',monospace;font-size:12px">{{ hiddenBoardCount }}</span></button>
+            </sc-if>
           </div>
-          <div style="flex:none;display:flex;align-items:center;gap:6px;padding:8px 12px;overflow-x:auto;border-bottom:1px solid #e4e4e7;background:#fafafa">
-            <sc-for list="{{ boardTabs }}" as="t" hint-placeholder-count="6">
-              <button onClick="{{ t.onClick }}" style="flex:none;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid {{ t.border }};border-radius:8px;background:{{ t.bg }};font-family:inherit;font-size:13px;font-weight:{{ t.weight }};color:{{ t.fg }};cursor:pointer;white-space:nowrap"><span style="width:6px;height:6px;border-radius:2px;background:{{ t.dot }}"></span>{{ t.name }}<span style="font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:400">{{ t.count }}</span></button>
-            </sc-for>
-          </div>
-          <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:12px;background:#f6f6f7">
-            <div style="display:flex;align-items:center;gap:7px">
-              <span style="width:6px;height:6px;border-radius:2px;background:{{ boardMobDot }};flex:none"></span>
-              <span style="font-size:14px;font-weight:600">{{ boardMobName }}</span>
-              <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#6d6d77">{{ boardMobCount }}</span>
-              <span style="margin-left:auto;width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#5c5c66;font-size:20px;font-family:'Material Symbols Rounded';font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;line-height:1">add</span>
-              <span style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#5c5c66;font-size:20px;font-family:'Material Symbols Rounded';font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;line-height:1">more_horiz</span>
+          </sc-if>
+
+          <sc-if value="{{ isViewReady }}" hint-placeholder-val="{{ true }}">
+            <div role="tablist" aria-label="Columns" style="flex:none;display:flex;align-items:center;gap:6px;padding:8px 12px;overflow-x:auto;border-bottom:1px solid #e4e4e7;background:#fafafa">
+              <sc-for list="{{ boardTabs }}" as="t" hint-placeholder-count="6">
+                <button role="tab" aria-selected="{{ t.selected }}" onClick="{{ t.onClick }}" style="flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px;border:1px solid {{ t.border }};border-radius:8px;background:{{ t.bg }};font-family:inherit;font-size:13px;font-weight:{{ t.weight }};color:{{ t.fg }};cursor:pointer;white-space:nowrap"><span style="width:6px;height:6px;border-radius:2px;background:{{ t.dot }}"></span>{{ t.name }}<span style="font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:400">{{ t.count }}</span></button>
+              </sc-for>
             </div>
-            <sc-for list="{{ boardMobCards }}" as="c" hint-placeholder-count="4">
-              <div style="background:#fff;border:1px solid #e4e4e7;border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:8px">
-                <span style="font-size:14px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:{{ c.companyFg }}">{{ c.company }}</span>
-                <span style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-variant-numeric:tabular-nums">{{ c.money }}</span>
-                <div style="display:flex;align-items:center;gap:6px">
-                  <span style="width:22px;height:22px;border-radius:50%;background:{{ c.ownerBg }};color:{{ c.ownerFg }};font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none">{{ c.ownerInitials }}</span>
-                  <sc-for list="{{ c.projShown }}" as="p" hint-placeholder-count="0">
-                    <span style="display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff;max-width:130px"><span style="font-family:'IBM Plex Mono',monospace;color:#6d6d77">{{ p.no }}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ p.name }}</span></span>
-                  </sc-for>
-                  <sc-for list="{{ c.projRest }}" as="m" hint-placeholder-count="0">
-                    <span style="display:inline-flex;align-items:center;height:22px;padding:0 7px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff;color:#5c5c66">{{ m.label }}</span>
-                  </sc-for>
-                  <sc-for list="{{ c.projNone }}" as="n" hint-placeholder-count="0">
-                    <span style="font-size:12px;color:#a1a1aa">{{ n.label }}</span>
-                  </sc-for>
-                  <span style="margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#6d6d77">{{ c.no }}</span>
-                </div>
+            <div role="tabpanel" style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px 12px 12px;background:#f6f6f7">
+              <div style="display:flex;align-items:center;gap:7px;min-height:36px">
+                <span style="width:6px;height:6px;border-radius:2px;background:{{ boardMobDot }};flex:none"></span>
+                <h3 style="font-size:14px;font-weight:600">{{ boardMobName }}</h3>
+                <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#6d6d77">{{ boardMobCount }}</span>
+                <button aria-label="{{ boardMobAddLabel }}" style="margin-left:auto;width:36px;height:36px;flex:none;border:1px solid transparent;border-radius:8px;background:transparent;display:flex;align-items:center;justify-content:center;color:#5c5c66;font-size:20px;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">add</button>
+                <button aria-label="{{ boardMobMenuLabel }}" aria-haspopup="menu" onClick="{{ onBoardMobMenu }}" style="width:36px;height:36px;flex:none;margin-right:-6px;border:1px solid transparent;border-radius:8px;background:transparent;display:flex;align-items:center;justify-content:center;color:#5c5c66;font-size:20px;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">more_horiz</button>
               </div>
-            </sc-for>
-            <sc-for list="{{ boardMobMore }}" as="m" hint-placeholder-count="0">
-              <button onClick="{{ m.onClick }}" style="min-height:44px;border:none;background:none;color:#1c6b4a;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;text-align:left;padding:6px 2px">{{ m.label }}</button>
-            </sc-for>
-            <sc-for list="{{ boardMobEmpty }}" as="e" hint-placeholder-count="0">
-              <div style="min-height:74px;border:1px dashed #d1d1d6;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77">{{ e.label }}</div>
-            </sc-for>
-          </div>
+              <sc-for list="{{ boardMobCards }}" as="c" hint-placeholder-count="4">
+                <article aria-label="{{ c.label }}" style="background:#fff;border:1px solid #e4e4e7;border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:8px">
+                  <div style="display:flex;align-items:flex-start;gap:6px">
+                    <span style="flex:1;min-width:0;font-size:14px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:{{ c.companyFg }}">{{ c.company }}</span>
+                    <button aria-label="{{ c.menuLabel }}" aria-haspopup="menu" onClick="{{ c.onMenu }}" style="width:36px;height:36px;flex:none;margin:-9px -8px -9px 0;border:1px solid transparent;border-radius:8px;background:transparent;display:flex;align-items:center;justify-content:center;color:#5c5c66;font-size:18px;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">more_horiz</button>
+                  </div>
+                  <span style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-variant-numeric:tabular-nums">{{ c.money }}</span>
+                  <div style="display:flex;align-items:center;gap:6px">
+                    <span style="width:22px;height:22px;border-radius:50%;background:{{ c.ownerBg }};color:{{ c.ownerFg }};font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none">{{ c.ownerInitials }}</span>
+                    <sc-for list="{{ c.projShown }}" as="p" hint-placeholder-count="0">
+                      <span style="display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff;max-width:130px"><span style="font-family:'IBM Plex Mono',monospace;color:#6d6d77">{{ p.no }}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ p.name }}</span></span>
+                    </sc-for>
+                    <sc-for list="{{ c.projRest }}" as="m" hint-placeholder-count="0">
+                      <span style="display:inline-flex;align-items:center;height:22px;padding:0 7px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff;color:#5c5c66">{{ m.label }}</span>
+                    </sc-for>
+                    <sc-for list="{{ c.projNone }}" as="n" hint-placeholder-count="0">
+                      <span style="font-size:12px;color:#6d6d77">{{ n.label }}</span>
+                    </sc-for>
+                    <span style="margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#6d6d77">{{ c.no }}</span>
+                  </div>
+                </article>
+              </sc-for>
+              <sc-for list="{{ boardMobMore }}" as="m" hint-placeholder-count="0">
+                <button onClick="{{ m.onClick }}" style="min-height:44px;border:none;background:none;color:#1c6b4a;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;text-align:left;padding:6px 2px">{{ m.label }}</button>
+              </sc-for>
+              <sc-for list="{{ boardMobEmpty }}" as="e" hint-placeholder-count="0">
+                <div style="min-height:74px;border:1px dashed #d1d1d6;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77">{{ e.label }}</div>
+              </sc-for>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ isViewLoading }}" hint-placeholder-val="{{ false }}">
+            <div aria-busy="true" style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;background:#f6f6f7">
+              <div style="flex:none;display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid #e4e4e7;background:#fafafa"><span style="width:84px;height:36px;border-radius:8px;background:#f0f0f2"></span><span style="width:104px;height:36px;border-radius:8px;background:#f0f0f2"></span><span style="width:96px;height:36px;border-radius:8px;background:#f0f0f2"></span></div>
+              <div style="display:flex;flex-direction:column;gap:8px;padding:12px">
+                <sc-for list="{{ mobSkelRows }}" as="r" hint-placeholder-count="3">
+                  <div style="height:96px;border:1px solid #ededef;border-radius:10px;background:#fff;padding:12px;display:flex;flex-direction:column;gap:10px"><span style="width:{{ r.w }};height:12px;border-radius:4px;background:#f0f0f2"></span><span style="width:40%;height:12px;border-radius:4px;background:#f0f0f2"></span><span style="width:22px;height:22px;border-radius:50%;background:#f0f0f2"></span></div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-for list="{{ viewNotices }}" as="n" hint-placeholder-count="0">
+            <div style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:32px 16px;text-align:center;background:#fafafa">
+              <span style="width:40px;height:40px;border-radius:10px;background:#e6f2eb;color:#1c6b4a;display:flex;align-items:center;justify-content:center;font-size:22px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ n.glyph }}</span>
+              <span style="font-size:14px;font-weight:600">{{ n.title }}</span>
+              <span style="font-size:12px;color:#5c5c66">{{ n.text }}</span>
+              <sc-for list="{{ n.actions }}" as="a" hint-placeholder-count="0">
+                <button onClick="{{ a.onClick }}" style="height:40px;padding:0 14px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">{{ a.label }}</button>
+              </sc-for>
+            </div>
+          </sc-for>
+          <sc-for list="{{ viewErrors }}" as="e" hint-placeholder-count="0">
+            <div style="flex:1;min-height:0;padding:12px;background:#fafafa">
+              <div role="alert" style="display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:12px 14px;border:1px solid #f0c8c4;border-radius:10px;background:#fdeceb;color:#b42318;font-size:13px">
+                <span style="display:flex;align-items:flex-start;gap:10px"><span style="flex:none;font-size:20px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">error</span>{{ e.text }}</span>
+                <button onClick="{{ e.onRetry }}" style="height:40px;padding:0 14px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">Retry</button>
+              </div>
+            </div>
+          </sc-for>
         </div>
       </sc-if>
 
       <sc-if value="{{ isTableView }}" hint-placeholder-val="{{ true }}">
+      <sc-if value="{{ hasHiddenSort }}" hint-placeholder-val="{{ false }}">
+        <div style="flex:none;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 4px 0 10px;border:1px solid #e4e4e7;border-radius:10px;background:#fff;font-size:13px">
+          <span style="color:#6d6d77;font-size:16px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">visibility_off</span>
+          <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#5c5c66">Sorted by <span style="font-weight:500;color:#18181b">{{ hiddenSortName }}</span></span>
+          <button onClick="{{ onShowSortColumn }}" style="height:32px;padding:0 10px;flex:none;border:none;border-radius:8px;background:#f0f0f2;color:#1c6b4a;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer">Show column</button>
+        </div>
+      </sc-if>
       <div style="flex:1;min-height:0;background:#fff;border:1px solid #e4e4e7;border-radius:10px;overflow:auto;-webkit-overflow-scrolling:touch">
         <table style="width:100%;font-size:14px">
           <thead>
             <tr style="background:#fafafa">
               <th style="vertical-align:middle;width:1px;padding:0 8px 0 12px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa"><button onClick="{{ onToggleAll }}" style="width:18px;height:18px;padding:0;border:1px solid {{ allCheckBorder }};border-radius:4px;background:{{ allCheckBg }};color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ allCheckGlyph }}</button></th>
               <th style="vertical-align:middle;width:1px;padding:10px 12px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;color:#6d6d77;white-space:nowrap"><span onClick="{{ onSortNo }}" style="display:flex;align-items:center;gap:5px;cursor:pointer">#<span style="color:{{ noSortColor }};font-size:16px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ noSortGlyph }}</span></span></th>
-              <th style="vertical-align:middle;padding:10px 12px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span onClick="{{ onSortCompany }}" style="display:flex;align-items:center;gap:6px;line-height:1.2;cursor:pointer"><span style="color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">text_fields</span>Company<span style="color:{{ companySortColor }};font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ companySortGlyph }}</span></span></th>
-              <th style="vertical-align:middle;padding:10px 12px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span onClick="{{ onSortStage }}" style="display:flex;align-items:center;gap:6px;line-height:1.2;cursor:pointer"><span style="color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">radio_button_checked</span>Stage<span style="color:{{ stageSortColor }};font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ stageSortGlyph }}</span></span></th>
-              <th style="vertical-align:middle;padding:10px 12px;text-align:right;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span onClick="{{ onSortValue }}" style="display:flex;align-items:center;gap:6px;line-height:1.2;justify-content:flex-end;cursor:pointer"><span style="color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">euro</span>Contract value<span style="color:{{ valueSortColor }};font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ valueSortGlyph }}</span></span></th>
-              <th style="vertical-align:middle;padding:10px 12px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span onClick="{{ onSortOwner }}" style="display:flex;align-items:center;gap:6px;line-height:1.2;cursor:pointer"><span style="color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">person</span>Owner<span style="color:{{ ownerSortColor }};font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ ownerSortGlyph }}</span></span></th>
-              <th style="vertical-align:middle;padding:10px 12px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span onClick="{{ onSortRenewal }}" style="display:flex;align-items:center;gap:6px;line-height:1.2;cursor:pointer"><span style="color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">event</span>Renewal<span style="color:{{ renewalSortColor }};font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ renewalSortGlyph }}</span></span></th>
-              <th style="vertical-align:middle;padding:10px 12px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span onClick="{{ onSortProjects }}" style="display:flex;align-items:center;gap:6px;line-height:1.2;cursor:pointer"><span style="color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">arrow_outward</span>Projects<span style="color:{{ projectsSortColor }};font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ projectsSortGlyph }}</span></span></th>
+              <sc-for list="{{ headCols }}" as="col" hint-placeholder-count="6">
+                <th style="vertical-align:middle;width:{{ col.thWidth }};padding:0;text-align:{{ col.align }};border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;font-size:13px;font-weight:600;color:#5c5c66;white-space:nowrap"><span onClick="{{ col.onSort }}" style="display:flex;align-items:center;gap:6px;line-height:1.2;justify-content:{{ col.justify }};padding:10px 24px 10px 12px;overflow:hidden;cursor:pointer"><span style="flex:none;color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ col.glyph }}</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">{{ col.name }}</span><span style="flex:none;color:{{ col.sortColor }};font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ col.sortGlyph }}</span></span><span role="separator" aria-orientation="vertical" aria-label="{{ col.resizeLabel }}" aria-valuemin="80" aria-valuemax="800" aria-valuenow="{{ col.valueNow }}" aria-valuetext="{{ col.valueText }}" tabIndex="0" onPointerDown="{{ col.onGripDown }}" onPointerMove="{{ col.onGripMove }}" onPointerUp="{{ col.onGripUp }}" onPointerCancel="{{ col.onGripUp }}" onKeyDown="{{ col.onGripKey }}" onDoubleClick="{{ col.onGripReset }}" style="position:absolute;top:0;right:0;width:24px;height:100%;border-radius:4px;box-shadow:{{ col.gripShadow }};outline:none;cursor:col-resize;touch-action:none" style-hover="box-shadow:inset -2px 0 0 #a1a1aa" style-focus="box-shadow:inset -2px 0 0 #1c6b4a;outline:2px solid #1c6b4a;outline-offset:-2px"></span></th>
+              </sc-for>
               <th style="vertical-align:middle;width:1px;padding:10px 12px;text-align:left;border-bottom:1px solid #e4e4e7;position:sticky;top:0;z-index:1;background:#fafafa;border-left:1px solid #ededef;font-size:13px;font-weight:600;color:#5c5c66">Actions</th>
             </tr>
           </thead>
@@ -485,12 +759,9 @@
               <tr style="background:{{ row.rowBg }}" style-hover="background:#fafafa">
                 <td style="padding:0 8px 0 10px;border-bottom:1px solid #ededef;border-left:2px solid {{ row.edge }};height:48px"><button onClick="{{ row.onToggle }}" style="width:18px;height:18px;padding:0;border:1px solid {{ row.checkBorder }};border-radius:4px;background:{{ row.checkBg }};color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ row.checkGlyph }}</button></td>
                 <td style="padding:4px 12px;border-bottom:1px solid #ededef;font-family:'IBM Plex Mono',monospace;font-size:13px;color:#5c5c66">{{ row.no }}</td>
-                <td style="padding:4px 12px;border-bottom:1px solid #ededef;font-weight:400"><span style="display:block;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:{{ row.companyFg }}">{{ row.company }}</span></td>
-                <td style="padding:4px 12px;border-bottom:1px solid #ededef"><span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:6px;background:{{ row.stageBg }};color:{{ row.stageFg }};font-size:12px;font-weight:500;white-space:nowrap"><span style="width:6px;height:6px;border-radius:2px;background:{{ row.stageDot }}"></span>{{ row.stage }}</span></td>
-                <td style="padding:4px 12px;border-bottom:1px solid #ededef;font-family:'IBM Plex Mono',monospace;font-size:13px;text-align:right;white-space:nowrap">{{ row.money }}</td>
-                <td style="padding:4px 12px;border-bottom:1px solid #ededef"><span style="display:inline-flex;align-items:center;gap:7px;font-size:13px;white-space:nowrap"><span style="width:24px;height:24px;border-radius:50%;background:{{ row.ownerBg }};color:{{ row.ownerFg }};font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none">{{ row.ownerInitials }}</span>{{ row.owner }}</span></td>
-                <td style="padding:4px 12px;border-bottom:1px solid #ededef;font-size:13px;color:#5c5c66;white-space:nowrap">{{ row.renewal }}</td>
-                <td style="padding:4px 12px;border-bottom:1px solid #ededef"><span style="display:inline-flex;gap:5px;align-items:center"><span style="color:#a1a1aa;font-size:13px">{{ row.projDash }}</span><sc-for list="{{ row.projShown }}" as="chip" hint-placeholder-count="0"><span style="display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff;white-space:nowrap"><span style="font-family:'IBM Plex Mono',monospace;color:#6d6d77">{{ chip.no }}</span>{{ chip.name }}</span></sc-for><sc-for list="{{ row.projRest }}" as="more" hint-placeholder-count="0"><span style="display:inline-flex;align-items:center;height:24px;padding:0 7px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff;color:#5c5c66;white-space:nowrap">{{ more.label }}</span></sc-for></span></td>
+                <sc-for list="{{ row.cells }}" as="cell" hint-placeholder-count="6">
+                  <td style="padding:4px 12px;border-bottom:1px solid #ededef;text-align:{{ cell.align }}"><div style="width:{{ cell.mWidth }};max-width:{{ cell.mMaxWidth }};overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><sc-if value="{{ cell.isCompany }}"><span style="color:{{ cell.fg }}">{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isStage }}"><span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:6px;background:{{ cell.bg }};color:{{ cell.fg }};font-size:12px;font-weight:500;vertical-align:middle"><span style="width:6px;height:6px;border-radius:2px;background:{{ cell.dot }}"></span>{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isMoney }}"><span style="font-family:'IBM Plex Mono',monospace;font-size:13px">{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isOwner }}"><span style="display:inline-flex;align-items:center;gap:7px;font-size:13px;vertical-align:middle"><span style="width:24px;height:24px;border-radius:50%;background:{{ cell.bg }};color:{{ cell.fg }};font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none">{{ cell.initials }}</span>{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isRenewal }}"><span style="font-size:13px;color:#5c5c66">{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isProjects }}"><span style="display:inline-flex;gap:5px;align-items:center;vertical-align:middle"><span style="color:#a1a1aa;font-size:13px">{{ cell.projDash }}</span><sc-for list="{{ cell.projShown }}" as="chip" hint-placeholder-count="0"><span style="display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff"><span style="font-family:'IBM Plex Mono',monospace;color:#6d6d77">{{ chip.no }}</span>{{ chip.name }}</span></sc-for><sc-for list="{{ cell.projRest }}" as="more" hint-placeholder-count="0"><span style="display:inline-flex;align-items:center;height:24px;padding:0 7px;border:1px solid #e4e4e7;border-radius:6px;font-size:12px;background:#fff;color:#5c5c66">{{ more.label }}</span></sc-for></span></sc-if></div></td>
+                </sc-for>
                 <td style="padding:4px 6px;border-bottom:1px solid #ededef;border-left:1px solid #ededef;background:{{ row.actionsBg }}"><span style="display:flex;gap:2px"><button style="width:40px;height:40px;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:19px;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">open_in_full</button><button style="width:40px;height:40px;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:19px;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">edit</button><button style="width:40px;height:40px;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:19px;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">more_horiz</button></span></td>
               </tr>
             </sc-for>
@@ -498,13 +769,10 @@
           <tfoot>
             <tr>
               <td style="height:38px;padding:0 8px 0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1"></td>
-              <td style="height:38px;padding:0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1"></td>
               <td style="height:38px;padding:0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77;white-space:nowrap">{{ footScope }}</td>
-              <td style="height:38px;padding:0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1"></td>
-              <td style="height:38px;padding:0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1;text-align:right;white-space:nowrap"><span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77;margin-right:7px">Sum</span><span style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-variant-numeric:tabular-nums;color:#1c1c1f">{{ footSum }}</span></td>
-              <td style="height:38px;padding:0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1"></td>
-              <td style="height:38px;padding:0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1"></td>
-              <td style="height:38px;padding:0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1;white-space:nowrap"><span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77;margin-right:7px">Filled</span><span style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-variant-numeric:tabular-nums;color:#1c1c1f">{{ footFilled }}</span></td>
+              <sc-for list="{{ footCells }}" as="f" hint-placeholder-count="6">
+                <td style="height:38px;padding:0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1;text-align:{{ f.align }};white-space:nowrap"><sc-if value="{{ f.hasValue }}"><span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6d6d77;margin-right:7px">{{ f.label }}</span><span style="font-family:'IBM Plex Mono',monospace;font-size:13px;font-variant-numeric:tabular-nums;color:#1c1c1f">{{ f.value }}</span></sc-if></td>
+              </sc-for>
               <td style="height:38px;padding:0 12px;border-top:1px solid #ededef;background:#f6f6f7;position:sticky;bottom:0;z-index:1;border-left:1px solid #ededef"></td>
             </tr>
           </tfoot>
@@ -606,6 +874,51 @@
         </div>
       </div>
     </sc-if>
+    <sc-if value="{{ moveSheetMobile }}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ onCloseMove }}" style="position:absolute;inset:0;z-index:40;background:rgba(24,24,27,.32)"></div>
+      <div role="dialog" aria-modal="true" aria-label="{{ moveTitle }}" style="position:absolute;left:0;right:0;bottom:0;z-index:41;max-height:80%;background:#fff;border-top:1px solid #d1d1d6;border-radius:16px 16px 0 0;box-shadow:0 -12px 32px rgba(24,24,27,.16);display:flex;flex-direction:column">
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:14px 12px 12px 16px;border-bottom:1px solid #ededef">
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding-top:2px"><span style="font-size:16px;font-weight:600">{{ moveTitle }}</span><span style="font-size:12px;color:#5c5c66;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ moveSubtitle }}</span></div>
+          <button aria-label="Close" onClick="{{ onCloseMove }}" style="width:40px;height:40px;flex:none;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">close</button>
+        </div>
+        <div style="padding:6px 6px 16px;display:flex;flex-direction:column;gap:2px;overflow-y:auto">
+          <sc-for list="{{ moveItems }}" as="it" hint-placeholder-count="5">
+            <button onClick="{{ it.onClick }}" style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:none;border-radius:8px;background:transparent;color:#18181b;font-family:inherit;font-size:15px;text-align:left;cursor:pointer" style-hover="background:#f6f6f7"><span style="width:8px;height:8px;border-radius:2px;background:{{ it.dot }};flex:none"></span><span style="flex:1;min-width:0">{{ it.label }}</span><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#6d6d77">{{ it.meta }}</span></button>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ colPanelMobile }}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ onCloseColumns }}" style="position:absolute;inset:0;z-index:40;background:rgba(24,24,27,.32)"></div>
+      <div role="dialog" aria-label="Columns" style="position:absolute;left:0;right:0;bottom:0;z-index:41;max-height:80%;background:#fff;border-top:1px solid #d1d1d6;border-radius:16px 16px 0 0;box-shadow:0 -12px 32px rgba(24,24,27,.16);display:flex;flex-direction:column">
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:14px 12px 12px 16px;border-bottom:1px solid #ededef">
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding-top:2px"><span style="font-size:16px;font-weight:600">Columns</span><span style="font-size:12px;color:#5c5c66">Only you see this layout. Drag a header's edge for an exact width.</span></div>
+          <button aria-label="Close" onClick="{{ onCloseColumns }}" style="width:40px;height:40px;flex:none;border:1px solid transparent;border-radius:8px;background:transparent;color:#5c5c66;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2;color:#18181b">close</button>
+        </div>
+        <div style="padding:6px;display:flex;flex-direction:column;gap:2px;max-height:none;overflow-y:auto">
+          <div style="display:flex;align-items:center;gap:10px;height:44px;padding:0 10px">
+            <span style="flex:none;color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">lock</span>
+            <span style="flex:1;min-width:0;font-size:14px;color:#5c5c66"><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#6d6d77;margin-right:8px">#</span>Record number</span>
+            <span style="flex:none;font-size:12px;color:#6d6d77">Always shown</span>
+          </div>
+          <sc-for list="{{ panelCols }}" as="p" hint-placeholder-count="6">
+            <div style="display:flex;align-items:center;gap:4px;padding:2px 0">
+              <label style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:40px;padding:0 10px;border-radius:8px;cursor:pointer" style-hover="background:#f6f6f7"><input type="checkbox" checked="{{ p.visible }}" onChange="{{ p.onToggle }}" style="flex:none;width:16px;height:16px;margin:0;accent-color:#1c6b4a;cursor:pointer"><span style="flex:none;color:#a1a1aa;font-size:17px;font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24">{{ p.glyph }}</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;color:{{ p.fg }}">{{ p.name }}</span></label>
+              <select aria-label="{{ p.widthLabel }}" value="{{ p.widthValue }}" onChange="{{ p.onWidth }}" style="flex:none;width:108px;height:40px;padding:0 8px;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;cursor:pointer" style-focus="border-color:#2f9e6b;box-shadow:0 0 0 4px #e6f2eb;outline:none"><sc-for list="{{ p.widthOptions }}" as="o" hint-placeholder-count="5"><option value="{{ o.value }}">{{ o.label }}</option></sc-for></select>
+              <button aria-label="{{ p.upLabel }}" disabled="{{ p.isFirst }}" onClick="{{ p.onUp }}" style="width:40px;height:40px;flex:none;border:1px solid transparent;border-radius:8px;background:transparent;color:{{ p.upColor }};font-size:18px;display:flex;align-items:center;justify-content:center;cursor:{{ p.upCursor }};font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2">arrow_upward</button>
+              <button aria-label="{{ p.downLabel }}" disabled="{{ p.isLast }}" onClick="{{ p.onDown }}" style="width:40px;height:40px;flex:none;border:1px solid transparent;border-radius:8px;background:transparent;color:{{ p.downColor }};font-size:18px;display:flex;align-items:center;justify-content:center;cursor:{{ p.downCursor }};font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24" style-hover="background:#f0f0f2">arrow_downward</button>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;padding:12px 16px 16px;border-top:1px solid #ededef">
+          <span style="font-size:13px;color:#5c5c66;text-align:center">{{ colSummary }}</span>
+          <div style="display:flex;align-items:center;gap:8px">
+            <sc-if value="{{ isLayoutCustomised }}" hint-placeholder-val="{{ false }}"><button onClick="{{ onResetColumns }}" style="height:44px;padding:0 14px;flex:1;border:1px solid #d1d1d6;border-radius:8px;background:#fff;color:#18181b;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer" style-hover="background:#fafafa;border-color:#a1a1aa">Reset to default</button></sc-if>
+            <button onClick="{{ onCloseColumns }}" style="flex:1;height:44px;border:1px solid #1c6b4a;border-radius:8px;background:#1c6b4a;color:#fff;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer" style-hover="background:#165c3f;border-color:#165c3f">Done</button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
   </div>
 </div>
 </sc-if>
@@ -662,16 +975,41 @@ const CMP = {
   stage: (a, b) => a.stageIdx - b.stageIdx,
   value: (a, b) => a.value - b.value,
   owner: (a, b) => a.owner.name.localeCompare(b.owner.name),
-  renewal: (a, b) => a.renewalTs - b.renewalTs,
+  renewal: (a, b) => (a.renewalTs ?? Infinity) - (b.renewalTs ?? Infinity) || 0,
   projects: (a, b) => a.projChips.length - b.projChips.length
 };
+
+function stageFields(name) {
+  const stage = STAGES.find((s) => s.name === name);
+  return stage
+    ? { stage: stage.name, stageCat: stage.cat, stageIdx: STAGES.indexOf(stage) }
+    : { stage: null, stageCat: null, stageIdx: -1 };
+}
+
+// Board columns: the field's options in order, led by the column for records holding none
+const NO_STAGE = { key: 'none', name: 'No Stage', dot: '#d1d1d6' };
+const BOARD_COLUMNS = [NO_STAGE].concat(STAGES.map((s) => ({ key: s.name, name: s.name, dot: CATS[s.cat].dot })));
+const CALENDAR_FIELDS = [
+  { name: 'Renewal', glyph: 'event' },
+  { name: 'Created', glyph: 'schedule' },
+  { name: 'Updated', glyph: 'update' }
+];
+const VIEW_STATES = [
+  { key: 'ready', label: 'Ready' },
+  { key: 'loading', label: 'Loading' },
+  { key: 'failed', label: 'Error' },
+  { key: 'choose', label: 'No field chosen' },
+  { key: 'none', label: 'No eligible field', boardOnly: true }
+];
 
 function buildAll() {
   const out = [];
   for (let i = 0; i < 248; i++) {
     const stem = STEMS[i % 15];
     const suffix = SUFFIXES[Math.floor(i / 15) % 8];
-    const stage = STAGES[(i * 3 + (i % 5)) % 6];
+    const stage = i % 23 === 11 ? null : STAGES[(i * 3 + (i % 5)) % 6];
+    const dated = i % 17 !== 9;
+    const busy = i % 31 === 4;
     const owner = OWNERS[(i % 5 + Math.floor(i / 7)) % 5];
     const value = (((i * 7919) % 420) + 8) * 250;
     const named = i % 37 !== 5;
@@ -684,13 +1022,11 @@ function buildAll() {
       no: '#' + (248 - i),
       company: named ? stem + ' ' + suffix : 'Unnamed',
       named: named,
-      stage: stage.name,
-      stageCat: stage.cat,
-      stageIdx: STAGES.indexOf(stage),
-      renewalTs: Date.UTC(2026, i % 12, 1 + (i % 28)),
+      ...stageFields(stage ? stage.name : null),
+      renewalTs: dated ? Date.UTC(2026, busy ? TODAY.m : i % 12, busy ? TODAY.d : 1 + (i % 28)) : null,
       value: value,
       owner: owner,
-      renewal: (1 + (i % 28)) + ' ' + MONTHS[i % 12] + ' 2026',
+      renewal: dated ? (busy ? TODAY.d + ' ' + MONTHS[TODAY.m] : (1 + (i % 28)) + ' ' + MONTHS[i % 12]) + ' 2026' : '—',
       projChips: projChips
     });
   }
@@ -702,6 +1038,29 @@ const DEFAULT_FILTERS = [
   { id: 'f1', field: 'Stage', glyph: 'radio_button_checked', op: 'is none of', value: 'Lost', mono: false, kind: 'stageNot', arg: ['Lost'] },
   { id: 'f2', field: 'Contract value', glyph: 'attach_money', op: 'is at least', value: '10 000', mono: true, kind: 'valueMin', arg: 10000 }
 ];
+
+const COLUMNS = [
+  { key: 'company', name: 'Company', glyph: 'text_fields', align: 'left' },
+  { key: 'stage', name: 'Stage', glyph: 'radio_button_checked', align: 'left' },
+  { key: 'value', name: 'Contract value', glyph: 'euro', align: 'right' },
+  { key: 'owner', name: 'Owner', glyph: 'person', align: 'left' },
+  { key: 'renewal', name: 'Renewal', glyph: 'event', align: 'left' },
+  { key: 'projects', name: 'Projects', glyph: 'arrow_outward', align: 'left' }
+];
+const COLUMN_BY_KEY = Object.fromEntries(COLUMNS.map((c) => [c.key, c]));
+// A column's whole width, padding included; Auto keeps the content-sized column and its cap
+const WIDTH_PRESETS = [
+  { value: 'auto', label: 'Auto' },
+  { value: '120', label: 'Narrow' },
+  { value: '200', label: 'Medium' },
+  { value: '320', label: 'Wide' },
+  { value: '480', label: 'Extra wide' }
+];
+const MIN_WIDTH = 80;
+const MAX_WIDTH = 800;
+const WIDTH_STEP = 16;
+const DEFAULT_LAYOUT = COLUMNS.map((c) => ({ key: c.key, hidden: false, width: null }));
+const clampWidth = (w) => Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, Math.round(w)));
 
 class Component extends DCLogic {
   state = {
@@ -719,9 +1078,120 @@ class Component extends DCLogic {
     calY: TODAY.y,
     calM: TODAY.m,
     calSel: dayKey(TODAY.y, TODAY.m, TODAY.d),
+    calHover: null,
+    createdOn: null,
     boardShown: {},
-    boardTab: STAGES[0].name
+    boardTab: STAGES[0].name,
+    columns: DEFAULT_LAYOUT,
+    colPanelOpen: false,
+    dragKey: null,
+    viewState: 'ready',
+    calField: 'Renewal',
+    calColour: 'Stage',
+    calDay: null,
+    stageOverride: {},
+    hiddenBoardCols: { 'On hold': true },
+    popover: null,
+    moveFor: null,
+    cardDrag: null,
+    dragOver: null,
+    ghost: { x: 0, y: 0 }
   };
+
+  createOnDay(key) {
+    this.setState({ calDay: null, createdOn: key });
+  }
+
+  moveRecord(no, key) {
+    this.setState((s) => {
+      const next = Object.assign({}, s.stageOverride);
+      next[no] = key === NO_STAGE.key ? null : key;
+      return { stageOverride: next, popover: null, moveFor: null };
+    });
+  }
+
+  // A popover is placed from its trigger's rectangle and flips above when the viewport runs out
+  openPopover(e, kind, extra, size) {
+    const r = e.currentTarget.getBoundingClientRect();
+    this.setState({
+      popover: Object.assign({ kind: kind, rect: { left: r.left, right: r.right, top: r.top, bottom: r.bottom }, align: size.align }, extra)
+    });
+  }
+
+  placePopover(rect, align, w, h) {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const left = Math.max(8, Math.min(vw - w - 8, align === 'start' ? rect.left : rect.right - w));
+    let top = rect.bottom + 4;
+    if (top + h > vh - 8) top = Math.max(8, rect.top - h - 4);
+    return { x: left + 'px', y: top + 'px' };
+  }
+
+  cardPress(e, r, colKey) {
+    if (e.pointerType === 'touch' || e.button !== 0) return;
+    e.preventDefault();
+    this.press = { no: r.no, from: colKey, x: e.clientX, y: e.clientY, title: r.company, money: money(r.value) };
+  }
+
+  boardPointerMove(e) {
+    const p = this.press;
+    if (!p) return;
+    if (!this.state.cardDrag) {
+      if (Math.abs(e.clientX - p.x) + Math.abs(e.clientY - p.y) < 6) return;
+      this.setState({ cardDrag: p, dragOver: p.from, ghost: { x: e.clientX, y: e.clientY } });
+      return;
+    }
+    this.setState({ ghost: { x: e.clientX, y: e.clientY } });
+  }
+
+  boardPointerUp() {
+    this.press = null;
+    if (this.state.cardDrag) this.setState({ cardDrag: null, dragOver: null });
+  }
+
+  updateColumn(key, patch) {
+    this.setState((s) => ({ columns: s.columns.map((c) => (c.key === key ? Object.assign({}, c, patch) : c)) }));
+  }
+
+  moveColumn(key, delta) {
+    this.setState((s) => {
+      const next = s.columns.slice();
+      const i = next.findIndex((c) => c.key === key);
+      const j = i + delta;
+      if (j < 0 || j >= next.length) return null;
+      const moved = next[i];
+      next[i] = next[j];
+      next[j] = moved;
+      return { columns: next };
+    });
+  }
+
+  gripHandlers(c) {
+    const headWidth = (e) => e.currentTarget.parentElement.getBoundingClientRect().width;
+    return {
+      onGripDown: (e) => {
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        this.drag = { key: c.key, startX: e.clientX, startW: headWidth(e) };
+        this.setState({ dragKey: c.key });
+      },
+      onGripMove: (e) => {
+        if (!this.drag || this.drag.key !== c.key) return;
+        this.updateColumn(c.key, { width: clampWidth(this.drag.startW + e.clientX - this.drag.startX) });
+      },
+      onGripUp: () => {
+        this.drag = null;
+        this.setState({ dragKey: null });
+      },
+      onGripKey: (e) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        const current = c.width === null ? headWidth(e) : c.width;
+        this.updateColumn(c.key, { width: clampWidth(current + (e.key === 'ArrowRight' ? WIDTH_STEP : -WIDTH_STEP)) });
+      },
+      onGripReset: () => this.updateColumn(c.key, { width: null })
+    };
+  }
 
   calStep(delta) {
     this.setState((s) => {
@@ -737,7 +1207,8 @@ class Component extends DCLogic {
 
   matched() {
     const q = this.state.query.trim().toLowerCase();
-    let rows = ALL.filter((r) => {
+    const ov = this.state.stageOverride;
+    let rows = ALL.map((r) => (r.no in ov ? Object.assign({}, r, stageFields(ov[r.no])) : r)).filter((r) => {
       if (this.state.removed[r.no]) return false;
       if (q && r.company.toLowerCase().indexOf(q) === -1) return false;
       for (const f of this.state.filters) {
@@ -775,12 +1246,93 @@ class Component extends DCLogic {
     const slice = matched.slice(start, start + per);
     const sel = this.state.selected;
 
+    const layoutCols = this.state.columns.map((l) => Object.assign({}, COLUMN_BY_KEY[l.key], l));
+    const shownCols = layoutCols.filter((c) => !c.hidden);
+    const hiddenCount = layoutCols.length - shownCols.length;
+    const isLayoutCustomised = this.state.columns.some((l, i) => l.hidden || l.width !== null || l.key !== DEFAULT_LAYOUT[i].key);
+    const contentWidth = (c, padding, autoMax) => (c.width === null
+      ? { w: 'auto', max: autoMax }
+      : { w: (c.width - padding) + 'px', max: (c.width - padding) + 'px' });
+    const headCols = shownCols.map((c) => Object.assign({
+      name: c.name,
+      glyph: c.glyph,
+      align: c.align,
+      justify: c.align === 'right' ? 'flex-end' : 'flex-start',
+      thWidth: c.width === null ? 'auto' : c.width + 'px',
+      sortGlyph: sortGlyph(c.key),
+      sortColor: sortColor(c.key),
+      onSort: sortClick(c.key),
+      resizeLabel: 'Resize ' + c.name,
+      valueNow: c.width === null ? undefined : c.width,
+      valueText: c.width === null ? 'Auto' : c.width + ' pixels',
+      gripShadow: this.state.dragKey === c.key ? 'inset -2px 0 0 #1c6b4a' : 'inset -1px 0 0 #e4e4e7'
+    }, this.gripHandlers(c)));
+    const buildCell = (c, r) => {
+      const desk = contentWidth(c, 32, '320px');
+      const mob = contentWidth(c, 24, '220px');
+      const cell = {
+        align: c.align, width: desk.w, maxWidth: desk.max, mWidth: mob.w, mMaxWidth: mob.max,
+        isCompany: false, isStage: false, isMoney: false, isOwner: false, isRenewal: false, isProjects: false
+      };
+      if (c.key === 'company') return Object.assign(cell, { isCompany: true, text: r.company, fg: r.named ? '#18181b' : '#6d6d77' });
+      if (c.key === 'stage') {
+        if (!r.stage) return Object.assign(cell, { isRenewal: true, text: '—' });
+        const k = CATS[r.stageCat];
+        return Object.assign(cell, { isStage: true, text: r.stage, bg: k.bg, fg: k.fg, dot: k.dot });
+      }
+      if (c.key === 'value') return Object.assign(cell, { isMoney: true, text: money(r.value) });
+      if (c.key === 'owner') {
+        const k = CATS[r.owner.cat];
+        return Object.assign(cell, { isOwner: true, text: r.owner.name, initials: r.owner.initials, bg: k.bg, fg: k.fg });
+      }
+      if (c.key === 'renewal') return Object.assign(cell, { isRenewal: true, text: r.renewal });
+      return Object.assign(cell, {
+        isProjects: true,
+        projShown: r.projChips.slice(0, 1),
+        projRest: r.projChips.length > 1 ? [{ label: '+' + (r.projChips.length - 1) }] : [],
+        projDash: r.projChips.length ? '' : '—'
+      });
+    };
+    const panelCols = layoutCols.map((c, i) => {
+      const isPreset = c.width === null || WIDTH_PRESETS.some((p) => p.value === String(c.width));
+      const widthValue = c.width === null ? 'auto' : (isPreset ? String(c.width) : 'custom');
+      const isFirst = i === 0;
+      const isLast = i === layoutCols.length - 1;
+      return {
+        name: c.name,
+        glyph: c.glyph,
+        visible: !c.hidden,
+        fg: c.hidden ? '#6d6d77' : '#18181b',
+        onToggle: () => this.updateColumn(c.key, { hidden: !c.hidden }),
+        widthLabel: 'Width of ' + c.name,
+        widthValue: widthValue,
+        widthOptions: isPreset ? WIDTH_PRESETS : WIDTH_PRESETS.concat([{ value: 'custom', label: c.width + ' px' }]),
+        onWidth: (e) => {
+          const v = e.target.value;
+          if (v !== 'custom') this.updateColumn(c.key, { width: v === 'auto' ? null : Number(v) });
+        },
+        upLabel: 'Move ' + c.name + ' up',
+        downLabel: 'Move ' + c.name + ' down',
+        isFirst: isFirst,
+        isLast: isLast,
+        upColor: isFirst ? '#c4c4cc' : '#5c5c66',
+        downColor: isLast ? '#c4c4cc' : '#5c5c66',
+        upCursor: isFirst ? 'default' : 'pointer',
+        downCursor: isLast ? 'default' : 'pointer',
+        onUp: () => this.moveColumn(c.key, -1),
+        onDown: () => this.moveColumn(c.key, 1)
+      };
+    });
+    const sortCol = layoutCols.find((c) => c.key === this.state.sortKey);
+    const hasHiddenSort = !!(sortCol && sortCol.hidden);
+
     const rows = slice.map((r) => {
-      const cat = CATS[r.stageCat];
+      const cat = CATS[r.stageCat] || CATS.gray;
       const oc = CATS[r.owner.cat];
       const isSel = !!sel[r.no];
       return {
         no: r.no,
+        cells: shownCols.map((c) => buildCell(c, r)),
         company: r.company,
         stage: r.stage,
         stageBg: cat.bg,
@@ -816,6 +1368,13 @@ class Component extends DCLogic {
     const footSet = selCount ? matched.filter((r) => sel[r.no]) : matched;
     const footSum = footSet.reduce((a, r) => a + r.value, 0);
     const footFilled = footSet.filter((r) => r.projChips.length).length;
+
+    const footCells = shownCols.map((c) => ({
+      align: c.align,
+      hasValue: c.key === 'value' || c.key === 'projects',
+      label: c.key === 'value' ? 'Sum' : 'Filled',
+      value: c.key === 'value' ? money(footSum) : String(footFilled)
+    }));
 
     const nums = [];
     const push = (n) => nums.push(n);
@@ -901,7 +1460,7 @@ class Component extends DCLogic {
         fg: on ? '#1c6b4a' : '#5c5c66',
         weight: on ? '600' : '500',
         shadow: on ? '0 1px 2px rgba(24,24,27,.08)' : 'none',
-        onClick: () => this.setState({ view: v.label })
+        onClick: () => this.setState({ view: v.label, popover: null, moveFor: null, calDay: null })
       };
     });
 
@@ -924,73 +1483,119 @@ class Component extends DCLogic {
       { name: 'Suppliers', count: '18' }
     ];
 
+    const isCal = this.state.view === 'Calendar';
+    const vs = isCal && this.state.viewState === 'none' ? 'ready' : this.state.viewState;
+    const itemH = isMobile ? 44 : 36;
+    const retry = () => this.setState({ viewState: 'loading' }, () => setTimeout(() => this.setState({ viewState: 'ready' }), 900));
+    const pickField = (e) => this.openPopover(e, 'field', {}, { align: 'start' });
+    const viewNotices = [];
+    if (vs === 'choose') {
+      viewNotices.push(isCal
+        ? { glyph: 'calendar_month', title: 'Choose a date field', text: 'Pick the date that places each record on the calendar. Only you see this choice.', actions: [{ label: 'Choose a field', onClick: pickField }] }
+        : { glyph: 'view_kanban', title: 'Choose a field to group by', text: 'Each option of a single-select field becomes a column. Only you see this choice.', actions: [{ label: 'Choose a field', onClick: pickField }] });
+    }
+    if (vs === 'none') {
+      viewNotices.push({ glyph: 'view_kanban', title: 'No single-select field to group by', text: 'A board turns each option of a single-select field into a column. Add one in table settings — members who cannot manage fields see no button here.', actions: [{ label: 'Open table settings', onClick: () => { window.location.href = './Table Settings.dc.html'; } }] });
+    }
+    const viewErrors = vs === 'failed'
+      ? [{ text: isCal ? 'Couldn’t load this month. Check your connection and try again.' : 'Couldn’t load the board. Check your connection and try again.', onRetry: retry }]
+      : [];
+
+    const colourOn = this.state.calColour === 'Stage';
     const calY = this.state.calY;
     const calM = this.state.calM;
     const offset = (new Date(Date.UTC(calY, calM, 1)).getUTCDay() + 6) % 7;
     const dim = new Date(Date.UTC(calY, calM + 1, 0)).getUTCDate();
     const cellCount = Math.ceil((offset + dim) / 7) * 7;
     const byDay = {};
-    matched.forEach((r) => {
+    const datedRecs = matched.filter((r) => r.renewalTs !== null);
+    datedRecs.forEach((r) => {
       const d = new Date(r.renewalTs);
       const k = dayKey(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
       (byDay[k] = byDay[k] || []).push(r);
     });
     const recChip = (r) => {
-      const c = CATS[r.stageCat];
-      return { name: r.company, bg: c.bg, fg: c.fg, dot: c.dot, stage: r.stage };
+      const c = colourOn && r.stageCat ? CATS[r.stageCat] : null;
+      return {
+        name: r.company,
+        no: r.no,
+        bg: c ? c.bg : '#ffffff',
+        fg: c ? c.fg : '#18181b',
+        border: c ? c.bg : '#e4e4e7',
+        dot: c ? c.dot : 'transparent',
+        dotDisplay: c ? 'block' : 'none',
+        stage: r.stage || '',
+        badgeDisplay: r.stage ? 'inline-flex' : 'none',
+        onClick: () => {}
+      };
     };
+    const dayTitle = (key) => {
+      const p = key.split('-').map(Number);
+      const dt = new Date(Date.UTC(p[0], p[1], p[2]));
+      return WEEKDAYS_FULL[(dt.getUTCDay() + 6) % 7] + ', ' + dt.getUTCDate() + ' ' + MONTHS_FULL[dt.getUTCMonth()];
+    };
+    const countLabel = (n) => n + (n === 1 ? ' record' : ' records');
     const calCells = [];
+    const calMobDays = [];
     for (let i = 0; i < cellCount; i++) {
       const dt = new Date(Date.UTC(calY, calM, 1 - offset + i));
       const y = dt.getUTCFullYear(), m = dt.getUTCMonth(), d = dt.getUTCDate();
+      const key = dayKey(y, m, d);
       const inMonth = m === calM && y === calY;
       const weekend = i % 7 >= 5;
       const isToday = y === TODAY.y && m === TODAY.m && d === TODAY.d;
-      const recs = byDay[dayKey(y, m, d)] || [];
+      const recs = byDay[key] || [];
       calCells.push({
         day: String(d),
         bg: weekend ? '#f6f6f7' : (inMonth ? '#ffffff' : '#fafafa'),
         numW: isToday ? '22px' : 'auto',
         numRadius: isToday ? '50%' : '0',
         numBg: isToday ? '#1c6b4a' : 'transparent',
-        numFg: isToday ? '#ffffff' : (inMonth ? '#5c5c66' : '#a1a1aa'),
-        numMargin: isToday ? '-2px 0 0 -3px' : '0',
+        numFg: isToday ? '#ffffff' : (inMonth ? '#5c5c66' : '#6d6d77'),
+        numMargin: '0',
         chips: recs.slice(0, 3).map(recChip),
-        more: recs.length > 3 ? [{ label: '+' + (recs.length - 3) + ' more' }] : []
+        more: recs.length > 3 ? [{ label: '+' + (recs.length - 3) + ' more', onClick: () => this.setState({ calDay: key }) }] : [],
+        add: this.state.calHover === key || isToday ? [{ label: 'New record on ' + dayTitle(key), onClick: () => this.createOnDay(key) }] : [],
+        onHover: () => { if (this.state.calHover !== key) this.setState({ calHover: key }); }
       });
-    }
-    const inMonthCount = matched.filter((r) => {
-      const d = new Date(r.renewalTs);
-      return d.getUTCMonth() === calM && d.getUTCFullYear() === calY;
-    }).length;
-    const calMobDays = [];
-    for (let i = 0; i < cellCount; i++) {
-      const dt = new Date(Date.UTC(calY, calM, 1 - offset + i));
-      const y = dt.getUTCFullYear(), m = dt.getUTCMonth(), d = dt.getUTCDate();
-      const inMonth = m === calM && y === calY;
-      const key = dayKey(y, m, d);
-      const recs = byDay[key] || [];
       const selected = this.state.calSel === key;
       calMobDays.push({
         day: String(d),
-        w: selected ? '30px' : 'auto',
-        radius: selected ? '50%' : '0',
+        label: dayTitle(key) + ', ' + countLabel(recs.length),
+        selected: selected,
+        w: selected || isToday ? '30px' : 'auto',
+        radius: selected || isToday ? '50%' : '0',
         bg: selected ? '#1c6b4a' : 'transparent',
-        fg: selected ? '#ffffff' : (inMonth ? (i % 7 >= 5 ? '#6d6d77' : '#18181b') : '#c4c4cc'),
-        dots: recs.slice(0, 3).map((r) => ({ color: inMonth ? CATS[r.stageCat].dot : '#d1d1d6' })),
+        ring: isToday && !selected ? 'inset 0 0 0 1px #1c6b4a' : 'none',
+        fg: selected ? '#ffffff' : (isToday ? '#1c6b4a' : (inMonth ? (weekend ? '#6d6d77' : '#18181b') : '#a1a1aa')),
+        dots: recs.slice(0, 3).map((r) => ({ color: inMonth && colourOn && r.stageCat ? CATS[r.stageCat].dot : '#a1a1aa' })),
         onClick: () => this.setState({ calSel: key })
       });
     }
-    const selParts = this.state.calSel.split('-').map(Number);
-    const selDate = new Date(Date.UTC(selParts[0], selParts[1], selParts[2]));
+    const inMonthCount = datedRecs.filter((r) => {
+      const d = new Date(r.renewalTs);
+      return d.getUTCMonth() === calM && d.getUTCFullYear() === calY;
+    }).length;
     const selRecs = byDay[this.state.calSel] || [];
+    const dayRecs = this.state.calDay ? (byDay[this.state.calDay] || []) : [];
+    const calSkelCells = Array.from({ length: 35 }, (_, i) => ({
+      bars: Array.from({ length: (i * 7 + 3) % 4 === 0 ? 2 : ((i * 5) % 3 === 0 ? 1 : 0) }, (_, j) => ({ w: j ? '62%' : '88%' }))
+    }));
 
+    const drag = this.state.cardDrag;
+    const hiddenCols = this.state.hiddenBoardCols;
+    const excluded = {};
+    this.state.filters.forEach((f) => { if (f.kind === 'stageNot') f.arg.forEach((v) => { excluded[v] = true; }); });
+    const filterCols = BOARD_COLUMNS.filter((c) => !excluded[c.key]);
+    const colKeyOf = (r) => r.stage || NO_STAGE.key;
     const boardShown = this.state.boardShown || {};
-    const boardCard = (r) => {
+    const boardCard = (r, colKey) => {
       const oc = CATS[r.owner.cat];
+      const dragged = !!(drag && drag.no === r.no);
       return {
         company: r.company,
         companyFg: r.named ? '#18181b' : '#6d6d77',
+        label: r.no + ' ' + r.company,
         money: money(r.value),
         no: r.no,
         ownerInitials: r.owner.initials,
@@ -998,49 +1603,177 @@ class Component extends DCLogic {
         ownerFg: oc.fg,
         projShown: r.projChips.slice(0, 1),
         projRest: r.projChips.length > 1 ? [{ label: '+' + (r.projChips.length - 1) }] : [],
-        projNone: r.projChips.length ? [] : [{ label: 'No projects' }]
+        projNone: r.projChips.length ? [] : [{ label: 'No projects' }],
+        opacity: dragged ? '.45' : '1',
+        borderStyle: dragged ? 'dashed' : 'solid',
+        borderColor: dragged ? '#a1a1aa' : '#e4e4e7',
+        cursor: drag ? 'grabbing' : 'grab',
+        menuLabel: 'Actions for ' + r.no,
+        onPointerDown: (e) => this.cardPress(e, r, colKey),
+        onMenu: (e) => this.openPopover(e, 'card', { no: r.no }, { align: 'end' })
       };
     };
-    const boardColumns = STAGES.map((st) => {
-      const c = CATS[st.cat];
-      const recs = matched.filter((r) => r.stage === st.name);
-      const show = boardShown[st.name] || 5;
+    const allColumns = filterCols.map((bc) => {
+      const recs = matched.filter((r) => colKeyOf(r) === bc.key);
+      const show = boardShown[bc.key] || 5;
+      const isTarget = !!(drag && this.state.dragOver === bc.key && drag.from !== bc.key);
       return {
-        name: st.name,
-        dot: c.dot,
+        key: bc.key,
+        name: bc.name,
+        dot: bc.dot,
+        nameFg: bc.key === NO_STAGE.key ? '#5c5c66' : '#18181b',
         count: String(recs.length),
-        cards: recs.slice(0, show).map(boardCard),
+        border: isTarget ? '#1c6b4a' : '#ededef',
+        ring: isTarget ? 'inset 0 0 0 1px #1c6b4a' : 'none',
+        addLabel: 'Add a record to ' + bc.name,
+        menuLabel: bc.name + ' column options',
+        onMenu: (e) => this.openPopover(e, 'column', { key: bc.key }, { align: 'end' }),
+        onPointerEnter: () => { if (this.state.cardDrag) this.setState({ dragOver: bc.key }); },
+        onDrop: () => { const d = this.state.cardDrag; if (d && d.from !== bc.key) this.moveRecord(d.no, bc.key); },
+        cards: recs.slice(0, show).map((r) => boardCard(r, bc.key)),
+        dropSlot: isTarget ? [{ label: 'Move to ' + bc.name }] : [],
         more: recs.length > show
           ? [{
-              label: 'Load ' + (recs.length - show) + ' more',
+              label: 'Load ' + Math.min(10, recs.length - show) + ' more',
               onClick: () => this.setState((s) => {
                 const next = Object.assign({}, s.boardShown);
-                next[st.name] = show + 10;
+                next[bc.key] = show + 10;
                 return { boardShown: next };
               })
             }]
           : [],
-        empty: recs.length === 0 ? [{ label: 'No records in this column' }] : []
+        empty: recs.length === 0 && !isTarget ? [{ label: 'No records in this column' }] : []
       };
     });
+    const boardColumns = allColumns.filter((c) => !hiddenCols[c.key]);
+    const hiddenBoardCount = allColumns.length - boardColumns.length;
+    const boardMob = boardColumns.filter((c) => c.key === this.state.boardTab)[0] || boardColumns[0] || allColumns[0];
     const boardTabs = boardColumns.map((col) => {
-      const on = this.state.boardTab === col.name;
+      const on = boardMob.key === col.key;
       return {
         name: col.name,
         dot: col.dot,
         count: col.count,
+        selected: on,
         bg: on ? '#f2f6f4' : '#ffffff',
         border: on ? '#1c6b4a' : '#e4e4e7',
         fg: on ? '#1c6b4a' : '#5c5c66',
         weight: on ? '600' : '400',
-        onClick: () => this.setState({ boardTab: col.name })
+        onClick: () => this.setState({ boardTab: col.key })
       };
     });
-    const boardMob = boardColumns.filter((c) => c.name === this.state.boardTab)[0] || boardColumns[0];
+
+    // Menus: one popover at a time, built from its kind
+    const pop = this.state.popover;
+    const recByNo = (no) => matched.find((r) => r.no === no);
+    const item = (o) => Object.assign({
+      role: 'menuitem', checked: undefined, seps: [], glyph: '', iconDisplay: 'none', iconFg: '#5c5c66',
+      dot: 'transparent', dotDisplay: 'none', meta: '', fg: '#18181b', onClick: () => {}
+    }, o);
+    const moveTargets = (rec) => allColumns.filter((c) => c.key !== colKeyOf(rec));
+    let popHeads = [];
+    let popItems = [];
+    let popW = 220;
+    let popRole = 'menu';
+    let popLabel = '';
+    if (pop && pop.kind === 'card' && recByNo(pop.no)) {
+      popLabel = 'Actions for ' + pop.no;
+      popW = 200;
+      popItems = [
+        item({ label: 'Open', glyph: 'open_in_full', iconDisplay: 'block', onClick: () => this.setState({ popover: null }) }),
+        item({ label: 'Edit', glyph: 'edit', iconDisplay: 'block', onClick: () => this.setState({ popover: null }) }),
+        item({
+          label: 'Move to…', glyph: 'east', iconDisplay: 'block',
+          onClick: () => this.setState((s) => (isMobile ? { popover: null, moveFor: pop.no } : { popover: Object.assign({}, s.popover, { kind: 'move' }) }))
+        }),
+        item({ label: 'Delete', glyph: 'delete', iconDisplay: 'block', fg: '#b42318', iconFg: '#b42318', seps: [{}], onClick: () => this.setState((s) => ({ popover: null, removed: Object.assign({}, s.removed, { [pop.no]: true }) })) })
+      ];
+    }
+    if (pop && pop.kind === 'move' && recByNo(pop.no)) {
+      const rec = recByNo(pop.no);
+      popLabel = 'Move ' + pop.no + ' to';
+      popW = 240;
+      popHeads = [{ title: 'Move ' + pop.no + ' to', text: rec.company }];
+      popItems = moveTargets(rec).map((c) => item({ label: c.name, dot: c.dot, dotDisplay: 'block', meta: c.count, onClick: () => this.moveRecord(pop.no, c.key) }));
+    }
+    if (pop && pop.kind === 'column') {
+      const col = allColumns.find((c) => c.key === pop.key);
+      popLabel = (col ? col.name : '') + ' column options';
+      popW = 200;
+      popItems = [item({
+        label: 'Hide column', glyph: 'visibility_off', iconDisplay: 'block',
+        onClick: () => this.setState((s) => ({ popover: null, hiddenBoardCols: Object.assign({}, s.hiddenBoardCols, { [pop.key]: true }) }))
+      })];
+    }
+    if (pop && pop.kind === 'hidden') {
+      popRole = 'dialog';
+      popLabel = 'Columns on this board';
+      popW = 260;
+      popHeads = [{ title: 'Columns on this board', text: 'Only you see which columns are hidden.' }];
+      popItems = allColumns.map((c) => {
+        const shown = !hiddenCols[c.key];
+        return item({
+          role: 'menuitemcheckbox', checked: shown, label: c.name, meta: c.count,
+          glyph: shown ? 'check_box' : 'check_box_outline_blank', iconDisplay: 'block', iconFg: shown ? '#1c6b4a' : '#6d6d77',
+          onClick: () => this.setState((s) => {
+            const next = Object.assign({}, s.hiddenBoardCols);
+            if (next[c.key]) delete next[c.key]; else next[c.key] = true;
+            return { hiddenBoardCols: next };
+          })
+        });
+      }).concat([item({ label: 'Show all columns', glyph: 'visibility', iconDisplay: 'block', seps: [{}], onClick: () => this.setState({ hiddenBoardCols: {}, popover: null }) })]);
+    }
+    if (pop && pop.kind === 'field') {
+      popRole = 'listbox';
+      popLabel = isCal ? 'Date field' : 'Group by';
+      const fields = isCal ? CALENDAR_FIELDS : [{ name: 'Stage', glyph: 'radio_button_checked' }];
+      const current = vs === 'choose' ? null : (isCal ? this.state.calField : 'Stage');
+      popItems = fields.map((f) => item({
+        role: 'option', checked: f.name === current, label: f.name, meta: f.name === current ? 'Selected' : '',
+        glyph: f.glyph, iconDisplay: 'block', iconFg: '#a1a1aa',
+        onClick: () => this.setState((s) => ({ popover: null, viewState: vs === 'choose' ? 'ready' : s.viewState, calField: isCal ? f.name : s.calField }))
+      }));
+    }
+    if (pop && pop.kind === 'colour') {
+      popRole = 'listbox';
+      popLabel = 'Colour';
+      popW = 200;
+      popItems = [
+        item({ role: 'option', checked: !colourOn, label: 'None', meta: colourOn ? '' : 'Selected', glyph: 'format_color_reset', iconDisplay: 'block', iconFg: '#a1a1aa', onClick: () => this.setState({ popover: null, calColour: 'None' }) }),
+        item({ role: 'option', checked: colourOn, label: 'Stage', meta: colourOn ? 'Selected' : '', glyph: 'radio_button_checked', iconDisplay: 'block', iconFg: '#a1a1aa', onClick: () => this.setState({ popover: null, calColour: 'Stage' }) })
+      ];
+    }
+    const popH = popHeads.length * 54 + popItems.length * (itemH + 2) + popItems.filter((i) => i.seps.length).length * 7 + 10;
+    const popPos = pop ? this.placePopover(pop.rect, pop.align, popW, popH) : { x: '0', y: '0' };
+    const moveRec = this.state.moveFor ? recByNo(this.state.moveFor) : null;
+    const stateTabs = VIEW_STATES.filter((s) => !(isCal && s.boardOnly)).map((s) => {
+      const on = vs === s.key;
+      return { label: s.label, bg: on ? '#e6f2eb' : 'transparent', fg: on ? '#1c6b4a' : '#5c5c66', onClick: () => this.setState({ viewState: s.key, popover: null }) };
+    });
 
     return {
       views,
       rows,
+      headCols,
+      footCells,
+      panelCols,
+      hasHiddenSort,
+      hiddenSortName: hasHiddenSort ? sortCol.name : '',
+      hiddenSortGlyph: sortGlyph(this.state.sortKey),
+      onShowSortColumn: () => sortCol && this.updateColumn(sortCol.key, { hidden: false }),
+      colPanelOpen: this.state.colPanelOpen,
+      colPanelDesktop: !isMobile && this.state.colPanelOpen,
+      colPanelMobile: isMobile && this.state.colPanelOpen,
+      onToggleColumns: () => this.setState((s) => ({ colPanelOpen: !s.colPanelOpen })),
+      onCloseColumns: () => this.setState({ colPanelOpen: false }),
+      hasHiddenCols: hiddenCount > 0,
+      hiddenColsLabel: hiddenCount + ' hidden',
+      colSummary: shownCols.length + ' of ' + layoutCols.length + ' columns shown',
+      isLayoutCustomised,
+      onResetColumns: () => this.setState({ columns: DEFAULT_LAYOUT }),
+      colBtnBg: isLayoutCustomised || this.state.colPanelOpen ? '#e6f2eb' : 'transparent',
+      colBtnFg: isLayoutCustomised || this.state.colPanelOpen ? '#1c6b4a' : '#18181b',
+      colBtnBorder: isLayoutCustomised || this.state.colPanelOpen ? '#b9dbc8' : 'transparent',
       isTableView: this.state.view === 'Table',
       isCalView: this.state.view === 'Calendar',
       isBoardView: this.state.view === 'Kanban',
@@ -1052,20 +1785,83 @@ class Component extends DCLogic {
       boardMobCards: boardMob.cards,
       boardMobMore: boardMob.more,
       boardMobEmpty: boardMob.empty,
-      boardGroupLabel: 'Stage',
+      boardMobAddLabel: boardMob.addLabel,
+      boardMobMenuLabel: boardMob.menuLabel,
+      onBoardMobMenu: boardMob.onMenu,
+      boardGroupLabel: vs === 'choose' ? 'Choose a field' : 'Stage',
       boardCountLabel: total + ' records · ' + boardColumns.length + ' columns',
+      boardFootNote: drag
+        ? 'Moving ' + drag.no + ' — release over a column to set its stage.'
+        : 'Drag a card, or use its ⋯ menu → Move to…, to write a new stage to the record. The same filters and search apply.',
+      boardUserSelect: drag ? 'none' : 'auto',
+      boardCursor: drag ? 'grabbing' : 'auto',
+      onBoardPointerMove: (e) => this.boardPointerMove(e),
+      onBoardPointerUp: () => this.boardPointerUp(),
+      stopPress: (e) => e.stopPropagation(),
+      isDragging: !!drag,
+      ghostX: (this.state.ghost.x + 12) + 'px',
+      ghostY: (this.state.ghost.y + 8) + 'px',
+      ghostTitle: drag ? drag.title : '',
+      ghostMoney: drag ? drag.money : '',
+      hasHiddenBoardCols: hiddenBoardCount > 0 && vs === 'ready',
+      hiddenBoardCount: String(hiddenBoardCount),
+      hiddenColsAria: hiddenBoardCount + ' hidden columns',
+      onOpenHiddenCols: (e) => this.openPopover(e, 'hidden', {}, { align: 'end' }),
+      hasViewToolbar: vs !== 'none',
+      hasViewField: vs !== 'choose',
+      isViewReady: vs === 'ready',
+      isViewLoading: vs === 'loading',
+      viewNotices,
+      viewErrors,
+      showStateSwitch: this.state.view !== 'Table',
+      stateTabs,
+      fieldValueFg: vs === 'choose' ? '#6d6d77' : '#18181b',
+      onPickField: pickField,
+      onPickColour: (e) => this.openPopover(e, 'colour', {}, { align: 'start' }),
+      calColourLabel: colourOn ? 'Stage' : 'None',
+      hasPopover: !!pop && popItems.length > 0,
+      onClosePopover: () => this.setState({ popover: null }),
+      popRole,
+      popLabel,
+      popHeads,
+      popItems,
+      popW: popW + 'px',
+      popX: popPos.x,
+      popY: popPos.y,
+      popItemH: itemH + 'px',
+      moveSheetMobile: isMobile && !!moveRec,
+      onCloseMove: () => this.setState({ moveFor: null }),
+      moveTitle: moveRec ? 'Move ' + moveRec.no + ' to' : '',
+      moveSubtitle: moveRec ? moveRec.company : '',
+      moveItems: moveRec ? moveTargets(moveRec).map((c) => ({ label: c.name, dot: c.dot, meta: c.count, onClick: () => this.moveRecord(moveRec.no, c.key) })) : [],
       weekdays: WEEKDAYS.map((w, i) => ({ label: w, fg: i >= 5 ? '#a1a1aa' : '#6d6d77' })),
       calMobWeekdays: WEEKDAYS.map((w, i) => ({ label: w.slice(0, 1), fg: i >= 5 ? '#a1a1aa' : '#6d6d77' })),
       calCells,
       calMobDays,
+      calSkelCells,
+      mobSkelRows: [{ w: '70%' }, { w: '52%' }, { w: '64%' }],
+      boardSkelCols: [3, 2, 4, 1].map((n) => ({ cards: Array.from({ length: n }, () => ({})) })),
       calTitle: MONTHS_FULL[calM] + ' ' + calY,
-      calFieldLabel: 'Renewal',
+      calFieldLabel: vs === 'choose' ? 'Choose a field' : this.state.calField,
       calDatedLabel: inMonthCount + ' of ' + total + ' records dated here',
-      calOutsideLabel: (total - inMonthCount) + ' records',
-      calSelTitle: WEEKDAYS_FULL[(selDate.getUTCDay() + 6) % 7] + ', ' + selDate.getUTCDate() + ' ' + MONTHS_FULL[selDate.getUTCMonth()],
-      calSelCount: selRecs.length + (selRecs.length === 1 ? ' record' : ' records'),
+      calOutsideCount: String(datedRecs.length - inMonthCount),
+      calUndatedCount: String(total - datedRecs.length),
+      calSelTitle: dayTitle(this.state.calSel),
+      calSelAddLabel: 'New record on ' + dayTitle(this.state.calSel),
+      onCreateOnSelDay: () => this.createOnDay(this.state.calSel),
+      onCreateOnOpenDay: () => this.createOnDay(this.state.calDay),
+      onCalUnhover: () => this.setState({ calHover: null }),
+      hasCreateNote: !!this.state.createdOn,
+      createNote: this.state.createdOn ? 'The New record form opens with Renewal set to ' + dayTitle(this.state.createdOn) : '',
+      onCloseCreateNote: () => this.setState({ createdOn: null }),
+      calSelCount: countLabel(selRecs.length),
       calSelRows: selRecs.map(recChip),
       calSelEmpty: selRecs.length === 0,
+      calDayOpen: !isMobile && !!this.state.calDay,
+      calDayTitle: this.state.calDay ? dayTitle(this.state.calDay) : '',
+      calDayCount: countLabel(dayRecs.length),
+      calDayRows: dayRecs.map(recChip),
+      onCloseDay: () => this.setState({ calDay: null }),
       onCalPrev: () => this.calStep(-1),
       onCalNext: () => this.calStep(1),
       onCalToday: () => this.setState({ calY: TODAY.y, calM: TODAY.m, calSel: dayKey(TODAY.y, TODAY.m, TODAY.d) }),
@@ -1078,8 +1874,8 @@ class Component extends DCLogic {
       deskTabFg: isMobile ? '#5c5c66' : '#1c6b4a',
       mobTabBg: isMobile ? '#e6f2eb' : 'transparent',
       mobTabFg: isMobile ? '#1c6b4a' : '#5c5c66',
-      onDesktop: () => this.setState({ layout: 'desktop', navOpen: false }),
-      onMobile: () => this.setState({ layout: 'mobile' }),
+      onDesktop: () => this.setState({ layout: 'desktop', navOpen: false, popover: null, moveFor: null }),
+      onMobile: () => this.setState({ layout: 'mobile', popover: null, calDay: null }),
       navOpen: this.state.navOpen,
       onToggleNav: () => this.setState((s) => ({ navOpen: !s.navOpen })),
       mobileFilterOpen: isMobile && open,

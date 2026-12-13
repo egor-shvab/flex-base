@@ -1,3 +1,8 @@
+export const MAX_TABLE_FIELDS = 200
+
+/** What a stored `Field.key` can look like: never a camelCase record column's key. */
+export const FIELD_KEY_PATTERN = /^[a-z0-9_]{1,128}$/
+
 /** Every record request loads its table's fields, so a field's metadata is multiplied by traffic. */
 export const FIELD_CHOICES_MAX = 200
 

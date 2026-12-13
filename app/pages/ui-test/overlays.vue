@@ -35,6 +35,122 @@
       </UiTestSpecimen>
     </UiTestSection>
 
+    <UiTestSection title="Popover" component="BasePopover">
+      <template #description>
+        A non-modal panel anchored to its button. Escape or a click outside closes it, and a select
+        opened inside it does not. Below 640px it rises as a bottom sheet over a scrim.
+      </template>
+      <UiTestSpecimen label="controls inside">
+        <BasePopover label="Display options">
+          <template #trigger="{ triggerAttrs, setTriggerRef, toggle }">
+            <BaseButton
+              :ref="setTriggerRef"
+              v-bind="triggerAttrs"
+              variant="secondary"
+              prepend-icon="material-symbols:tune-rounded"
+              @click="toggle"
+            >
+              Display options
+            </BaseButton>
+          </template>
+          <template #default="{ dismiss }">
+            <div class="popover-demo">
+              <BaseCheckbox
+                id="popover-compact"
+                v-model="popoverForm.compact"
+                label="Compact rows"
+              />
+              <BaseSelect
+                id="popover-stage"
+                v-model="popoverForm.stage"
+                label="Group by"
+                :options="STAGES"
+              />
+              <BaseButton variant="secondary" @click="dismiss">Done</BaseButton>
+            </div>
+          </template>
+        </BasePopover>
+        <template #readout>
+          compact: {{ popoverForm.compact }} · group by: {{ popoverForm.stage || 'none' }}
+        </template>
+      </UiTestSpecimen>
+    </UiTestSection>
+
+    <UiTestSection title="Popover panel" component="BasePopoverPanel">
+      <template #description>
+        What a popover opens to: a heading, an optional hint and a close button, the content, then
+        an optional footer. Only the content scrolls; the width is the caller's.
+      </template>
+      <UiTestSpecimen label="heading + hint · footer">
+        <BasePopover label="Card">
+          <template #trigger="{ triggerAttrs, setTriggerRef, toggle }">
+            <BaseButton
+              :ref="setTriggerRef"
+              v-bind="triggerAttrs"
+              variant="secondary"
+              prepend-icon="material-symbols:id-card-outline-rounded"
+              @click="toggle"
+            >
+              Card
+            </BaseButton>
+          </template>
+          <template #default="{ dismiss }">
+            <BasePopoverPanel
+              class="popover-panel-demo"
+              heading="Card"
+              hint="Only you see what cards show."
+              @close="dismiss"
+            >
+              <p class="popover-panel-demo__body">The panel's own content goes here.</p>
+              <template #footer>
+                <BaseButton variant="secondary" @click="dismiss">Done</BaseButton>
+              </template>
+            </BasePopoverPanel>
+          </template>
+        </BasePopover>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="heading only · no footer">
+        <BasePopover label="Columns on this board">
+          <template #trigger="{ triggerAttrs, setTriggerRef, toggle }">
+            <BaseButton
+              :ref="setTriggerRef"
+              v-bind="triggerAttrs"
+              variant="secondary"
+              @click="toggle"
+            >
+              Columns
+            </BaseButton>
+          </template>
+          <template #default="{ dismiss }">
+            <BasePopoverPanel
+              class="popover-panel-demo"
+              heading="Columns on this board"
+              @close="dismiss"
+            >
+              <p class="popover-panel-demo__body">No footer: the content ends the panel.</p>
+            </BasePopoverPanel>
+          </template>
+        </BasePopover>
+      </UiTestSpecimen>
+    </UiTestSection>
+
+    <UiTestSection title="Tooltip" component="BaseTooltip">
+      <template #description>
+        Writes out a name the anchor does not show, beside it, after a pause on hover or on focus.
+        The pointer can move onto it; Escape hides it. Hidden from assistive tech, so the anchor
+        keeps its own name.
+      </template>
+      <UiTestSpecimen label="on an icon button">
+        <BaseButton
+          ref="tooltipAnchor"
+          variant="icon"
+          prepend-icon="material-symbols:left-panel-close-outline-rounded"
+          label="Collapse sidebar"
+        />
+        <BaseTooltip :anchor="tooltipAnchorElement">Collapse sidebar</BaseTooltip>
+      </UiTestSpecimen>
+    </UiTestSection>
+
     <LazyConfirmModal
       v-if="openConfirm === 'plain'"
       title="Leave workspace"
@@ -127,12 +243,18 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, useTemplateRef } from 'vue'
+import type { ComponentPublicInstance } from 'vue'
 import { useSeoMeta } from '#imports'
 import type { ISelectOption } from '~/types/select'
 import type { TBadgeColor } from '#shared/types/color'
 
 useSeoMeta({ title: 'Overlays · Component showcase' })
+
+const tooltipAnchor = useTemplateRef<ComponentPublicInstance>('tooltipAnchor')
+const tooltipAnchorElement = computed(() => tooltipAnchor.value?.$el as HTMLElement | undefined)
+
+const popoverForm = reactive({ compact: false, stage: '' })
 
 const openConfirm = ref<'plain' | 'danger' | null>(null)
 const confirmResult = ref('none')
@@ -299,6 +421,32 @@ const form = reactive<{
 </script>
 
 <style lang="scss" scoped>
+.popover-panel-demo {
+  width: rem(300);
+
+  @include below-compact {
+    width: auto;
+  }
+
+  &__body {
+    margin: 0;
+    padding: rem(16);
+    font-size: var(--font-size-md);
+  }
+}
+
+.popover-demo {
+  @include stack(12);
+
+  width: rem(280);
+  max-width: 100%;
+  padding: rem(16);
+
+  @include below-compact {
+    width: auto;
+  }
+}
+
 .demo-row {
   display: flex;
   flex-wrap: wrap;

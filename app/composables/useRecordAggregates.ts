@@ -10,6 +10,8 @@ interface IRecordAggregatesInput {
   tableAddress: string
   fields: () => IField[]
   queryState: () => IRecordQueryState
+  /** False while another view is on screen: the footer is the table's, so nothing refetches. */
+  isEnabled: () => boolean
 }
 
 /**
@@ -31,8 +33,9 @@ export function toAggregatesKey(fields: IField[], queryState: IRecordQueryState)
 }
 
 /**
- * The table page's footer. The page awaits `loadAggregates` in its first load and calls it again
- * after a write; a change of view or of a field's aggregate refetches by itself. Nothing is asked
+ * The table page's footer. The page awaits `loadAggregates` whenever the table comes on screen and
+ * calls it again after a write; while it is shown, a change of filters or of a field's aggregate
+ * refetches by itself. Nothing is asked
  * of the server while no field shows an aggregate: the query reads every matching row.
  */
 export function useRecordAggregates(input: IRecordAggregatesInput) {
@@ -48,7 +51,9 @@ export function useRecordAggregates(input: IRecordAggregatesInput) {
     await store.fetchAggregates(input.workspaceAddress, input.tableAddress, input.queryState())
   }
 
-  watch(aggregatesKey, loadAggregates)
+  watch(aggregatesKey, async () => {
+    if (input.isEnabled()) await loadAggregates()
+  })
 
   return { loadAggregates }
 }

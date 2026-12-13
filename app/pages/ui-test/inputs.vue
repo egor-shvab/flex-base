@@ -352,6 +352,25 @@
         />
         <template #readout>{{ segments.five }}</template>
       </UiTestSpecimen>
+      <UiTestSpecimen label="icons · aria-label">
+        <BaseSegmented
+          id="segmented-icons"
+          v-model="segments.icons"
+          aria-label="View"
+          :options="ICON_OPTIONS"
+        />
+        <template #readout>{{ segments.icons }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="icons only · labels as tooltips">
+        <BaseSegmented
+          id="segmented-icon-only"
+          v-model="segments.icons"
+          aria-label="View"
+          :options="ICON_OPTIONS"
+          icon-only
+        />
+        <template #readout>{{ segments.icons }}</template>
+      </UiTestSpecimen>
       <UiTestSpecimen label="model matches no option">
         <BaseSegmented
           id="segmented-none"
@@ -379,6 +398,35 @@
             { label: 'Select', to: '/ui-test/select' },
           ]"
         />
+      </UiTestSpecimen>
+    </UiTestSection>
+
+    <UiTestSection title="Reorder list" component="BaseReorderList">
+      <template #description>
+        Rows to pick from and put in order with the keyboard: a checkbox, the row's own controls,
+        then Move up and Move down. A row moves only past another movable one, and a row with no
+        place in the order has no moves; a row that is off may be kept from being turned on.
+      </template>
+      <UiTestSpecimen label="chosen rows move · the rest wait · at most three" wide>
+        <BaseReorderList
+          id-prefix="reorder-demo"
+          :items="reorderItems"
+          @toggle="toggleReorderItem"
+          @move="moveReorderItem"
+        />
+        <template #readout>{{ reorderChosen.join(', ') || 'none' }}</template>
+      </UiTestSpecimen>
+      <UiTestSpecimen label="a control per row" wide>
+        <BaseReorderList
+          id-prefix="reorder-controls"
+          :items="reorderControlItems"
+          @toggle="toggleReorderItem"
+          @move="moveReorderItem"
+        >
+          <template #controls="{ item }">
+            <BaseBadge>{{ item.key }}</BaseBadge>
+          </template>
+        </BaseReorderList>
       </UiTestSpecimen>
     </UiTestSection>
 
@@ -427,14 +475,55 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useSeoMeta } from '#imports'
-import type { ISelectOption } from '~/types/select'
+import type { IReorderItem } from '~/types/reorder-list'
+import type { ISegmentedOption, ISelectOption } from '~/types/select'
 import { BADGE_COLORS, BADGE_COLOR_LABELS } from '#shared/constants/color'
 import type { TBadgeColor } from '#shared/types/color'
 import type { IDateRange, INumberRange } from '#shared/types/range'
 
 useSeoMeta({ title: 'Inputs · Component showcase' })
+
+const REORDER_FIELDS = ['Company', 'Value', 'Signed on', 'Owner', 'Notes']
+const REORDER_MAX = 3
+const reorderChosen = ref(['Value', 'Signed on'])
+
+function toReorderItems(isFullAllowed: boolean): IReorderItem[] {
+  const isFull = isFullAllowed && reorderChosen.value.length >= REORDER_MAX
+  const others = REORDER_FIELDS.filter((name) => !reorderChosen.value.includes(name))
+  return [
+    ...reorderChosen.value.map((name) => ({
+      key: name,
+      label: name,
+      isChecked: true,
+      isCheckable: true,
+      isMovable: true,
+    })),
+    ...others.map((name) => ({
+      key: name,
+      label: name,
+      isChecked: false,
+      isCheckable: !isFull,
+      isMovable: false,
+    })),
+  ]
+}
+
+const reorderItems = computed(() => toReorderItems(true))
+const reorderControlItems = computed(() => toReorderItems(false))
+
+function toggleReorderItem(item: IReorderItem, isChecked: boolean) {
+  reorderChosen.value = isChecked
+    ? [...reorderChosen.value, item.key]
+    : reorderChosen.value.filter((name) => name !== item.key)
+}
+
+function moveReorderItem(item: IReorderItem, index: number) {
+  const names = reorderChosen.value.filter((name) => name !== item.key)
+  names.splice(index, 0, item.key)
+  reorderChosen.value = names
+}
 
 const text = reactive({
   empty: '',
@@ -525,13 +614,26 @@ const FIVE_OPTIONS: ISelectOption[] = [
   { value: '5', label: 'P5' },
 ]
 
+const ICON_OPTIONS: ISegmentedOption[] = [
+  { value: 'table', label: 'Table', icon: 'material-symbols:table-outline-rounded' },
+  { value: 'calendar', label: 'Calendar', icon: 'material-symbols:calendar-month-outline-rounded' },
+  { value: 'board', label: 'Kanban', icon: 'material-symbols:view-kanban-outline-rounded' },
+]
+
 const UNSET_OPTIONS: ISelectOption[] = [
   { value: 'true', label: 'Yes' },
   { value: 'false', label: 'No' },
   { value: '', label: 'Not set' },
 ]
 
-const segments = reactive({ two: 'all', three: 'desc', five: '3', none: 'missing', error: '' })
+const segments = reactive({
+  two: 'all',
+  three: 'desc',
+  five: '3',
+  icons: 'table',
+  none: 'missing',
+  error: '',
+})
 
 const retryCount = ref(0)
 

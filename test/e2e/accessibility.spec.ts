@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { prisma } from '#server/db/prisma'
-import { expect, test } from '~~/test/e2e/setup/fixtures'
+import { expect, settingsSaved, test } from '~~/test/e2e/setup/fixtures'
 import { axeViolations, undersizedTargets } from '~~/test/e2e/setup/a11y'
 import { E2E_USER } from '~~/test/e2e/setup/global-setup'
 import { createUser } from '~~/test/integration/seed'
@@ -72,6 +72,28 @@ async function seedMembersOf(workspaceId: string) {
   })
 }
 
+/** The calendar dated by Kickoff at, chosen as a member would, at the month of its one record. */
+async function openCalendar(page: Page, url: string) {
+  await page.goto(url)
+  let saved = settingsSaved(page)
+  await page.getByRole('radio', { name: 'Calendar' }).click()
+  await saved
+  saved = settingsSaved(page)
+  await page.getByRole('button', { name: /^Dated by/ }).click()
+  await page.getByRole('option', { name: 'Kickoff at' }).click()
+  await saved
+  await page.goto(`${url}?calendarDate=2026-03-10`)
+  await expect(page.getByRole('link', { name: 'Acme' }).filter({ visible: true })).toHaveCount(1)
+}
+
+/** The board grouped by Stage, chosen as a member would. */
+async function openBoard(page: Page, url: string) {
+  await page.goto(url)
+  await page.getByRole('radio', { name: 'Kanban' }).click()
+  await page.getByRole('button', { name: /^Group by/ }).click()
+  await page.getByRole('option', { name: 'Stage' }).click()
+}
+
 test.describe('the app screens', () => {
   let url = ''
   let settingsUrl = ''
@@ -138,6 +160,45 @@ test.describe('the app screens', () => {
       await page.goto(url)
       await page.getByRole('button', { name: 'Filters' }).click()
       await expect(page.getByRole('dialog')).toBeVisible()
+    },
+    'the columns panel': async (page) => {
+      await page.goto(url)
+      await page.getByRole('button', { name: 'Columns' }).click()
+      await expect(page.getByRole('dialog', { name: 'Columns' })).toBeVisible()
+    },
+    'the board': async (page) => {
+      await openBoard(page, url)
+      await expect(page.getByRole('region', { name: 'Won', exact: true })).toBeVisible()
+    },
+    'the board’s hidden columns': async (page) => {
+      await openBoard(page, url)
+      await page.getByRole('button', { name: 'Lost column options' }).click()
+      await page.getByRole('menuitem', { name: 'Hide column' }).click()
+      await page.getByRole('button', { name: /^Hidden columns/ }).click()
+      await expect(page.getByRole('dialog', { name: 'Columns on this board' })).toBeVisible()
+    },
+    'the board’s Move to list': async (page) => {
+      await openBoard(page, url)
+      await page.getByRole('button', { name: 'Actions for #1', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Move to…' }).click()
+      await expect(page.getByRole('menu', { name: 'Move #1 to' })).toBeVisible()
+    },
+    'the board’s Move to sheet on a phone': async (page) => {
+      await page.setViewportSize({ width: 375, height: 812 })
+      await openBoard(page, url)
+      await page
+        .getByRole('tabpanel')
+        .getByRole('button', { name: 'Actions for #1', exact: true })
+        .click()
+      await page.getByRole('menuitem', { name: 'Move to…' }).click()
+      await expect(page.getByRole('dialog', { name: 'Move #1 to' })).toBeVisible()
+    },
+    'the calendar': async (page) => {
+      await openCalendar(page, url)
+    },
+    'the calendar on a phone': async (page) => {
+      await page.setViewportSize({ width: 375, height: 812 })
+      await openCalendar(page, url)
     },
     'the workspace switcher': async (page) => {
       await page.goto(workspaceUrl)

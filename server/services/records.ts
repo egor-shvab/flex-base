@@ -1,11 +1,12 @@
 import { createError } from 'h3'
-import { Prisma } from '#server/generated/prisma/client'
+import type { Prisma } from '#server/generated/prisma/client'
 import { prisma } from '#server/db/prisma'
 import { RECORD_COUNT_CAP } from '#shared/constants/record'
 import { buildStaleWriteError, toHttpError } from '#server/utils/http-errors'
 import { isMissingRow } from '#server/db/prisma-errors'
 import {
   type IRecordActor,
+  recordColumns,
   recordSelect,
   recordWithAuthorsSelect,
   buildRecordAddressWhere,
@@ -19,22 +20,36 @@ import {
   buildRecordMergeUpdate,
   buildRecordOrderBy,
   buildRecordWhere,
+  toDayExpr,
   type IRecordOrder,
 } from '#server/db/record-sql'
 import { buildAggregateQuery, type TAggregateRow } from '#server/db/record-aggregates'
+import { buildBoardColumnQuery, buildBoardQuery, type TBoardRow } from '#server/db/record-board'
+import { buildCalendarQuery, type TCalendarRow } from '#server/db/record-calendar'
 import { FileService } from '#server/services/files'
 import { MemberService } from '#server/services/members'
 import { RelationService } from '#server/services/relations'
+import { BOARD_COLUMN_PAGE, CALENDAR_DAY_PREVIEW } from '#shared/constants/table-view'
+import { toBoardColumnValues } from '#shared/field-types/table-view'
 import type { IField } from '#shared/types/field'
+import type { TRecordFilterValues } from '#shared/types/filter'
 import type {
   IRecord,
   IRecordAggregates,
+  IRecordBoard,
+  IRecordBoardColumn,
+  IRecordBoardSlice,
+  IRecordCalendar,
+  IRecordCalendarDay,
   IRecordDetail,
   IRecordPage,
   IRecordQuery,
+  IRecordReferences,
   TRecordData,
 } from '#shared/types/record'
 import type { ITable } from '#shared/types/table'
+import { toWindowMonth, type IDayWindow } from '#shared/utils/calendar-day'
+import { isListFilterValue } from '#shared/utils/filter'
 import { canDeleteRecord, canUpdateRecord } from '#shared/utils/table-access'
 
 const recordErrors = { notFound: 'Record not found' }
@@ -66,10 +81,9 @@ function findReadableRecord(
 function listPageRows(where: Prisma.Sql, order: IRecordOrder, query: IRecordQuery) {
   const { page, pageSize } = query
   const offset = (page - 1) * pageSize
-  const columns = Prisma.sql`id, "number", "createdById", "updatedById", data, "createdAt", "updatedAt"`
 
   return prisma.$queryRaw<TRecordRow[]>`
-    SELECT ${columns} FROM "Record"
+    SELECT ${recordColumns} FROM "Record"
     ${order.join}
     ${where}
     ORDER BY ${order.orderBy}
@@ -99,6 +113,38 @@ async function buildQueryWhere(
   return { where, resolvedFilters }
 }
 
+interface IStatedFilters {
+  /** As the caller sent them: a user filter names users only where they are current members. */
+  filters: TRecordFilterValues
+  /** With relation addresses resolved to ids, so a filter chip has its record's label. */
+  resolvedFilters: TRecordFilterValues
+}
+
+/** What `records` link to, every kind in one batch across all of them — never a query per record. */
+async function resolveRecordReferences(
+  tableId: string,
+  fields: IField[],
+  records: IRecord[],
+  actor: IRecordActor,
+  stated: IStatedFilters = { filters: {}, resolvedFilters: {} },
+): Promise<IRecordReferences> {
+  const [linkedRecords, referencedUsers, referencedFiles] = await Promise.all([
+    RelationService.resolveLinkedRecords(fields, [
+      ...records.map((record) => record.data),
+      stated.resolvedFilters,
+    ]),
+    MemberService.resolveReferencedUsers(fields, records, stated.filters, actor.workspaceId),
+    FileService.resolveReferencedFiles(tableId, fields, records),
+  ])
+
+  return { linkedRecords, referencedUsers, referencedFiles }
+}
+
+/** A count read only up to one past the cap, as it reaches the caller. */
+function toCappedCount(counted: number) {
+  return { count: Math.min(counted, RECORD_COUNT_CAP), isCapped: counted > RECORD_COUNT_CAP }
+}
+
 async function listRecords(
   tableId: string,
   fields: IField[],
@@ -115,26 +161,168 @@ async function listRecords(
   ])
 
   const records = rows.map((row) => toSharedRecord(row, fields))
-  const counted = counts[0]?.count ?? 0
-
-  const [linkedRecords, referencedUsers, referencedFiles] = await Promise.all([
-    RelationService.resolveLinkedRecords(fields, [
-      ...records.map((record) => record.data),
-      resolvedFilters,
-    ]),
-    MemberService.resolveReferencedUsers(fields, records, filters, actor.workspaceId),
-    FileService.resolveReferencedFiles(tableId, fields, records),
-  ])
+  const total = toCappedCount(counts[0]?.count ?? 0)
+  const references = await resolveRecordReferences(tableId, fields, records, actor, {
+    filters,
+    resolvedFilters,
+  })
 
   return {
     records,
-    total: Math.min(counted, RECORD_COUNT_CAP),
-    totalCapped: counted > RECORD_COUNT_CAP,
+    total: total.count,
+    totalCapped: total.isCapped,
     page,
     pageSize,
-    linkedRecords,
-    referencedUsers,
-    referencedFiles,
+    ...references,
+  }
+}
+
+/**
+ * The columns a board shows, in its order. A filter on the grouping field leaves only the choices
+ * it names — «No {field}» among the excluded, since a filter names choices only.
+ */
+function buildBoardColumnValues(
+  groupField: IField,
+  filters: TRecordFilterValues,
+): (string | null)[] {
+  const values = toBoardColumnValues(groupField)
+  const filter = filters[groupField.key]
+  if (filter === undefined || !isListFilterValue(filter) || filter.length === 0) return values
+
+  return values.filter((value) => value !== null && filter.includes(value))
+}
+
+/**
+ * A column per choice of `groupField` — one the caller sees and `canGroupRecords` allows — with
+ * each column's exact count and first `BOARD_COLUMN_PAGE` cards, read in one statement.
+ */
+async function listBoard(
+  tableId: string,
+  fields: IField[],
+  query: Pick<IRecordQuery, 'filters' | 'search' | 'sort'>,
+  groupField: IField,
+  actor: IRecordActor,
+): Promise<IRecordBoard> {
+  const { where, resolvedFilters } = await buildQueryWhere(tableId, fields, query, actor)
+  const order = buildRecordOrderBy(fields, query.sort)
+
+  const rows = await prisma.$queryRaw<TBoardRow[]>(
+    buildBoardQuery(where, order, groupField, BOARD_COLUMN_PAGE),
+  )
+
+  const columnByValue = new Map<string | null, IRecordBoardColumn>()
+  for (const value of buildBoardColumnValues(groupField, query.filters)) {
+    columnByValue.set(value, { value, count: 0, records: [] })
+  }
+  for (const row of rows) {
+    const column = columnByValue.get(row.boardGroup)
+    if (!column) continue
+    column.count = row.boardCount
+    column.records.push(toSharedRecord(row, fields))
+  }
+
+  const columns = [...columnByValue.values()]
+  const references = await resolveRecordReferences(
+    tableId,
+    fields,
+    columns.flatMap((column) => column.records),
+    actor,
+    { filters: query.filters, resolvedFilters },
+  )
+
+  return { columns, ...references }
+}
+
+/** The next `BOARD_COLUMN_PAGE` cards of the column holding `value`, after the `offset` shown. */
+async function listBoardColumn(
+  tableId: string,
+  fields: IField[],
+  query: Pick<IRecordQuery, 'filters' | 'search' | 'sort'>,
+  groupField: IField,
+  column: { value: string | null; offset: number },
+  actor: IRecordActor,
+): Promise<IRecordBoardSlice> {
+  const { where } = await buildQueryWhere(tableId, fields, query, actor)
+  const order = buildRecordOrderBy(fields, query.sort)
+
+  const rows = await prisma.$queryRaw<TRecordRow[]>(
+    buildBoardColumnQuery(where, order, groupField, column.value, {
+      offset: column.offset,
+      limit: BOARD_COLUMN_PAGE,
+    }),
+  )
+
+  const records = rows.map((row) => toSharedRecord(row, fields))
+  const references = await resolveRecordReferences(tableId, fields, records, actor)
+
+  return { records, ...references }
+}
+
+/**
+ * The days of `window` that hold records — one the caller sees and `canDateRecords` allows, or
+ * Created / Updated — each with its exact count and first `CALENDAR_DAY_PREVIEW` records, read in
+ * one statement with how many records the month leaves out. Within a day records run by the date
+ * field's own order, so a time of day comes first — the order the day's full list is asked in.
+ */
+async function listCalendar(
+  tableId: string,
+  fields: IField[],
+  query: Pick<IRecordQuery, 'filters' | 'search'>,
+  dateField: IField,
+  window: IDayWindow,
+  actor: IRecordActor,
+): Promise<IRecordCalendar> {
+  const day = toDayExpr(dateField)
+  if (!day) throw new Error(`${dateField.key} names no day`)
+
+  const { where, resolvedFilters } = await buildQueryWhere(tableId, fields, query, actor)
+  const month = toWindowMonth(window)
+
+  const rows = await prisma.$queryRaw<TCalendarRow[]>(
+    buildCalendarQuery({
+      where,
+      order: buildRecordOrderBy(fields, { key: dateField.key, direction: 'asc' }),
+      day,
+      window,
+      month,
+      limit: CALENDAR_DAY_PREVIEW,
+      countCap: RECORD_COUNT_CAP + 1,
+    }),
+  )
+
+  const dayByDate = new Map<string, IRecordCalendarDay>()
+  for (const row of rows) {
+    if (row.id === null || row.calendarDay === null) continue
+    let calendarDay = dayByDate.get(row.calendarDay)
+    if (!calendarDay) {
+      calendarDay = { date: row.calendarDay, count: row.dayCount ?? 0, records: [] }
+      dayByDate.set(row.calendarDay, calendarDay)
+    }
+    calendarDay.records.push(toSharedRecord(row as TRecordRow, fields))
+  }
+
+  const days = [...dayByDate.values()]
+  const monthCount = days
+    .filter(({ date }) => date >= month.from && date <= month.to)
+    .reduce((total, { count }) => total + count, 0)
+  const outside = toCappedCount(rows[0]?.outsideCount ?? 0)
+  const undated = toCappedCount(rows[0]?.undatedCount ?? 0)
+  const references = await resolveRecordReferences(
+    tableId,
+    fields,
+    days.flatMap(({ records }) => records),
+    actor,
+    { filters: query.filters, resolvedFilters },
+  )
+
+  return {
+    days,
+    monthCount,
+    outsideCount: outside.count,
+    outsideCapped: outside.isCapped,
+    undatedCount: undated.count,
+    undatedCapped: undated.isCapped,
+    ...references,
   }
 }
 
@@ -176,13 +364,9 @@ async function getRecordDetail(
   }
 
   const record = toRecordWithAuthors(row, fields)
-  const [linkedRecords, referencedUsers, referencedFiles] = await Promise.all([
-    RelationService.resolveLinkedRecords(fields, [record.data]),
-    MemberService.resolveReferencedUsers(fields, [record], {}, actor.workspaceId),
-    FileService.resolveReferencedFiles(table.id, fields, [record]),
-  ])
+  const references = await resolveRecordReferences(table.id, fields, [record], actor)
 
-  return { table, fields, record, linkedRecords, referencedUsers, referencedFiles }
+  return { table, fields, record, ...references }
 }
 
 /** `fields` are the caller's visible ones; `data` holds only those they may write. */
@@ -314,6 +498,9 @@ async function deleteRecord(
 export const RecordService = {
   listRecords,
   listFieldAggregates,
+  listBoard,
+  listBoardColumn,
+  listCalendar,
   getRecordDetail,
   createRecord,
   updateRecord,

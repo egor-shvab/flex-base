@@ -277,7 +277,8 @@ instant on a small table locks a large one for minutes.
   `BaseListRow` or `BaseDetailRow`; list-page deletes use `useDeleteConfirm`; a popover uses
   `usePopover` (+ `useAnchoredPosition` to escape a clipping ancestor).
 - **A popover swallows Escape only while it has something open.** `BaseModal` and the shell's
-  sidebar hold the only two `document` Escape listeners; a popover adds none — `@keydown.esc.stop`
+  sidebar hold the only two lasting `document` Escape listeners (a `BaseTooltip` adds one only while
+  shown, never stopping the key); a popover adds none — `@keydown.esc.stop`
   on its panel where focus is inside it, a JS check on `isOpen` where focus stays outside (a
   combobox). Details: `docs/decisions.md` → _Escape is swallowed only while something of ours is
   open_.
@@ -335,9 +336,10 @@ replaces the keyboard walk.
   recolour its own border. **They are mutually exclusive.** `--focus-ring-halo` is **never the
   indicator** (`docs/decisions.md` → _Focus is never removed, only restyled_).
 - **Target size ≥ 24×24** (SC 2.5.8). The house floor is `--control-height` (36px) for anything that
-  edits or commits a value; **compact chrome** — pager cells (30px), a chip's remove button (24px) —
-  is the only tier below. Content-sized controls need **both** axes floored. 44×44 is AAA — never
-  quote it as the AA bar.
+  edits or commits a value; **compact chrome** — pager cells (30px, 24px in `.g-dense`), a chip's remove button and a
+  calendar day's `+` (24px) — is the only tier below, besides the **dense tier**: inside `.g-dense`
+  (the records page's compact view, above compact only) `--control-height` is 28px, which nothing
+  else may set. Content-sized controls need **both** axes floored. 44×44 is AAA — never quote it as the AA bar.
 - The gate (`test/e2e/accessibility.spec.ts`, `test/e2e/setup/a11y.ts`) encodes three SC 2.5.8
   exceptions — `.g-text-link` inline, an `<input>` whose wrapping `<label>` is the target, anything
   not rendered. **Do not add a fourth to make a failure go away.**
@@ -366,8 +368,9 @@ replaces the keyboard walk.
   `--radius-md: #{rem(8)}`.
 - **Breakpoints live in `_mixins.scss`, in `em`**: `$breakpoint-shell` (56.25em, the off-canvas
   sidebar, `below-shell`), `$breakpoint-compact` (40em, one-step breadcrumb and bottom sheets,
-  `below-compact`) and `$breakpoint-access-grid` (40em of its card, a container query: the role
-  editor's table grid, `below-access-grid`). Add one only for a real layout need, named for that
+  `below-compact`), `$breakpoint-access-grid` (40em of its card, a container query: the role
+  editor's table grid, `below-access-grid`) and `$breakpoint-nav-rail` (5em of the sidebar, a
+  container query: the folded rail, `in-nav-rail`). Add one only for a real layout need, named for that
   layout.
 - **Icons:** `@nuxt/icon` with Material Symbols outline-rounded names — **never text glyphs** (`×`,
   `+`, `✓`, `→`) as icons; icon buttons use `BaseButton`'s `icon` variant.
@@ -382,10 +385,11 @@ replaces the keyboard walk.
 - **`shared/field-types/<type>.ts`** — `IFieldTypeModule`: `label`, `canBeMultiValue`,
   `canLabelRecords`, `reference`, `computed`, `upload`, `aggregates`, `filter` (shape + empty) or
   `null`, `value` (`base`, `listBase`, `blank`, `fromQuery`), `options` (`input` · `stored` ·
-  `refine` · `toStored` · `findChangeError`) or `null`
+  `refine` · `toStored` · `findChangeError`) or `null`, `calendar` (`canDate` · `toDayRange`) or
+  `null`, `board`
 - **`server/db/field-types/<type>.ts`** — `IFieldSqlModule`: `sql` (`expr` · `filter` ·
-  `searchPredicate` or `null` · `sortExpr` only if it orders differently · `sortJoin` only for a
-  value in another row · **`filterIndex` and `sortIndex`**) and `multi`
+  `searchPredicate` or `null` · `dayExpr` or `null` · `sortExpr` only if it orders differently ·
+  `sortJoin` only for a value in another row · **`filterIndex` and `sortIndex`**) and `multi`
 - **`app/field-types/<type>/index.ts`** — `IAppFieldType`: `input` (`null` if computed),
   `multiInput`, `filter`, `multiFilter`, `cell`, `summary`, `multiSummary`, `formatAggregate`,
   `icon`, `align`, `configSummary`, `configControls`, `configEditor` — plus **one** cell component

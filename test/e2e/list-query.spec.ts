@@ -267,7 +267,7 @@ test.describe('the filter drawer', () => {
     const before = await page.evaluate(() => history.length)
 
     await page.getByRole('button', { name: 'Filters' }).click()
-    await page.getByLabel('Company').fill('acm')
+    await page.getByLabel('Company', { exact: true }).fill('acm')
     await expect(page).toHaveURL(/company=acm/)
 
     expect(await page.evaluate(() => history.length)).toBe(before)

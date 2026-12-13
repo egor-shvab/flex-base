@@ -1,5 +1,9 @@
 <template>
-  <div class="base-page-head">
+  <div class="base-page-head" :class="{ 'base-page-head--dense': dense }">
+    <div v-if="$slots.leading" class="base-page-head__leading">
+      <slot name="leading" />
+    </div>
+
     <div
       v-if="crumbs"
       class="base-page-head__crumbs"
@@ -25,6 +29,10 @@
 
       <p v-if="$slots.default" class="base-page-head__description"><slot /></p>
     </div>
+
+    <div v-if="$slots.toolbar" class="base-page-head__toolbar">
+      <slot name="toolbar" />
+    </div>
   </div>
 </template>
 
@@ -36,8 +44,13 @@ withDefaults(
     title: string
     crumbs?: IBreadcrumb[]
     titleId?: string
+    /**
+     * Above compact, one row: the trail, whose current step stands for the title, then the
+     * toolbar and every action. Below compact it changes nothing.
+     */
+    dense?: boolean
   }>(),
-  { crumbs: undefined, titleId: undefined },
+  { crumbs: undefined, titleId: undefined, dense: false },
 )
 </script>
 
@@ -73,6 +86,7 @@ withDefaults(
     letter-spacing: var(--letter-spacing-display);
   }
 
+  &__crumbs-actions,
   &__actions {
     @include cluster(8);
 
@@ -87,11 +101,55 @@ withDefaults(
     color: var(--color-text-secondary);
   }
 
+  // The trail's current step is the visible title; the heading stays for assistive technology
+  @include above-compact {
+    &--dense {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: rem(6) rem(8);
+    }
+
+    &--dense &__crumbs,
+    &--dense &__heading,
+    &--dense &__title-row {
+      display: contents;
+    }
+
+    &--dense &__title,
+    &--dense &__description {
+      @include visually-hidden;
+    }
+
+    &--dense &__trail {
+      flex: none;
+      max-width: rem(280);
+      margin-right: rem(8);
+    }
+
+    &--dense &__toolbar {
+      flex: 1 1 rem(480);
+      order: 1;
+      min-width: 0;
+    }
+
+    // Where the row wraps, the actions keep to its end
+    &--dense &__crumbs-actions {
+      order: 2;
+      margin-left: auto;
+    }
+
+    &--dense &__actions {
+      order: 3;
+      margin-left: 0;
+    }
+  }
+
   // One row, as a phone's navigation bar: the step back, the title, then every action. The
   // wrappers dissolve so their children land in the grid; the DOM order stays crumbs → heading.
   @include below-compact {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
     align-items: center;
     // Spacing by margin, not column gap: an absent trail or action would still leave its gap
     gap: rem(4) 0;
@@ -106,6 +164,7 @@ withDefaults(
       display: none;
     }
 
+    &__leading,
     &__trail,
     &__title,
     &__crumbs-actions,
@@ -113,28 +172,38 @@ withDefaults(
       grid-row: 1;
     }
 
-    &__trail {
+    &__leading {
       grid-column: 1;
       margin-right: rem(4);
     }
 
-    &__title {
+    &__trail {
       grid-column: 2;
+      margin-right: rem(4);
+    }
+
+    &__title {
+      grid-column: 3;
       font-size: var(--font-size-xl);
     }
 
     &__crumbs-actions {
-      grid-column: 3;
-      margin-left: rem(8);
-    }
-
-    &__actions {
       grid-column: 4;
       margin-left: rem(8);
     }
 
-    &__description {
+    &__actions {
+      grid-column: 5;
+      margin-left: rem(8);
+    }
+
+    &__description,
+    &__toolbar {
       grid-column: 1 / -1;
+    }
+
+    &__toolbar {
+      margin-top: rem(6);
     }
   }
 }

@@ -11,6 +11,11 @@ export const DATETIME_FIELD_TYPE: IFieldTypeModule<'DATETIME'> = {
   label: 'Date & time',
   canBeMultiValue: false,
   canLabelRecords: true,
+  calendar: {
+    canDate: () => true,
+    toDayRange: (day) => ({ from: `${day}T00:00`, to: `${day}T23:59` }),
+  },
+  board: false,
   reference: null,
   upload: null,
   computed: null,

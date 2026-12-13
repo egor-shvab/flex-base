@@ -6,6 +6,7 @@ const NUMBER_SQL: IFieldSqlRules = {
   searchPredicate: matchesText,
   filter: withinRange,
   sortJoin: null,
+  dayExpr: null,
   filterIndex: 'btree',
   sortIndex: 'btree',
 }

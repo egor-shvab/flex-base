@@ -44,6 +44,10 @@ export const apiPath = {
 
   tableAccess: (workspaceAddress: string, tableAddress: string) =>
     `${tablePath(workspaceAddress, tableAddress)}/access`,
+  columnLayout: (workspaceAddress: string, tableAddress: string) =>
+    `${tablePath(workspaceAddress, tableAddress)}/column-layout`,
+  viewSettings: (workspaceAddress: string, tableAddress: string) =>
+    `${tablePath(workspaceAddress, tableAddress)}/view-settings`,
   fields: (workspaceAddress: string, tableAddress: string) =>
     `${tablePath(workspaceAddress, tableAddress)}/fields`,
   field: (workspaceAddress: string, tableAddress: string, fieldId: string) =>
@@ -69,6 +73,12 @@ export const apiPath = {
     `${tablePath(workspaceAddress, tableAddress)}/records`,
   recordAggregates: (workspaceAddress: string, tableAddress: string) =>
     `${tablePath(workspaceAddress, tableAddress)}/records/aggregates`,
+  recordBoard: (workspaceAddress: string, tableAddress: string) =>
+    `${tablePath(workspaceAddress, tableAddress)}/records/board`,
+  recordBoardColumn: (workspaceAddress: string, tableAddress: string) =>
+    `${tablePath(workspaceAddress, tableAddress)}/records/board-column`,
+  recordCalendar: (workspaceAddress: string, tableAddress: string) =>
+    `${tablePath(workspaceAddress, tableAddress)}/records/calendar`,
   record: (workspaceAddress: string, tableAddress: string, recordAddress: string) =>
     `${tablePath(workspaceAddress, tableAddress)}/records/${segment(recordAddress)}`,
 } as const

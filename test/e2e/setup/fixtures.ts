@@ -147,6 +147,25 @@ export async function signInNewUser(browser: Browser): Promise<{ page: Page; ema
   return { page, email }
 }
 
+/** A second account, joined to the e2e user's workspace under one of its roles. */
+export async function signInAsMember(
+  browser: Browser,
+  workspaceId: string,
+  roleName: string,
+): Promise<Page> {
+  const { page, email } = await signInNewUser(browser)
+
+  await prisma.workspaceMember.create({
+    data: {
+      workspace: { connect: { id: workspaceId } },
+      user: { connect: { email } },
+      role: { connect: { workspaceId_name: { workspaceId, name: roleName } } },
+    },
+  })
+
+  return page
+}
+
 /**
  * Scoped to the dialog: `ConfirmModal` is lazy, so an unscoped `.last()` can resolve before it
  * mounts and click a row's own Delete.
@@ -162,6 +181,14 @@ export async function openRecordForm(page: Page, url: string): Promise<void> {
   await page.goto(url)
   await page.getByRole('button', { name: 'Add record' }).first().click()
   await expect(page.getByRole('dialog')).toBeVisible()
+}
+
+/** Resolves once the view settings have been written; arm it before the change that writes them. */
+export function settingsSaved(page: Page) {
+  return page.waitForResponse(
+    (response) =>
+      response.url().includes('/view-settings') && response.request().method() === 'PUT',
+  )
 }
 
 export const companies = (page: Page): Promise<string[]> =>

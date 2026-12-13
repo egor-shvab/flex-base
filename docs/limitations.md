@@ -113,8 +113,9 @@ focus zoom). _Revisit if touch becomes primary._
 
 ### A date field uses the browser's own picker
 
-The reference's calendar panel would be a new component with a keyboard grid and locale rules for a
-look. _Reopen when a date field needs a blocked day or a range drawn as one span._
+`BaseMonthGrid` already gives a keyboard month grid, but the reference's panel would add a popover,
+two-way sync with the typed text and a range state — for a look the native control already offers.
+_Reopen when a date field needs a blocked day or a range drawn as one span._
 
 ### A month field is a text box in Firefox and Safari
 
@@ -266,6 +267,26 @@ deployment, not after the first complaint._
 The build is not awaited, so the toggle reports success and the index is simply absent until the
 next start-up, whose reconcile rebuilds it. _Revisit with the error-log sink._
 
+### A column layout written from two tabs keeps the last write
+
+Each tab sends the whole layout, and nothing compares versions, so a change made in one tab is lost
+when the other writes. Only the person themself can collide. _Revisit if layouts become shared._
+
+### A view setting written from two tabs keeps the last write
+
+As with the column layout, each tab sends the whole view settings, so a field chosen in one tab is
+lost when the other writes. _Revisit if view settings become shared._
+
+### A column is as wide on a phone as on a desktop
+
+One layout per member and table, not per device: a column sized for a wide screen keeps its width
+on a narrow one, where the table scrolls sideways anyway. _Revisit if asked for per-device layouts._
+
+### The compact view is remembered by the browser, not the person
+
+A cookie, so a person who chose it on a laptop opens their phone full-size, and it applies to every
+table at once. _Revisit if asked for it per table or across devices._
+
 ### The pager's count stops at 1000; only the footer's is exact
 
 An exact count is `O(rows)` on every list. The pager reads `1–50 of 1000+`; Next still works
@@ -279,6 +300,41 @@ While a field shows an aggregate, every change of view and every write runs `O(r
 matching records; on a large table filtered by an un-indexed field it is as slow as that scan, and
 no `statement_timeout` bounds it. _Revisit with the first table where it shows: a timeout and a
 "too many records to calculate" state are the fix, never a capped sum._
+
+### A board reads every matching row
+
+The window that picks each column's first cards counts the whole column, so every board read is
+`O(rows)` over the matching records, as the footer is, and no
+`statement_timeout` bounds it. A calendar reads only the rows dated in its six weeks, besides its
+two capped counts. _Revisit with the footer, on the first table where it shows._
+
+### A board's «Load more» pages by offset
+
+The next cards of a column start after the ones it read — a card moved in on this board is not
+counted, since the sort may put it further on. A card read there that moves out while a page loads has the page
+asked again. A write by someone else meanwhile still shifts the
+column, so a card may be skipped; one shown twice is dropped by `id`. A reload shows every card.
+_Revisit if shared boards edited at once become common: a keyset cursor on the sort is the fix._
+
+### A card cannot be ordered by hand
+
+Cards follow the view's sort, and a moved card heads its new column only until the board is read
+again. A manual order needs a stored rank per record and grouping field. _Revisit if asked._
+
+### A card shows at most six chosen fields, ordered by buttons only
+
+A member picks up to `BOARD_CARD_FIELDS_MAX` fields for under a card's title and orders them with
+Move up and Move down; no field is dragged into place. _Revisit if asked._
+
+### A card cannot be dragged by touch
+
+Touch moves a card through Move to… only (`decisions.md` → _A card is dragged by mouse or pen
+only_). _Revisit if touch becomes primary._
+
+### The calendar shows a month only
+
+No week or day view, and no time grid: a date and time is placed on its day, ordered by its time.
+_Revisit if asked — proposed to `docs/design/` first._
 
 ### A checkbox has no footer calculation
 

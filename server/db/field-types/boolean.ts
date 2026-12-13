@@ -7,6 +7,7 @@ export const BOOLEAN_FIELD_SQL: IFieldSqlModule = {
     searchPredicate: notSearchable,
     filter: matchesExactly,
     sortJoin: null,
+    dayExpr: null,
     filterIndex: 'btree',
     sortIndex: 'btree',
   },

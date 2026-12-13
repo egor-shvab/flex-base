@@ -1,6 +1,6 @@
 <template>
   <div class="filter-summary">
-    <span class="filter-summary__count">
+    <span v-if="total !== null" class="filter-summary__count">
       {{ isFilteringShown ? 'Filtering…' : `Showing ${countLabel}:` }}
     </span>
 
@@ -54,7 +54,8 @@ const props = defineProps<{
   fields: IField[]
   filters: TRecordFilterValues
   search: string
-  total: number
+  /** `null` where the view on screen counts its records itself. */
+  total: number | null
   totalCapped: boolean
   pending?: boolean
 }>()
@@ -87,7 +88,9 @@ const entries = computed(() =>
   }),
 )
 
-const countLabel = computed(() => formatMatchingRecords(props.total, props.totalCapped))
+const countLabel = computed(() =>
+  props.total === null ? '' : formatMatchingRecords(props.total, props.totalCapped),
+)
 
 function remove(field: IField) {
   emit(

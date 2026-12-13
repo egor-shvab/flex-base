@@ -151,6 +151,46 @@ describe('useAnchoredPosition', () => {
     expect(style.left).toBe('200px')
   })
 
+  describe("on the 'inline-end' side", () => {
+    async function besidePositionOf(anchorRect: IRect, panelWidth: number, panelHeight: number) {
+      const anchor = ref<HTMLElement | undefined>(elementAt(anchorRect))
+      const panelElement = elementAt({ top: 0, bottom: 0, left: 0, width: panelWidth })
+      Object.defineProperty(panelElement, 'offsetHeight', { value: panelHeight })
+      const panel = ref<HTMLElement | undefined>(panelElement)
+      const isOpen = ref(false)
+
+      const { value: style } = host(() =>
+        useAnchoredPosition(anchor, panel, isOpen, { side: 'inline-end', gap: 8 }),
+      )
+
+      isOpen.value = true
+      await nextTick()
+      await nextTick()
+
+      return { ...style.value }
+    }
+
+    it('sits right of the anchor, centred on it', async () => {
+      const style = await besidePositionOf({ top: 100, bottom: 136, left: 12, width: 36 }, 80, 26)
+
+      expect(style.left).toBe('56px')
+      expect(style.top).toBe('105px')
+      expect(style.maxHeight).toBeUndefined()
+    })
+
+    it('stays inside the viewport near its edges', async () => {
+      const nearTop = await besidePositionOf({ top: 0, bottom: 10, left: 0, width: 36 }, 80, 40)
+      expect(nearTop.top).toBe('8px')
+
+      const nearRight = await besidePositionOf(
+        { top: 100, bottom: 136, left: 960, width: 36 },
+        200,
+        26,
+      )
+      expect(nearRight.left).toBe(`${VIEWPORT_WIDTH - 200 - 8}px`)
+    })
+  })
+
   it('honours custom gap, margin and maxHeight', async () => {
     const style = await positionOf(
       { top: 100, bottom: 140, left: 0, width: 300 },

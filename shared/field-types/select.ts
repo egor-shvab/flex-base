@@ -61,6 +61,8 @@ export const SELECT_FIELD_TYPE: IFieldTypeModule<
   label: 'Select',
   canBeMultiValue: true,
   canLabelRecords: true,
+  calendar: null,
+  board: true,
   reference: null,
   upload: null,
   computed: null,

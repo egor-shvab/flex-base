@@ -407,7 +407,8 @@ reported problem (`limitations.md`).
 ### A record update merges over the stored data
 
 `updateRecord` is one raw `UPDATE … SET data = data || patch`, the patch holding only the fields the
-caller may write, so a hidden or read-only value survives their save. It sets `"updatedAt"` itself
+caller may write — and of those only the ones the body sends — so a hidden or read-only value, or
+one the body leaves out, survives their save. It sets `"updatedAt"` itself
 — only the Prisma client fills `@updatedAt` — and returns the column's own value, rounded to
 milliseconds, which is the version the next `If-Match` must send. Rejected: replacing `data` whole,
 which would erase what the caller cannot see; and reading the row to merge in JavaScript, two
@@ -436,6 +437,31 @@ URL carries no slug, only its number_ applies).
 `User.lastWorkspaceId` survives a change of device, which a cookie would not. It is written by
 `PUT …/visit` from the workspace page after its membership check, fire-and-forget. Rejected: writing
 it in `GET /api/workspaces/:ws` — a side effect in a read, which a prefetch would trigger.
+
+### A column layout is a member's row, not a cookie, local storage or the URL
+
+`TableColumnLayout` follows the person to any device, and SSR renders the columns they chose on
+first paint; browser storage would draw the defaults and then jump. The URL is shareable, and a
+layout is personal — sort, filters and search stay there. The row hangs off `WorkspaceMember`, not
+`User`, so leaving a workspace takes it along. **Hiding is presentation only**: a hidden field's
+values still reach the client, and access is `RoleFieldAccess`'s alone.
+
+The client writes the whole layout after a pause, **never before one has loaded** — a write over an
+unread layout would erase it. The entries of fields the caller's role hides today never reach the
+client — one would tell them the field exists — and the server keeps them through every write.
+**Writes go one at a time and are never aborted**: an aborted request can still land after a newer
+one, so a reset could come back as the layout it replaced.
+Rejected: one row per field (a reorder rewrites them all), and `If-Match` (the only conflict is a
+person against their own other tab).
+
+### A records view is a member's row, not the URL
+
+Which view a table opens in — Table, Calendar or Board — and each view's field, colour and hidden
+columns are `TableViewSettings`, for the column layout's reasons: SSR draws the chosen view on first
+paint, on any device. A shared link carries the query and opens in the **recipient's** own view;
+only the calendar's month (`calendarDate`) is in the URL, as a position, not a preference. Each
+view keeps its choices while another shows, so switching back loses nothing. Rejected: `?view=`
+(a link would switch the recipient's view, and an address without it would forget the sender's).
 
 ### A relation stays inside its workspace because a table never moves
 
@@ -634,6 +660,11 @@ of `toRecordQueryParams`, shared by page and endpoint — builds the domain mode
   otherwise become a site-wide search); `buildFilterParamClaims` seeds its set with them. The drop is
   per param name, so a NUMBER keyed `page` keeps `page_from`/`page_to`. Such a field claims nothing,
   so `toFilterableFields` removes its control (no dead control) but it still renders and sorts.
+- **A param the page or a view owns is camelCase** (`calendarDate`, `groupField`, `calendarFrom`…):
+  a field key matches `^[a-z0-9_]+$`, so no field can ever claim it and it needs no place in the
+  reserved list. A lowercase name would shadow a field keyed alike, and reserving it would leave
+  every older such field unfilterable (`limitations.md` → _A legacy field keyed like a reserved
+  param cannot be filtered_).
 - **A blank `?search=` is absent**, in the schema as in the codec (a preprocess maps
   blank-after-trim to `undefined` before the length floor). `?search=a` is still a 400.
 
@@ -694,6 +725,14 @@ after every write. Rejected: the capped subquery, which would print `1000+` in a
 path that inserts or deletes records must move it too** (the seeds do); a row that skips it leaves
 the number wrong for good.
 
+### A board is one pass with window functions, not a query per column
+
+Every column's first cards and its exact count come from `row_number()` and `count(*)` partitioned
+by the column, over the list's own WHERE and ORDER BY (`buildBoardQuery`); the calendar reads its
+days the same way. Rejected: a `LATERAL` subquery per choice and a statement per column — each
+re-applies the filters and search once per column, up to `FIELD_CHOICES_MAX` + 1 times, where one
+scan answers all of them. The cost is that the pass reads every matching row (`limitations.md`).
+
 ### Type-only imports are invisible to HMR, and `compiler-sfc` caches resolved types
 
 `import type` is erased, so it is no edge in Vite's graph, and `@vue/compiler-sfc` caches resolved
@@ -728,11 +767,14 @@ tables clears rows before the outgoing page unmounts) — that state is `Records
 Conditioned on the row count, not on `'loading'`: an in-place refetch keeps its rows and says
 "Filtering…". Opposite call from `useDeleteConfirm`: the rule is whether anyone is listening.
 
-### The records page is not split further, and its length is not the reason to
+### The records page splits by view, and its length is not the reason to
 
-Every seam traded markup for plumbing: the header needs most of the page's bindings, the four
-dialogs need more props than markup, and the body's four states are one decision. A split must buy
-separation — as `TableFieldList` did (self-contained markup, one prop) — not move lines.
+The page keeps what every view shares — header, toolbar, filters, the dialogs, and the loading of
+whichever view is on screen (`loadActiveView`, `refreshActiveView`); each view's body is its own
+component (`RecordsTableView`, `RecordsCalendarView`, `RecordsBoardView`), because each has its own
+data flow and states. Within the page, other seams still trade markup for plumbing: the header needs
+most of its bindings, the dialogs more props than markup. A split must buy separation — as
+`TableFieldList` and the views did — not move lines.
 
 ### Both metadata renderers resolve their controls through one composable
 
@@ -791,7 +833,7 @@ midnight.
 
 DATETIME stores `YYYY-MM-DDTHH:mm` as typed and TIME `HH:mm`, both shown as stored: everyone reads
 the same digits, SSR and the browser agree, and range and sort stay a comparison of fixed-width
-text (`DATE_SQL`). Rejected: a UTC instant shown in the reader's zone — it would need the zone
+text (`MOMENT_SQL`). Rejected: a UTC instant shown in the reader's zone — it would need the zone
 this app does not know (the locale entry above) and would make an inclusive `to` depend on it.
 
 ### The active-table check compares `route.params.tableId`, not the path
@@ -915,9 +957,12 @@ for the value overlay — `valueText` is also the accessible name.
 
 ### Escape is swallowed only while something of ours is open
 
-**Two `document`-level Escape listeners exist, and no more** — `BaseModal`'s and the shell's. The
+**Two lasting `document`-level Escape listeners exist, and no more** — `BaseModal`'s and the shell's. The
 shell's returns early inside an `inert` subtree, so the sidebar's own "Add a table" dialog takes the
-first press. **`usePopover` registers no Escape listener and must never grow one:**
+first press. The one exception is `BaseTooltip`'s, alive only while a tooltip shows and never
+stopping the key: a hovered anchor may not hold focus, and WCAG 1.4.13 asks for a dismissal that
+moves neither pointer nor focus. **`usePopover` registers no Escape listener and must never grow
+one:**
 
 - where focus lives inside the panel, `@keydown.esc.stop` on the panel (`BaseColorPicker`,
   `RecordRowMenu`, the non-searchable select) — the panel exists only while open. Two document
@@ -932,6 +977,26 @@ first press. **`usePopover` registers no Escape listener and must never grow one
 focusable (the failed state's Retry) after the whole app. Forward only; leaving the panel does not
 cancel the default; `retry()` and `clear()` hand focus back to the control before unmounting the
 button pressed.
+
+### A card is dragged by mouse or pen only; Move to… is the way for touch and keyboard
+
+`useCardDrag` is our own, on pointer events, and ignores `pointerType === 'touch'`: on a phone a
+drag would fight the board's own scrolling. Every move is also a single action in the card's `⋯`
+menu, **Move to…** (a bottom sheet below compact), which SC 2.5.7 requires anyway. Its listeners sit
+on the board's scroller, not on `document`; Escape cancels through focus moved to the card's `⋯` on
+drag start, so no third `document` Escape listener appears (_Escape is swallowed only while
+something of ours is open_). Rejected: HTML5 drag-and-drop (no touch, no styled ghost, no
+autoscroll) and a drag library for one surface.
+
+### A popover opened inside another does not close it
+
+`usePopover` keeps the open panels in order: a pointerdown inside one opened later counts as inside
+the earlier ones. A `BaseSelect` inside a popover teleports its listbox to `<body>`, so without this,
+picking an option would close the panel it sits in. Rejected: a marker attribute on every
+panel, which would also hold open a popover beside the one clicked.
+
+`BasePopover`'s bottom sheet overrides the anchored position with `!important`: that position is an
+inline style. Rejected: a second, JS breakpoint to skip the measurement below compact.
 
 ### The active option's indicator is a 2px accent edge, and only the keyboard creates one
 
@@ -1030,9 +1095,12 @@ but honours `overflow-clip-margin`, written as `rem(4)` because **Chrome drops i
 
 AA is SC 2.5.8 (24×24); 44×44 is SC 2.5.5, AAA. Dropping from 44 removed 8px of height **and** 8px
 of padding together — trimming height alone clips text. Every control that edits or commits a value
-is one height; compact chrome (pager 30px, chip remove 24px) is the only tier below, and only for
-navigation or a remove inside another surface. Derived heights are written as control + inset, never
-a literal.
+is one height; compact chrome (pager 30px, 24px in the compact view; chip remove 24px, a calendar day's `+` 24px) is the only
+tier below, and only for navigation, a remove, or a shortcut inside a dense surface whose full-size
+path exists too. The day's `+` sits in a 112px cell three 24px chips already fill: at 36 it would
+cover the first chip, and the day dialog's «New record» is its full-size path; dropping a chip
+instead was rejected, since the cell is there to show the day's records. Derived heights are
+written as control + inset, never a literal.
 
 `--link` is the exception with no height, floored at 24 on **both** axes ("Edit" is 23px wide): row
 actions sit 8px apart, so the spacing exception cannot carry them, and at 36 a text button would
@@ -1067,6 +1135,31 @@ scroll away). **`dvh`, never `vh`, app-wide** — a collapsing mobile URL bar le
 overhanging where the pager lives. **`min-width: 0` and `min-height: 0` on the panes are
 load-bearing**: without them the main column's minimum is the table's full width and a pane of 50
 rows outgrows its row, so neither `overflow` fires.
+
+### The rail is the sidebar's own width, remembered in a cookie
+
+Folding the sidebar narrows its grid column; what folds inside it — `BaseNavItem`, the workspace
+switcher, the account row — answers a `nav-rail` container query, so below the shell the off-canvas
+panel stays wide whatever was chosen. The choice is a cookie (`useNavRail`), so the server renders
+the width the caller left. Rejected: a JS breakpoint gating a `rail` prop (a server render cannot
+know the window, and the page would hydrate into another layout), and `localStorage` (a folded
+sidebar would open wide, then jump).
+
+### The compact view is a token scope and a cookie, not a member's row
+
+The records page's compact view is `.g-dense` on the page: it re-points `--control-height` and its
+paddings, so every control, the table's rows (written against the variable) and the views'
+toolbars shrink with no prop anywhere; spacing no control token carries (a board card's padding, a
+view's header) tightens through `in-dense`, a plain `.g-dense &` — never `:global()`, which in a
+scoped block replaces the whole selector with `.g-dense`. Teleported dialogs and popovers escape the scope and keep
+the house height, as do phones, where a finger aims. The layout learns it from the route's
+`denseShell` meta plus the cookie, never from the page, whose setup runs after the shell has
+rendered. Below the shell the page's head carries the sidebar's toggle (`useShellNav`) in place of
+the shell's header. The choice is a cookie (`useDenseView`), like the rail: it is how this screen
+is drawn, not what the person chose to see, so unlike the column layout and the view it stays on
+the browser. Rejected: `localStorage` (the page would render full-size, then jump), and moving a
+calendar's or board's toolbar into the page's row through `Teleport` (it renders only on the
+client, so the row would jump the same way) — that toolbar stays a second row.
 
 ### A dialog caps against the scrim, and only its body scrolls
 

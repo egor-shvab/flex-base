@@ -109,6 +109,14 @@ module flags read instead of a type check (`canLabelRecords()`, `isRecordReferen
 `isUserReference()`, `isFileReference()`); `upload` is non-null exactly for a file reference, and
 `filter: null` exactly where the SQL slot is `notFilterable` — both held by registry specs.
 
+**Views** — `calendar` (`ICalendarRules`, or `null`: whether a field places a record on a day,
+and the range filter that matches one day) and `board` (whether its choices can be board columns)
+are read only through `canDateRecords`, `canGroupRecords` and `canColourRecords`
+(`shared/field-types/table-view.ts`), which also refuse a multi-value field. The SQL rules'
+`dayExpr` is non-null exactly where `calendar` is, and `null` in every `MULTI_SQL` entry — a spec
+holds both. Created and Updated are no field, so `toCalendarColumns` adds them to the eligible
+fields and `toDayExpr` reads their day from `RECORD_COLUMN_SQL`.
+
 **A computed type** (AUTHOR) declares `computed` — where its value comes from, a record column —
 and stores nothing in `data`. `isComputedField` is its only reader of record: `buildRecordSchema`
 leaves it out (a value sent for it is dropped), `fieldInputSchema` refuses it `required`, the
@@ -127,8 +135,10 @@ the one resolver that does not live in its registry file_). The value handed to 
 `toValueList` is **the one place** a not-yet-migrated scalar is tolerated, and the multi-value form
 control normalises through it too. `IFieldCellProps.value` is `TRecordSingleValue` (`decisions.md` →
 _One value union, narrowed by shape — and a prop type is a runtime contract_). A single-value cell
-also gets `layout` — `'row'` (one truncated line) or `'detail'` (the record dialog): a cell that
-shows more there (BARCODE's symbol) reads it, rather than the dialog styling another type's cell.
+also gets `layout` — `'row'` (one truncated line), `'card'` (a board card, drawn as a row) or
+`'detail'` (the record dialog): a cell that shows more there (BARCODE's symbol) reads it, rather
+than the dialog styling another type's cell. `MultiValueCell` reads it too: inline in a row, so the
+list ellipses; wrapped, each value whole, on a card and in the dialog.
 
 **Controls** — `TRecordFieldControl` is `Required<IFieldControl<TRecordValue>>` because a record
 input always adapts, so `RecordForm` never branches on an adapter. Fragment modules hold what a type
@@ -200,6 +210,11 @@ Only two registries know better:
   never `record.data`.
 
 `DEFAULT_SORT_KEY` is `createdAt`, so the default view shows a descending arrow on Created at.
+
+**A member's column layout orders, hides and sizes every column but `Record #`**
+(`PINNED_COLUMN_KEY`), the two timestamps included. `buildLayoutColumns` (`app/utils/`) lays it over
+`buildQueryColumns`; `RecordsTable` renders what it returns, and nothing else reads it — a hidden
+column still filters, searches, sorts and aggregates.
 
 ---
 
@@ -335,8 +350,8 @@ exact predicates, not a replacement for them_).
 - `sortExpr` — how it **orders**, where that differs; TEXT orders by its first 255 characters
   (`jsonTextPrefix`), what its sort B-tree can hold. A type stored as typed text (EMAIL, PHONE, URL,
   JSON, BARCODE)
-  takes TEXT's rules whole (`TEXT_SQL`), never a copy, as DATETIME and TIME take DATE's
-  (`DATE_SQL`);
+  takes TEXT's rules whole (`TEXT_SQL`), never a copy, as DATE, DATETIME and TIME share
+  `MOMENT_SQL` (DATE and DATETIME spread it to add their `dayExpr`);
 - `sortJoin` — ordering by a value in **another row** (RELATION only); it beats `sortExpr`, and
   `buildRecordOrderBy` hands the join back (`IRecordOrder`) because only the caller owns `FROM`;
 - `filter` — `matchesPartially` (`ILIKE`, escaped wildcards), `matchesExactly`, `withinRange`
@@ -371,6 +386,16 @@ explicit sort puts blanks `NULLS LAST` and breaks ties on `"createdAt" DESC, "nu
 counts only the caller's rows. Each column is aliased by position (a key is never SQL text), and a
 value comes back through `to_jsonb`, so it is the JSON a record stores. A value is **there** when
 `holdsValue` says so: not NULL and not `''`, and for a list at least one entry.
+
+**The board and the calendar** (`record-board.ts`, `record-calendar.ts`) are one statement each over
+the **same WHERE**, a window per column or day — `row_number()` for the first cards, `count(*)` for
+an exact count — never a statement per column. A board column is the value where it is one of the
+field's choices, else `NULL`: «No {field}» also collects `''` and a value orphaned by a renamed
+choice. A calendar day is `toDayExpr` — a date's own text, a date and time's first ten characters
+(wall-clock, no zone), a timestamp's UTC `::date` — and `''` is no day; its records order by the
+date itself, then the usual tie-break, so a day's chips and its full list (the list endpoint with
+the day as a range filter, `buildCalendarDayFilters`) agree. Its two other counts — outside the
+month, without a date — stop at `RECORD_COUNT_CAP + 1`, as the pager's does.
 **`"number"` is the tie-break that makes paging stable** — unique per table, where `"createdAt"`
 is not (a bulk insert shares one timestamp) — and every B-tree that serves an order ends on it.
 
@@ -400,6 +425,22 @@ name, whatever its type, which would inherit the old values or fail to cast them
 `Table.recordCounter` is never in `tableSelect`; `Table.recordCount` reaches the wire as
 `_count.records` (`decisions.md` → _The count is bounded, and Next does not read the page count_),
 `null` for a caller who reads only some of the table's records (`canCountRecords`).
+`TableColumnLayout` is one member's columns of one table, keyed `(memberId, tableId)` with the
+workspace in both foreign keys and cascading with either. A read and a write answer only the columns
+the caller sees — an entry for a field the role hides would say it exists; a write keeps the stored
+entries of such fields and drops the keys of fields the table no longer has.
+`TableViewSettings` is the same member × table row for the records page's view: `view` its own
+column, each view's choices in `config` (read through `viewConfigSchema`), so switching views keeps
+them. **A field key in it is judged on every read** against the fields the caller sees now, and an
+ineligible one reads as `null` — the field may have been deleted, hidden by the role, widened,
+narrowed in precision, or its key taken by a field of another type; board columns hidden on it go
+with it. A write is judged the same way and stores such a field as `null`, as a read would show
+it; hidden columns are never checked against the choices, so a renamed choice cannot drop the rest.
+**`null` means automatic** for a calendar's or a card's title and a card's fields: it follows the
+member's column layout (the first shown column that can name records, then the next shown ones), so
+a key added to `config` defaults to `null` and an older row still parses. Chosen card fields keep
+their order and lose only keys the caller no longer sees; the grouping field stays stored and is left
+off the card when drawn, so grouping by another field and back restores it.
 
 **One index covers `data` for every table:** `Record_search_trgm_idx`, a `gin_trgm_ops` GIN over
 `record_search_text(data, "number")`. It, the function and the `pg_trgm` extension are hand-written
@@ -488,7 +529,8 @@ Only what the name and the code do not say.
   whole-role save, every version guarded in one `updateMany`.
 - **`services/records.ts`** — an update **merges** the caller's writable fields over the stored
   `data` (`buildRecordMergeUpdate`), so every other key keeps its value
-  (`decisions.md` → _A record update merges over the stored data_).
+  (`decisions.md` → _A record update merges over the stored data_). The `PATCH` body is partial
+  (`buildRecordPatchSchema`): a field left out is kept, one sent is checked as on create.
 - **`services/invitations.ts`** — sending to an address already invited **renews** that row (role,
   inviter, a new expiry); whether the address has an account is never read, so the answer cannot
   tell. Accepting **deletes the invitation before creating the membership** in one transaction: a
@@ -498,7 +540,12 @@ Only what the name and the code do not say.
   keyed on the inviter.
 - **`api/workspaces/[workspaceAddress]/tables/[tableAddress]/records/index.get.ts`** — validates
   with
-  `buildRecordQuerySchema(fields)`, then decodes with `parseRecordQueryState`.
+  `buildRecordQuerySchema(fields)`, then decodes with `parseRecordQueryState`. `records/board`,
+  `records/board-column` and `records/calendar` take the same query plus their own camelCase
+  params (`groupField`, `groupValue` — absent for «No {field}» — `offset`; `calendarField`,
+  `calendarFrom`, `calendarTo`, at most `CALENDAR_WINDOW_DAYS_MAX` days), which no field key can
+  shadow; a field the role hides or that is not eligible is a 400 (`utils/record-query.ts`). Each
+  answer resolves its cards' links, users and files in one batch (`resolveRecordReferences`).
 
 ### `app/`
 
@@ -547,7 +594,22 @@ Only what the name and the code do not say.
   mirrors them (they would have to survive hydration). `createRecord` refetches only when the new
   record lands on the current page; state clears when called for another table; `fetchRecords` is
   last-request-wins (a superseded response or failure is dropped) and otherwise sets `status` to
-  `'failed'` **and rethrows**.
+  `'failed'` **and rethrows**. Outside the table view the page passes `null` for the query: a write
+  then leaves the list alone, and the active view refreshes itself (`refreshActiveView`).
+- **`stores/record-board.ts`** / **`record-calendar.ts`** — take the query from the caller like the
+  records store, are last-request-wins, and **never throw**: a failure is their own `status`, so the
+  page around them still works. A board's «Load more» starts after the cards the column read, not
+  those a move put there (`placedRecordIds`), dedupes by `id` and fails per column. A move
+  is optimistic — the card heads its new column until the server's record replaces it; a refusal
+  puts it back, keeps the reason in `moveFailure` and rereads the board; one move per card at a
+  time, since a second would carry the version the first replaced. A calendar day's full list
+  (`fetchDay`) is the records list narrowed to that day; a filter that leaves the day out asks
+  nothing; a successful `fetchCalendar` drops it, since it was read against the days replaced.
+- **`stores/view-settings.ts`** — **never writes before settings have loaded**, through
+  `createWriteQueue` (`utils/write-queue.ts`, which `column-layout` shares): one write at a time,
+  never aborted, a failure falling back to what the server last confirmed. `fetchSettings` never
+  throws — the table shows in its default view and says so, and the view switcher is absent until
+  they load.
 - **Edits are conditional writes.** Records, fields and roles carry `updatedAt`; their edit forms
   send the one they opened on as `If-Match` (`buildIfMatchHeaders`), the service puts it in the
   update's `where` (`readIfMatchVersion` on the route), and a miss on a row still there is a **412**
@@ -593,10 +655,13 @@ Only what the name and the code do not say.
 - **`RecordsTableSkeleton`** — row and bar counts are **fixed constants**, never derived from
   `fields` (mid-navigation those belong to the table being left).
 
-**On the records page the URL is the single source of truth.** `queryState` is
-`parseRecordQueryState(fields, route.query)`; one watcher refetches, keyed on
-`toRecordQueryKey(queryState)` so opening a dialog does not refetch. Records load **after** the
-table loader, because filters decode against field metadata.
+**On the records page the URL is the single source of truth** for the query; which view shows is
+the member's `TableViewSettings`. `queryState` is `parseRecordQueryState(fields, route.query)`; one
+watcher refetches the active view, keyed on `toRecordQueryKey(queryState)` so opening a dialog does
+not refetch. The calendar's month is the URL's `calendarDate` (replaced, never pushed), kept across
+query edits but outside that key, so only the calendar rereads it; without it **today is decided on
+the client**, after mount — a server in UTC would draw another day near midnight. Records load
+**after** the table loader, because filters decode against field metadata.
 
 ---
 
@@ -622,7 +687,22 @@ _(unit)_ logic a component spec pins. Four clauses are approximated rather than 
   is not clipped; `Open in …` absent for the current table; badge height equal in row and dialog.
 - **Table footer:** a schema manager sets a column's calculation from the keyboard and it survives
   a reload; it counts every matching record, not the page; a search narrows it.
+- **Column layout:** hidden, moved and sized from the keyboard, it survives a reload; a reset brings
+  back the table's own columns; rows sorted by a hidden column say so and offer it back; a width
+  picked in the panel keeps the panel open.
 - **Row actions:** Delete in the `⋯` menu; keyboard focus into it; Escape closes the menu alone.
+- **Board:** a card dragged by mouse to another column is saved and survives a reload; Move to…
+  from the keyboard, focus following the card; on a phone, Move to… is a bottom sheet and focus
+  lands on the tab's heading; a Viewer is offered neither Move to nor a column's `+`. The
+  optimistic move, its rollback and the drag's threshold, touch and Escape are _(unit)_.
+- **Calendar:** Next month moves the URL's `calendarDate` and survives a reload; a chip opens its
+  record; PageDown/PageUp change month with focus on the same day; `+N more` opens the whole day
+  and Escape returns to it; at 375px a tapped day lists its records under the month with «Show N
+  more»; a day's `+` opens the create form on that day and the record lands in it; axe and target
+  size on both. The grid's arithmetic is _(unit)_.
+- **Compact view:** turned on from the keyboard, it survives a reload with no console error; on a
+  phone the page's bar opens the sidebar and Escape returns focus to it; axe and target size at
+  1280px and 375px.
 - **Members:** an invited person sees the switcher's count, accepts, and lands in the workspace; a
   role change takes effect on their next page; removal sends them to the workspace's 404; a revoked
   invitation answers "This invitation is no longer valid"; the owner hands a workspace over and
