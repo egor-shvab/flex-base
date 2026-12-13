@@ -16,6 +16,23 @@ $breakpoint-compact: 40em;
   }
 }
 
+// The exact complement of `below-compact`, with no gap or overlap at the boundary
+@mixin above-compact {
+  @media not all and (max-width: $breakpoint-compact) {
+    @content;
+  }
+}
+
+// Inside the records page's dense tier, for the spacing no control token carries. Never through
+// `:global()`, which in a scoped block would replace the whole selector with `.g-dense`.
+@mixin in-dense {
+  .g-dense & {
+    @include above-compact {
+      @content;
+    }
+  }
+}
+
 // Only for a pointer that hovers: a touch browser keeps `:hover` on whatever was last tapped. The
 // qualifier continues the selector after `:hover`.
 @mixin hover($qualifier: '') {
@@ -101,7 +118,7 @@ $breakpoint-nav-rail: 5em;
 
 @mixin form-control {
   min-height: var(--control-height);
-  padding: rem(6) rem(12);
+  padding: var(--control-padding-y) rem(12);
   border: 1px solid var(--color-border-control);
   border-radius: var(--radius-md);
   background: var(--color-surface);

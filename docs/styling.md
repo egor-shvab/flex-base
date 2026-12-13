@@ -9,7 +9,10 @@ How the SCSS layer fits together beyond what the partials say themselves. The ru
 option, `md` control, `lg` panel, `xl` page-sized card; in the type scale `md` is cell text and
 `body` is running text. **Text a person types into is `--font-size-control`**, never `md` — it
 becomes 16px under `pointer: coarse`, below which iOS zooms the page on focus. There is no pressed (`-active`) step. `--color-glyph-faint` is the
-one colour exempt from the 3:1 non-text floor, because it is never the sole cue. `_mixins.scss`
+one colour exempt from the 3:1 non-text floor, because it is never the sole cue. The `*-dense`
+control tokens are read only by `.g-dense`, which re-points `--control-height` and its paddings; so a
+height derived from a control is written against `--control-height`, never a literal, or it stays
+full-size inside the scope; other spacing tightens there through the `in-dense` mixin. `_mixins.scss`
 `@use`s `functions` itself and does not re-export it.
 
 **Badge hues** are selected at runtime: `buildBadgeTint()` (`app/utils/badge-tint.ts`) composes token
@@ -128,7 +131,9 @@ beside it are unequal on purpose_).
 user + Log out at the bottom, and only its middle scrolls; the `<header>` is the narrow-viewport
 bar. Above the shell breakpoint the sidebar folds to a rail (`--sidebar-width-rail`); its contents
 fold through `in-nav-rail`, never a prop (`decisions.md` → _The rail is the sidebar's own width,
-remembered in a cookie_). The shell owns the viewport — `100dvh`, `overflow: hidden`, the main region the scroll pane —
+remembered in a cookie_). In the records page's compact view the shell drops its padding and, below
+the shell breakpoint, its header (`decisions.md` → _The compact view is a token scope and a cookie,
+not a member's row_). The shell owns the viewport — `100dvh`, `overflow: hidden`, the main region the scroll pane —
 and the `minmax(0, …)` + `min-width: 0` + `min-height: 0` trio is load-bearing (`decisions.md` →
 _The viewport lock lives in the shell, not in the records page_). Dialogs teleport, so the shell's
 `overflow` cannot clip them. The page is `viewport-fit=cover`, so **a surface touching a screen edge

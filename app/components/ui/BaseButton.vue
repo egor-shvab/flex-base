@@ -13,6 +13,7 @@
         'base-button--veiled': isSpinnerShown && !prependIcon,
         'base-button--icon-only': isIconOnly,
         'base-button--compact-icon': iconOnlyBelowCompact,
+        'base-button--counted': $slots.count,
       },
     ]"
     v-bind="rootProps"
@@ -36,6 +37,9 @@
     />
     <span v-if="iconOnlyBelowCompact" class="base-button__label"><slot /></span>
     <slot v-else />
+    <!-- Never hidden with the label: a count still says something beside the icon alone. The space
+         keeps it a word of its own in the button's name -->
+    <template v-if="$slots.count">{{ ' ' }}<slot name="count" /></template>
     <Icon v-if="appendIcon" :name="appendIcon" class="base-button__icon" aria-hidden="true" />
   </component>
 </template>
@@ -339,6 +343,14 @@ const rootProps = computed(() =>
     @include below-compact {
       width: var(--control-height);
       padding: 0;
+    }
+  }
+
+  &--compact-icon#{&}--counted {
+    @include below-compact {
+      width: auto;
+      min-width: var(--control-height);
+      padding: 0 rem(8);
     }
   }
 

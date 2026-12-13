@@ -158,6 +158,17 @@ describe('BaseButton', () => {
       expect(wrapper.find('.base-button__icon').exists()).toBe(false)
     })
 
+    it('keeps a count beside a label hidden below compact, in its name', async () => {
+      const wrapper = await mountTracked(BaseButton, {
+        props: { prependIcon: 'material-symbols:add-rounded', iconOnlyBelowCompact: true },
+        slots: { default: () => 'Hidden columns', count: () => '2' },
+      })
+
+      expect(wrapper.classes()).toContain('base-button--counted')
+      expect(wrapper.find('.base-button__label').text()).toBe('Hidden columns')
+      expect(wrapper.text()).toBe('Hidden columns 2')
+    })
+
     it('puts the prepended icon before the label and the appended one after', async () => {
       const wrapper = await mountTracked(BaseButton, {
         props: {

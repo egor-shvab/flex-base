@@ -148,4 +148,22 @@ describe('BaseSegmented', () => {
     ])
     expect(wrapper.find('[role="radiogroup"]').exists()).toBe(false)
   })
+
+  it('shows only the icons when icon-only, each segment still named by its label', async () => {
+    const wrapper = await segmented({
+      iconOnly: true,
+      options: [
+        { value: 'TABLE', label: 'Table', icon: 'material-symbols:table-outline-rounded' },
+        { value: 'NONE', label: 'No icon' },
+      ],
+      modelValue: 'TABLE',
+    })
+    const [withIcon, withoutIcon] = radios(wrapper)
+
+    expect(withIcon!.text()).toBe('Table')
+    expect(withIcon!.attributes('title')).toBe('Table')
+    expect(withIcon!.get('span.g-visually-hidden').text()).toBe('Table')
+    expect(withoutIcon!.find('.g-visually-hidden').exists()).toBe(false)
+    expect(withoutIcon!.attributes('title')).toBeUndefined()
+  })
 })

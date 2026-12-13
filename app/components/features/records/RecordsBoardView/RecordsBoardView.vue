@@ -29,7 +29,10 @@
   >
     <template #toolbar="{ field }">
       <span v-if="isBoardReady" class="records-board-view__summary">
-        {{ formatCount(recordCount, 'record') }} · {{ formatCount(shownViews.length, 'column') }}
+        {{ formatCount(recordCount, 'record')
+        }}<span class="records-board-view__summary-columns">
+          · {{ formatCount(shownViews.length, 'column') }}</span
+        >
       </span>
       <RecordsBoardHiddenColumns
         v-if="isBoardReady && hiddenCount > 0"
@@ -189,6 +192,7 @@
                 :column="columnOf(selectedView)"
                 :view="selectedView"
                 :heading-id="TAB_HEADING_ID"
+                name-hidden
                 :table-number="tableNumber"
                 :title-field="cardLayout.titleField"
                 :card-fields="cardLayout.fields"
@@ -276,6 +280,8 @@ const FIELD_SELECT_ID = 'board-field'
 const HIDDEN_COLUMNS_ID = 'board-hidden-columns'
 const CARD_PANEL_ID = 'board-card'
 const TAB_HEADING_ID = 'board-tab-heading'
+/** `BaseTabStrip`'s panel for `board-tabs`. */
+const TAB_PANEL_ID = 'board-tabs-panel'
 /** Fixed, never the field's choices: mid-navigation those belong to the table being left. */
 const SKELETON_CARD_COUNTS = [3, 2, 4, 1]
 
@@ -437,12 +443,12 @@ function findCardMenuButton(recordId: string): HTMLElement | null {
 }
 
 /**
- * Focus follows the card to its new column. A card that went somewhere unseen — a hidden column,
- * or off a phone's tab — leaves it on the heading of the column it left.
+ * Focus follows the card to its new column. A card that went to a hidden column leaves it on the
+ * heading of the column it left; one that went off a phone's tab, on the tab's panel.
  */
 function focusMovedCard(recordId: string, fromValue: string | null) {
   if (!isDisplayed(columnsRef.value)) {
-    focusById(TAB_HEADING_ID)
+    focusById(TAB_PANEL_ID)
     return
   }
 
@@ -546,7 +552,8 @@ watch(hiddenCount, async (count, previous) => {
     margin-block: auto;
   }
 
-  // The summary gives way before a button squeezes its label onto two lines
+  // The summary gives way before a button squeezes its label onto two lines; below compact the
+  // tabs count the columns, and the select gives way instead
   &__summary {
     min-width: 0;
     font-family: var(--font-mono);
@@ -555,6 +562,18 @@ watch(hiddenCount, async (count, previous) => {
     white-space: nowrap;
 
     @include truncate;
+
+    @include below-compact {
+      flex: none;
+      align-self: center;
+      margin-top: rem(14);
+    }
+  }
+
+  &__summary-columns {
+    @include below-compact {
+      display: none;
+    }
   }
 
   &__hidden,
@@ -589,6 +608,11 @@ watch(hiddenCount, async (count, previous) => {
     min-height: 0;
     padding: rem(14);
     overflow: auto;
+
+    @include in-dense {
+      gap: rem(8);
+      padding: rem(8);
+    }
   }
 
   // `relative`, or the visually hidden text in the cards escapes the scroller and scrolls the page
@@ -619,6 +643,10 @@ watch(hiddenCount, async (count, previous) => {
     padding: rem(10) rem(12);
     border-top: 1px solid var(--color-border);
     border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+
+    @include in-dense {
+      padding-block: rem(6);
+    }
   }
 
   &__hint,
@@ -670,6 +698,10 @@ watch(hiddenCount, async (count, previous) => {
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-lg);
     background: var(--color-surface-raised);
+
+    @include in-dense {
+      padding: rem(2) rem(8) rem(8);
+    }
   }
 
   &__skeleton-name {

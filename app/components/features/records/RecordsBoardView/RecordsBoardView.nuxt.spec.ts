@@ -312,7 +312,8 @@ describe('RecordsBoardView', () => {
 
       expect(columnNames(wrapper)).toEqual(['Won'])
       const hidden = wrapper.get('#board-hidden-columns')
-      expect(hidden.text()).toBe('Hidden columns 2')
+      // As assistive technology reads it: runs of space collapse
+      expect(hidden.text().replace(/\s+/g, ' ')).toBe('Hidden columns 2')
 
       await hidden.trigger('click')
       const checkboxes = document.querySelectorAll<HTMLInputElement>(

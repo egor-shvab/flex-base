@@ -6,18 +6,16 @@
     <template v-if="field" #header>
       <div class="records-view-frame__toolbar">
         <slot name="leading" :field="field" />
-        <span class="records-view-frame__label" aria-hidden="true">
-          {{ fieldLabel }}
-        </span>
-        <BaseSelect
-          :id="id"
-          class="records-view-frame__select"
-          :aria-label="fieldLabel"
-          :options="fieldOptions"
-          :model-value="field.key"
-          @update:model-value="emit('update:fieldKey', $event)"
-        />
-        <slot name="toolbar" :field="field" />
+        <div class="records-view-frame__options">
+          <RecordsViewOption
+            :id="id"
+            :label="fieldLabel"
+            :options="fieldOptions"
+            :model-value="field.key"
+            @update:model-value="emit('update:fieldKey', $event)"
+          />
+          <slot name="toolbar" :field="field" />
+        </div>
       </div>
     </template>
 
@@ -85,25 +83,16 @@ const fieldOptions = computed<ISelectOption[]>(() =>
   flex: 1;
   min-height: 0;
 
-  // The select still names itself; below compact the row is the toolbar's, as in the reference
-  &__label {
-    font-size: var(--font-size-sm);
-    white-space: nowrap;
-    color: var(--color-text-secondary);
-
-    @include below-compact {
-      display: none;
+  // `BaseCard`'s header, this card's own
+  @include in-dense {
+    :deep(.base-card__header) {
+      padding: rem(6) rem(10);
     }
   }
 
   &__select {
-    flex: none;
     width: rem(220);
     max-width: 100%;
-
-    @include below-compact {
-      width: rem(150);
-    }
   }
 
   &__prompt {
@@ -117,24 +106,36 @@ const fieldOptions = computed<ISelectOption[]>(() =>
     min-width: 0;
   }
 
-  // The view's own controls lead; where the selects no longer fit beside them they wrap to a row
-  // of their own, kept at the right — below compact always, halves each
+  // Below compact each setting's label stands over it, so the row's other controls meet the selects
+  &__options {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: rem(10);
+    min-width: 0;
+
+    @include below-compact {
+      align-items: flex-end;
+
+      :deep(.records-view-option) {
+        flex: 1 1 0;
+      }
+    }
+  }
+
+  // The view's own controls lead; where the settings no longer fit beside them they wrap together to
+  // a row of their own, kept at the right — below compact always, sharing it equally
   &--led &__toolbar {
     flex-wrap: wrap;
   }
 
-  &--led &__label {
+  &--led &__options {
+    flex: 0 1 auto;
     margin-left: auto;
-  }
-
-  &--led &__select {
-    flex: 1 1 rem(140);
-    max-width: rem(220);
 
     @include below-compact {
-      flex: 1 1 0;
-      max-width: none;
-      min-width: 0;
+      flex: 1 1 100%;
+      margin-left: 0;
     }
   }
 }

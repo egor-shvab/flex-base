@@ -2,7 +2,11 @@
   <div
     ref="shell"
     class="app-layout"
-    :class="{ 'app-layout--nav-open': isNavOpen, 'app-layout--nav-rail': isNavRail }"
+    :class="{
+      'app-layout--nav-open': isNavOpen,
+      'app-layout--nav-rail': isNavRail,
+      'app-layout--dense': isDenseShell,
+    }"
   >
     <header class="app-layout__header">
       <BaseButton
@@ -34,10 +38,12 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useAsyncData, useRoute } from '#imports'
 import { useActiveWorkspace } from '~/composables/useActiveWorkspace'
+import { useDenseView } from '~/composables/useDenseView'
 import { useNavRail } from '~/composables/useNavRail'
+import { provideShellNav } from '~/composables/useShellNav'
 import { useInvitationsStore } from '~/stores/invitations'
 import { useTablesStore } from '~/stores/tables'
 import { useWorkspacesStore } from '~/stores/workspaces'
@@ -71,6 +77,12 @@ await Promise.all([
 
 const isNavOpen = ref(false)
 const { isNavRail, toggleNavRail } = useNavRail()
+const { isDenseView } = useDenseView()
+
+/** From the route's meta, not the page: the shell renders before the page's setup runs. */
+const isDenseShell = computed(() => route.meta.denseShell === true && isDenseView.value)
+
+provideShellNav({ isNavOpen, toggleNav: () => (isNavOpen.value = !isNavOpen.value) })
 
 watch(
   () => route.fullPath,
@@ -83,7 +95,11 @@ const shell = useTemplateRef<HTMLElement>('shell')
 watch(isNavOpen, (isOpen) => {
   if (isOpen || !shell.value?.querySelector('#app-sidebar')?.contains(document.activeElement))
     return
-  shell.value.querySelector<HTMLElement>('[aria-controls="app-sidebar"]')?.focus()
+  // The shell's own toggle is undisplayed while a page's bar carries one
+  const toggles = shell.value.querySelectorAll<HTMLElement>('[aria-controls="app-sidebar"]')
+  Array.from(toggles)
+    .find((toggle) => toggle.getClientRects().length > 0)
+    ?.focus()
 })
 
 /**
@@ -145,6 +161,12 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
     padding: rem(18) rem(24) var(--main-padding-bottom);
   }
 
+  &--dense &__main {
+    --main-padding-bottom: #{rem(8)};
+
+    padding: rem(6) rem(8) var(--main-padding-bottom);
+  }
+
   @include below-shell {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
@@ -164,6 +186,23 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 
       padding: 0 calc(#{rem(12)} + env(safe-area-inset-right)) var(--main-padding-bottom)
         calc(#{rem(12)} + env(safe-area-inset-left));
+    }
+
+    // The page's bar takes the header's place, the sidebar's toggle with it
+    &--dense {
+      grid-template-rows: minmax(0, 1fr);
+
+      .app-layout__header {
+        display: none;
+      }
+    }
+
+    &--dense &__main {
+      --main-padding-bottom: calc(#{rem(8)} + env(safe-area-inset-bottom));
+
+      padding: calc(#{rem(6)} + env(safe-area-inset-top))
+        calc(#{rem(8)} + env(safe-area-inset-right)) var(--main-padding-bottom)
+        calc(#{rem(8)} + env(safe-area-inset-left));
     }
 
     // `visibility: hidden` too: translated alone, the panel stays focusable off-screen

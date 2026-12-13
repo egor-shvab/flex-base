@@ -282,6 +282,11 @@ lost when the other writes. _Revisit if view settings become shared._
 One layout per member and table, not per device: a column sized for a wide screen keeps its width
 on a narrow one, where the table scrolls sideways anyway. _Revisit if asked for per-device layouts._
 
+### The compact view is remembered by the browser, not the person
+
+A cookie, so a person who chose it on a laptop opens their phone full-size, and it applies to every
+table at once. _Revisit if asked for it per table or across devices._
+
 ### The pager's count stops at 1000; only the footer's is exact
 
 An exact count is `O(rows)` on every list. The pager reads `1–50 of 1000+`; Next still works
