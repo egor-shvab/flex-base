@@ -26,7 +26,6 @@ async function panel(props: IPanelProps = {}) {
   const wrapper = await mountTracked(RecordsBoardCardPanel, {
     attachTo: document.body,
     props: {
-      id: 'board-card',
       fields: props.fields ?? FIELDS,
       groupField: STAGE,
       chosenTitleField: props.chosenTitleField,
@@ -37,7 +36,6 @@ async function panel(props: IPanelProps = {}) {
       isAutomatic: props.isAutomatic ?? true,
     },
   })
-  await wrapper.get('#board-card').trigger('click')
   await nextTick()
   return wrapper
 }
@@ -137,5 +135,15 @@ describe('RecordsBoardCardPanel', () => {
     button('Reset to automatic')!.click()
 
     expect(wrapper.emitted('reset')).toHaveLength(1)
+  })
+
+  it('opens as a side drawer, closed from Done and on Escape', async () => {
+    const wrapper = await panel()
+
+    expect(document.querySelector('.base-modal--drawer')).not.toBeNull()
+    button('Done')!.click()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+
+    expect(wrapper.emitted('close')).toHaveLength(2)
   })
 })

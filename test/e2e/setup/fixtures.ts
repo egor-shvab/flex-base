@@ -183,6 +183,14 @@ export async function openRecordForm(page: Page, url: string): Promise<void> {
   await expect(page.getByRole('dialog')).toBeVisible()
 }
 
+/** Resolves once the view settings have been written; arm it before the change that writes them. */
+export function settingsSaved(page: Page) {
+  return page.waitForResponse(
+    (response) =>
+      response.url().includes('/view-settings') && response.request().method() === 'PUT',
+  )
+}
+
 export const companies = (page: Page): Promise<string[]> =>
   page.locator('tbody tr td:nth-child(2)').allInnerTexts()
 

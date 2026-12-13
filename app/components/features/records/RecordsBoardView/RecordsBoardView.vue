@@ -42,10 +42,20 @@
         @toggle="viewSettingsStore.toggleBoardColumn"
         @show-all="showAllColumns"
       />
-      <RecordsBoardCardPanel
+      <BaseButton
         :id="CARD_PANEL_ID"
         class="records-board-view__card"
         :class="{ 'records-board-view__card--first': !(isBoardReady && hiddenCount > 0) }"
+        variant="ghost"
+        prepend-icon="material-symbols:id-card-outline-rounded"
+        :selected="!isCardAutomatic"
+        icon-only-below-compact
+        @click="isCardPanelOpen = true"
+      >
+        Card
+      </BaseButton>
+      <LazyRecordsBoardCardPanel
+        v-if="isCardPanelOpen"
         :fields="fieldsStore.fields"
         :group-field="field"
         :chosen-title-field="viewSettingsStore.boardTitleField"
@@ -57,6 +67,7 @@
         @update:title-field-key="viewSettingsStore.setBoardTitleField"
         @update:card-field-keys="viewSettingsStore.setBoardCardFields"
         @reset="viewSettingsStore.resetBoardCard"
+        @close="isCardPanelOpen = false"
       />
     </template>
 
@@ -328,6 +339,8 @@ const cardLayout = computed<IBoardCardLayout>(() =>
       })
     : { titleField: undefined, automaticTitleField: undefined, fields: [] },
 )
+
+const isCardPanelOpen = ref(false)
 
 const isCardAutomatic = computed(
   () =>

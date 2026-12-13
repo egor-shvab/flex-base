@@ -990,8 +990,8 @@ autoscroll) and a drag library for one surface.
 ### A popover opened inside another does not close it
 
 `usePopover` keeps the open panels in order: a pointerdown inside one opened later counts as inside
-the earlier ones. A `BaseSelect` in the columns panel teleports its listbox to `<body>`, so without
-this, picking a width would close the panel it sits in. Rejected: a marker attribute on every
+the earlier ones. A `BaseSelect` inside a popover teleports its listbox to `<body>`, so without this,
+picking an option would close the panel it sits in. Rejected: a marker attribute on every
 panel, which would also hold open a popover beside the one clicked.
 
 `BasePopover`'s bottom sheet overrides the anchored position with `!important`: that position is an

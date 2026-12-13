@@ -1,66 +1,41 @@
 <template>
-  <BasePopover class="records-board-card-panel" label="Card">
-    <template #trigger="{ triggerAttrs, setTriggerRef, toggle }">
-      <BaseButton
-        :id="id"
-        :ref="setTriggerRef"
-        v-bind="triggerAttrs"
-        variant="ghost"
-        prepend-icon="material-symbols:id-card-outline-rounded"
-        :selected="!isAutomatic"
-        icon-only-below-compact
-        @click="toggle"
-      >
-        Card
+  <BaseModal title="Card" variant="drawer" @close="emit('close')">
+    <div class="records-board-card-panel">
+      <p class="g-note">Only you see what cards show.</p>
+
+      <BaseSelect
+        :id="`${panelId}-title`"
+        label="Title"
+        :options="titleOptions"
+        :model-value="toTitleSelectValue(chosenTitleField)"
+        @update:model-value="setTitleField"
+      />
+
+      <div class="records-board-card-panel__fields">
+        <span :id="fieldsHeadingId" class="records-board-card-panel__fields-heading"> Fields </span>
+        <span class="g-note"> Up to {{ BOARD_CARD_FIELDS_MAX }}, in the order shown. </span>
+      </div>
+      <BaseReorderList
+        ref="listRef"
+        class="records-board-card-panel__list"
+        :id-prefix="`${panelId}-field`"
+        :aria-labelledby="fieldsHeadingId"
+        :items="items"
+        @toggle="toggleField"
+        @move="moveField"
+      />
+    </div>
+
+    <template #footer>
+      <span class="g-note records-board-card-panel__summary">
+        {{ formatCount(cardFields.length, 'field') }} under the title
+      </span>
+      <BaseButton v-if="!isAutomatic" variant="secondary" @click="reset">
+        Reset to automatic
       </BaseButton>
+      <BaseButton @click="emit('close')">Done</BaseButton>
     </template>
-
-    <template #default="{ dismiss }">
-      <BasePopoverPanel
-        class="records-board-card-panel__panel"
-        heading="Card"
-        hint="Only you see what cards show."
-        @close="dismiss"
-      >
-        <div class="records-board-card-panel__body">
-          <BaseSelect
-            :id="`${id}-title`"
-            label="Title"
-            :options="titleOptions"
-            :model-value="toTitleSelectValue(chosenTitleField)"
-            @update:model-value="setTitleField"
-          />
-
-          <div class="records-board-card-panel__fields">
-            <span :id="fieldsHeadingId" class="records-board-card-panel__fields-heading">
-              Fields
-            </span>
-            <span class="records-board-card-panel__hint">
-              Up to {{ BOARD_CARD_FIELDS_MAX }}, in the order shown.
-            </span>
-          </div>
-          <BaseReorderList
-            ref="listRef"
-            class="records-board-card-panel__list"
-            :id-prefix="`${id}-field`"
-            :aria-labelledby="fieldsHeadingId"
-            :items="items"
-            @toggle="toggleField"
-            @move="moveField"
-          />
-        </div>
-
-        <template #footer>
-          <span class="records-board-card-panel__summary">
-            {{ formatCount(cardFields.length, 'field') }} under the title
-          </span>
-          <BaseButton v-if="!isAutomatic" variant="secondary" @click="reset">
-            Reset to automatic
-          </BaseButton>
-        </template>
-      </BasePopoverPanel>
-    </template>
-  </BasePopover>
+  </BaseModal>
 </template>
 
 <script setup lang="ts">
@@ -73,12 +48,10 @@ import type { IField } from '#shared/types/field'
 import { toCardColumns } from '#shared/utils/table-view'
 
 /**
- * The board's «Card» button and what it opens: the field titling each card, and the fields under
- * it, chosen and ordered. Until the member chooses, both follow their column layout.
+ * What the board's «Card» button opens: the field titling each card, and the fields under it,
+ * chosen and ordered. Until the member chooses, both follow their column layout.
  */
 const props = defineProps<{
-  /** The trigger's id; prefixes the panel's own controls. */
-  id: string
   /** Every field the member sees; Created and Updated join them in the list. */
   fields: IField[]
   groupField: IField
@@ -101,8 +74,10 @@ const emit = defineEmits<{
   'update:titleFieldKey': [key: string | null]
   'update:cardFieldKeys': [keys: string[]]
   reset: []
+  close: []
 }>()
 
+const panelId = useId()
 const fieldsHeadingId = useId()
 /** `BaseReorderList`'s exposed API; a generic component has no `InstanceType`. */
 const listRef = ref<{ focusFirst: () => void }>()
@@ -175,22 +150,7 @@ function reset() {
 
 <style lang="scss" scoped>
 .records-board-card-panel {
-  &__panel {
-    width: rem(340);
-
-    @include below-compact {
-      width: auto;
-    }
-  }
-
-  &__body {
-    @include stack(12);
-
-    flex: 1 1 auto;
-    min-height: 0;
-    padding: rem(12) rem(16) rem(6) rem(16);
-    overflow-y: auto;
-  }
+  @include stack(12);
 
   &__fields {
     @include stack(2);
@@ -201,12 +161,6 @@ function reset() {
     font-weight: 500;
   }
 
-  &__hint,
-  &__summary {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-  }
-
   // The checkboxes' own padding lines their labels up with the select's
   &__list {
     margin-inline: rem(-8);
@@ -214,6 +168,7 @@ function reset() {
 
   &__summary {
     flex: 1;
+    min-width: 0;
   }
 }
 </style>

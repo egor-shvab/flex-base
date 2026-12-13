@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, signInAsMember, test } from '~~/test/e2e/setup/fixtures'
+import { expect, settingsSaved, signInAsMember, test } from '~~/test/e2e/setup/fixtures'
 import type { ISeededTable } from '~~/test/e2e/setup/fixtures'
 
 let table: ISeededTable
@@ -34,14 +34,6 @@ test.beforeEach(async ({ seedTable }) => {
     ],
   )
 })
-
-/** Resolves once the view settings have been written. */
-function settingsSaved(page: Page) {
-  return page.waitForResponse(
-    (response) =>
-      response.url().includes('/view-settings') && response.request().method() === 'PUT',
-  )
-}
 
 async function openBoardByStage(page: Page) {
   await page.goto(table.url)
@@ -91,16 +83,16 @@ test('a member chooses what a card shows, and it survives a reload', async ({ pa
   await expect(lead.getByRole('article')).toContainText('Gavin')
 
   await page.getByRole('button', { name: 'Card', exact: true }).click()
-  const popover = page.getByRole('dialog', { name: 'Card' })
+  const drawer = page.getByRole('dialog', { name: 'Card' })
   let saved = settingsSaved(page)
-  await popover.getByRole('checkbox', { name: 'Owner' }).uncheck()
+  await drawer.getByRole('checkbox', { name: 'Owner' }).uncheck()
   await saved
   saved = settingsSaved(page)
-  await popover.getByRole('button', { name: /^Title/ }).click()
+  await drawer.getByRole('button', { name: /^Title/ }).click()
   await page.getByRole('option', { name: 'Owner' }).click()
   await saved
   saved = settingsSaved(page)
-  await popover.getByRole('checkbox', { name: 'Company' }).check()
+  await drawer.getByRole('checkbox', { name: 'Company' }).check()
   await saved
   await page.reload()
 

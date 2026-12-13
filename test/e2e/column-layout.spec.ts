@@ -45,6 +45,8 @@ test('a member hides, moves and sizes columns from the keyboard, and the layout 
 
   await columnsButton(page).focus()
   await page.keyboard.press('Enter')
+  await expect(panel(page)).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(panel(page).getByRole('button', { name: 'Close' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(panel(page).getByRole('checkbox', { name: 'Company' })).toBeFocused()
@@ -139,6 +141,7 @@ test('a width picked from the panel keeps the panel open, and sizes the column',
   await saved
 
   await expect(panel(page)).toBeVisible()
+  await panel(page).getByRole('button', { name: 'Done' }).click()
   await expect(page.getByRole('separator', { name: 'Resize Company' })).toHaveAttribute(
     'aria-valuenow',
     '320',

@@ -32,7 +32,6 @@ async function panel(props: IPanelProps = {}) {
       status: props.status ?? 'ready',
     },
   })
-  await wrapper.get('button[aria-haspopup="dialog"]').trigger('click')
   await nextTick()
   return wrapper
 }
@@ -147,8 +146,7 @@ describe('RecordsColumnsPanel', () => {
           })
       },
     })
-    const wrapper = await mountTracked(Host, { attachTo: document.body })
-    await wrapper.get('button[aria-haspopup="dialog"]').trigger('click')
+    await mountTracked(Host, { attachTo: document.body })
     await nextTick()
 
     async function press(name: string) {
@@ -168,14 +166,13 @@ describe('RecordsColumnsPanel', () => {
     expect(document.activeElement).toBe(button('Move Company down'))
   })
 
-  it('names how many columns are shown, and counts the hidden ones on its trigger', async () => {
-    const wrapper = await panel({
+  it('names how many columns are shown', async () => {
+    await panel({
       columns: setColumnHidden(COLUMNS, 'value', true),
       isDefault: false,
     })
 
     expect(dialog()?.textContent).toContain('3 of 4 columns shown')
-    expect(wrapper.get('button[aria-haspopup="dialog"]').text()).toContain('1 hidden')
   })
 
   it('offers a reset only for a layout that differs from the default', async () => {
@@ -206,13 +203,18 @@ describe('RecordsColumnsPanel', () => {
     expect(checkbox('Company')).toBeUndefined()
   })
 
-  it('closes on Escape and returns focus to its trigger', async () => {
+  it('opens as a side drawer', async () => {
+    await panel()
+
+    expect(document.querySelector('.base-modal--drawer')).not.toBeNull()
+  })
+
+  it('closes from Done and on Escape', async () => {
     const wrapper = await panel()
 
-    dialog()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-    await nextTick()
+    button('Done')!.click()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
 
-    expect(dialog()).toBeNull()
-    expect(document.activeElement).toBe(wrapper.get('button[aria-haspopup="dialog"]').element)
+    expect(wrapper.emitted('close')).toHaveLength(2)
   })
 })
