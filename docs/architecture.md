@@ -426,8 +426,9 @@ name, whatever its type, which would inherit the old values or fail to cast them
 `_count.records` (`decisions.md` → _The count is bounded, and Next does not read the page count_),
 `null` for a caller who reads only some of the table's records (`canCountRecords`).
 `TableColumnLayout` is one member's columns of one table, keyed `(memberId, tableId)` with the
-workspace in both foreign keys and cascading with either; a write drops the keys of fields the table
-no longer has, checked against all its fields, not the writer's visible ones.
+workspace in both foreign keys and cascading with either. A read and a write answer only the columns
+the caller sees — an entry for a field the role hides would say it exists; a write keeps the stored
+entries of such fields and drops the keys of fields the table no longer has.
 `TableViewSettings` is the same member × table row for the records page's view: `view` its own
 column, each view's choices in `config` (read through `viewConfigSchema`), so switching views keeps
 them. **A field key in it is judged on every read** against the fields the caller sees now, and an
@@ -597,7 +598,8 @@ Only what the name and the code do not say.
   then leaves the list alone, and the active view refreshes itself (`refreshActiveView`).
 - **`stores/record-board.ts`** / **`record-calendar.ts`** — take the query from the caller like the
   records store, are last-request-wins, and **never throw**: a failure is their own `status`, so the
-  page around them still works. A board's «Load more» dedupes by `id` and fails per column. A move
+  page around them still works. A board's «Load more» starts after the cards the column read, not
+  those a move put there (`placedRecordIds`), dedupes by `id` and fails per column. A move
   is optimistic — the card heads its new column until the server's record replaces it; a refusal
   puts it back, keeps the reason in `moveFailure` and rereads the board; one move per card at a
   time, since a second would carry the version the first replaced. A calendar day's full list

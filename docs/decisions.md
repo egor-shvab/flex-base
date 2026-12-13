@@ -447,7 +447,8 @@ layout is personal — sort, filters and search stay there. The row hangs off `W
 values still reach the client, and access is `RoleFieldAccess`'s alone.
 
 The client writes the whole layout after a pause, **never before one has loaded** — a write over an
-unread layout would erase it — and keeps the entries of fields the caller's role hides today.
+unread layout would erase it. The entries of fields the caller's role hides today never reach the
+client — one would tell them the field exists — and the server keeps them through every write.
 **Writes go one at a time and are never aborted**: an aborted request can still land after a newer
 one, so a reset could come back as the layout it replaced.
 Rejected: one row per field (a reorder rewrites them all), and `If-Match` (the only conflict is a

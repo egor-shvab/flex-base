@@ -46,8 +46,8 @@ export function buildLayoutColumns(columns: IField[], layout: TColumnLayout): IL
 }
 
 /**
- * Back to the stored form. Entries for columns this member cannot see — a field their role hides
- * today — are kept, so the layout returns with the access.
+ * Back to the stored form. Entries for columns not shown here — a field added since the fields were
+ * read — are kept; those of fields the role hides never reach the client, and the server keeps them.
  */
 export function toColumnLayout(
   layoutColumns: ILayoutColumn[],

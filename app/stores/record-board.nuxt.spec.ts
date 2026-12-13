@@ -313,6 +313,51 @@ describe('useRecordBoardStore', () => {
       await expect.poll(() => boardQueries).toHaveLength(2)
     })
 
+    it('asks a column’s next cards from the ones it read, not the ones moved in', async () => {
+      const store = useRecordBoardStore()
+      await store.fetchBoard(source(), QUERY)
+      await store.moveRecord(source(), QUERY, 'rec_1', null)
+      await store.moveRecord(source(), QUERY, 'rec_1', 'Won')
+      sliceResponse = { ...sliceResponse, records: [ACME, INITECH] }
+
+      await store.loadMoreColumn(source(), QUERY, 'Won')
+      await store.loadMoreColumn(source(), QUERY, 'Won')
+
+      expect(sliceQueries.map((query) => query.offset)).toEqual(['1', '3'])
+      expect(store.columns[1]?.records.map((r) => r.id)).toEqual(['rec_1', 'rec_2', 'rec_3'])
+    })
+
+    it('asks a page again when a card it read moves out while the page loads', async () => {
+      const store = useRecordBoardStore()
+      await store.fetchBoard(source(), QUERY)
+      shouldHoldSlice = true
+      sliceResponse = { ...sliceResponse, records: [INITECH] }
+      const loading = store.loadMoreColumn(source(), QUERY, 'Won')
+      await expect.poll(() => heldSlice).toBeDefined()
+
+      await store.moveRecord(source(), QUERY, 'rec_1', null)
+      heldSlice?.release()
+      await loading
+
+      expect(sliceQueries.map((query) => query.offset)).toEqual(['2', '1'])
+      expect(store.columns[1]?.records.map((r) => r.id)).toEqual(['rec_2', 'rec_3'])
+      expect(store.columns[1]?.moreStatus).toBe('ready')
+    })
+
+    it('counts a refused card as read again once it goes back', async () => {
+      const store = useRecordBoardStore()
+      await store.fetchBoard(source(), QUERY)
+      shouldHoldBoard = true
+      patchFailure = { statusCode: 403, statusMessage: 'No' }
+      await store.moveRecord(source(), QUERY, 'rec_2', null)
+
+      await store.loadMoreColumn(source(), QUERY, 'Won')
+
+      expect(sliceQueries[0]?.offset).toBe('2')
+      await expect.poll(() => heldBoard).toBeDefined()
+      heldBoard?.release()
+    })
+
     it('starts the next move without the last one’s failure', async () => {
       const store = useRecordBoardStore()
       await store.fetchBoard(source(), QUERY)
