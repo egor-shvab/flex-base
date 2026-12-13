@@ -17,6 +17,11 @@ import type {
 export interface IBoardColumnState extends IRecordBoardColumn {
   /** This column's «Load more»: `idle` until asked, `failed` until asked again. */
   moreStatus: TLoadStatus
+  /**
+   * Cards a move put here, not read from the server: the view's order may put them past the cards
+   * read, so they are no part of where the next page starts.
+   */
+  placedRecordIds: readonly string[]
 }
 
 /** Where a board is read from: the table, and the field it groups by. */
@@ -92,7 +97,11 @@ export const useRecordBoardStore = defineStore('record-board', () => {
       if (!isCurrent()) return
 
       boardVersion += 1
-      columns.value = response.columns.map((column) => ({ ...column, moreStatus: 'idle' }))
+      columns.value = response.columns.map((column) => ({
+        ...column,
+        moreStatus: 'idle',
+        placedRecordIds: [],
+      }))
       loadedWorkspaceAddress.value = workspaceAddress
       loadedTableAddress.value = tableAddress
       loadedGroupFieldKey.value = groupFieldKey
@@ -113,8 +122,10 @@ export const useRecordBoardStore = defineStore('record-board', () => {
   }
 
   /**
-   * The column's next cards after the ones it shows. A record already shown — moved into the
-   * column, or shifted by a delete since — is skipped rather than shown twice.
+   * The column's next cards after the ones it read. A record already shown — moved into the column,
+   * or shifted by a write since — is skipped rather than shown twice; one moved in and now read is
+   * no longer placed. A card read here that moved out meanwhile shortened the column under the
+   * offset, so a card would be skipped: the answer is dropped and the page asked again.
    */
   async function loadMoreColumn(
     source: IBoardSource,
@@ -125,6 +136,7 @@ export const useRecordBoardStore = defineStore('record-board', () => {
     if (!column || column.moreStatus === 'loading') return
 
     const version = boardVersion
+    const offset = column.records.length - column.placedRecordIds.length
     setColumn(value, (current) => ({ ...current, moreStatus: 'loading' }))
 
     try {
@@ -133,14 +145,26 @@ export const useRecordBoardStore = defineStore('record-board', () => {
         source.tableAddress,
         source.groupFieldKey,
         query,
-        { value, offset: column.records.length },
+        { value, offset },
       )
       if (version !== boardVersion) return
 
+      const current = columns.value.find((candidate) => candidate.value === value)
+      if (current && current.records.length - current.placedRecordIds.length < offset) {
+        setColumn(value, (shifted) => ({ ...shifted, moreStatus: 'idle' }))
+        return loadMoreColumn(source, query, value)
+      }
+
       setColumn(value, (current) => {
         const shownIds = new Set(current.records.map((record) => record.id))
+        const readIds = new Set(response.records.map((record) => record.id))
         const added = response.records.filter((record) => !shownIds.has(record.id))
-        return { ...current, records: [...current.records, ...added], moreStatus: 'ready' }
+        return {
+          ...current,
+          records: [...current.records, ...added],
+          moreStatus: 'ready',
+          placedRecordIds: current.placedRecordIds.filter((id) => !readIds.has(id)),
+        }
       })
       cacheReferences(source, response)
     } catch {
@@ -154,20 +178,25 @@ export const useRecordBoardStore = defineStore('record-board', () => {
     return columns.value.find((column) => column.records.some((record) => record.id === recordId))
   }
 
-  /** Takes the card out of whichever column holds it, and puts `card` at `index` of `toValue`'s. */
-  function placeCard(card: IRecord, toValue: string | null, index: number) {
+  /**
+   * Takes the card out of whichever column holds it, and puts `card` at `index` of `toValue`'s —
+   * placed there, unless it goes back to the column it was read in.
+   */
+  function placeCard(card: IRecord, toValue: string | null, index: number, isPlaced: boolean) {
     const fromColumn = findColumnOf(card.id)
     columns.value = columns.value.map((column) => {
-      let { records, count } = column
+      let { records, count, placedRecordIds } = column
       if (column === fromColumn) {
         records = records.filter((record) => record.id !== card.id)
+        placedRecordIds = placedRecordIds.filter((id) => id !== card.id)
         count -= 1
       }
       if (column.value === toValue) {
         records = [...records.slice(0, index), card, ...records.slice(index)]
+        if (isPlaced) placedRecordIds = [...placedRecordIds, card.id]
         count += 1
       }
-      return records === column.records ? column : { ...column, records, count }
+      return records === column.records ? column : { ...column, records, count, placedRecordIds }
     })
   }
 
@@ -201,7 +230,8 @@ export const useRecordBoardStore = defineStore('record-board', () => {
 
     movingRecordIds.add(recordId)
     moveFailure.value = null
-    placeCard({ ...stored, data: { ...stored.data, ...patch } }, toValue, 0)
+    const wasPlaced = fromColumn.placedRecordIds.includes(recordId)
+    placeCard({ ...stored, data: { ...stored.data, ...patch } }, toValue, 0, true)
 
     try {
       const response = await api.update(
@@ -214,7 +244,7 @@ export const useRecordBoardStore = defineStore('record-board', () => {
       if (version === boardVersion) replaceCard(response.record)
       return true
     } catch (error) {
-      if (version === boardVersion) placeCard(stored, fromColumn.value, fromIndex)
+      if (version === boardVersion) placeCard(stored, fromColumn.value, fromIndex, wasPlaced)
       moveFailure.value = { recordNumber: stored.number, message: getApiErrorMessage(error) }
       void fetchBoard(source, query)
       return false

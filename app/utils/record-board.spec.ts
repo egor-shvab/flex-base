@@ -24,7 +24,7 @@ const AUTOMATIC: IBoardCardChoice = { titleField: undefined, cardFieldKeys: null
 const STAGE = selectField(['Lead', { value: 'Won', color: 'green' }], { name: 'Stage' })
 
 function column(value: string | null, count: number): IBoardColumnState {
-  return { value, count, records: [], moreStatus: 'idle' }
+  return { value, count, records: [], moreStatus: 'idle', placedRecordIds: [] }
 }
 
 function shown(...fields: ReturnType<typeof textField>[]): ILayoutColumn[] {

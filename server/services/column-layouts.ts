@@ -4,6 +4,7 @@ import { isForeignKeyViolation } from '#server/db/prisma-errors'
 import { buildTableNotFoundError } from '#server/utils/table-access'
 import { CREATED_AT_KEY, UPDATED_AT_KEY } from '#shared/constants/filter'
 import type { TColumnLayout } from '#shared/types/column-layout'
+import type { IField } from '#shared/types/field'
 
 interface IColumnLayoutOwner {
   workspaceId: string
@@ -11,28 +12,61 @@ interface IColumnLayoutOwner {
   tableId: string
 }
 
-async function findColumnLayout(memberId: string, tableId: string): Promise<TColumnLayout | null> {
+function toVisibleKeys(fields: readonly IField[]): Set<string> {
+  return new Set([CREATED_AT_KEY, UPDATED_AT_KEY, ...fields.map((field) => field.key)])
+}
+
+async function findStoredLayout(
+  memberId: string,
+  tableId: string,
+): Promise<TColumnLayout | undefined> {
   const row = await prisma.tableColumnLayout.findUnique({
     where: { memberId_tableId: { memberId, tableId } },
     select: columnLayoutSelect,
   })
 
-  return row ? toSharedColumnLayout(row) : null
+  return row ? toSharedColumnLayout(row) : undefined
 }
 
 /**
- * Keys of fields since deleted are dropped against every field of the table, not the caller's
- * visible ones: a field their role hides keeps its entry, and the stored list stays within the cap.
+ * Only the columns the caller sees: an entry for a field their role hides would tell them it
+ * exists.
+ */
+async function findColumnLayout(
+  memberId: string,
+  tableId: string,
+  fields: readonly IField[],
+): Promise<TColumnLayout | undefined> {
+  const stored = await findStoredLayout(memberId, tableId)
+  if (!stored) return undefined
+
+  const visibleKeys = toVisibleKeys(fields)
+  return stored.filter((entry) => visibleKeys.has(entry.key))
+}
+
+/**
+ * `columns` lays out the columns the caller sees, `fields`; an entry for any other is dropped, and
+ * the answer is what was kept of them. The stored entries of fields their role hides stay, after
+ * these, so the layout returns with the access — and keys of fields since deleted go, checked
+ * against every field of the table.
  */
 async function setColumnLayout(
   { workspaceId, memberId, tableId }: IColumnLayoutOwner,
   columns: TColumnLayout,
+  fields: readonly IField[],
 ): Promise<TColumnLayout> {
-  const fields = await prisma.field.findMany({ where: { tableId }, select: { key: true } })
-  const knownKeys = new Set([CREATED_AT_KEY, UPDATED_AT_KEY, ...fields.map((field) => field.key)])
-  const kept = columns.filter((entry) => knownKeys.has(entry.key))
+  const [tableFields, stored] = await Promise.all([
+    prisma.field.findMany({ where: { tableId }, select: { key: true } }),
+    findStoredLayout(memberId, tableId),
+  ])
+  const visibleKeys = toVisibleKeys(fields)
+  const tableKeys = new Set(tableFields.map((field) => field.key))
+  const kept = columns.filter((entry) => visibleKeys.has(entry.key))
+  const keptHidden = (stored ?? []).filter(
+    (entry) => !visibleKeys.has(entry.key) && tableKeys.has(entry.key),
+  )
 
-  const json = toJsonColumns(kept)
+  const json = toJsonColumns([...kept, ...keptHidden])
 
   try {
     await prisma.tableColumnLayout.upsert({

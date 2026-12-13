@@ -3,6 +3,7 @@ import { Prisma } from '#server/generated/prisma/client'
 import { ColumnLayoutService } from '#server/services/column-layouts'
 import { CREATED_AT_KEY, UPDATED_AT_KEY } from '#shared/constants/filter'
 import type { TColumnLayout } from '#shared/types/column-layout'
+import { textField } from '~~/test/fixtures'
 import { prismaMock, resetPrismaMock } from '~~/test/prisma-mock'
 
 vi.mock('#server/db/prisma', async () => ({
@@ -15,39 +16,66 @@ const knownKey = (key: string) => ({ key })
 
 beforeEach(resetPrismaMock)
 
+const COMPANY = textField('company')
+const STAGE = textField('stage')
+
 describe('ColumnLayoutService.findColumnLayout', () => {
   it('reads the caller’s own row by member and table', async () => {
     const columns: TColumnLayout = [{ key: 'company', hidden: true, width: null }]
     prismaMock.tableColumnLayout.findUnique.mockResolvedValue({ columns })
 
-    await expect(ColumnLayoutService.findColumnLayout('mem_1', 'tbl_deals')).resolves.toEqual(
-      columns,
-    )
+    await expect(
+      ColumnLayoutService.findColumnLayout('mem_1', 'tbl_deals', [COMPANY]),
+    ).resolves.toEqual(columns)
     expect(prismaMock.tableColumnLayout.findUnique).toHaveBeenCalledWith({
       where: { memberId_tableId: { memberId: 'mem_1', tableId: 'tbl_deals' } },
       select: { columns: true },
     })
   })
 
-  it('is null for a member who never changed the layout', async () => {
+  it('answers only the columns the caller sees, keeping the record columns', async () => {
+    prismaMock.tableColumnLayout.findUnique.mockResolvedValue({
+      columns: [
+        { key: 'secret', hidden: false, width: 320 },
+        { key: CREATED_AT_KEY, hidden: true, width: null },
+        { key: 'company', hidden: false, width: null },
+      ],
+    })
+
+    const columns = await ColumnLayoutService.findColumnLayout('mem_1', 'tbl_deals', [COMPANY])
+
+    expect(columns?.map((entry) => entry.key)).toEqual([CREATED_AT_KEY, 'company'])
+  })
+
+  it('is undefined for a member who never changed the layout', async () => {
     prismaMock.tableColumnLayout.findUnique.mockResolvedValue(null)
 
-    await expect(ColumnLayoutService.findColumnLayout('mem_1', 'tbl_deals')).resolves.toBeNull()
+    await expect(
+      ColumnLayoutService.findColumnLayout('mem_1', 'tbl_deals', [COMPANY]),
+    ).resolves.toBeUndefined()
   })
 
   it('fails on a stored row that no longer fits the schema rather than passing it on', async () => {
     prismaMock.tableColumnLayout.findUnique.mockResolvedValue({ columns: [{ key: 'company' }] })
 
-    await expect(ColumnLayoutService.findColumnLayout('mem_1', 'tbl_deals')).rejects.toThrow()
+    await expect(
+      ColumnLayoutService.findColumnLayout('mem_1', 'tbl_deals', [COMPANY]),
+    ).rejects.toThrow()
   })
 })
 
 describe('ColumnLayoutService.setColumnLayout', () => {
   beforeEach(() => {
     prismaMock.tableColumnLayout.upsert.mockResolvedValue({ tableId: OWNER.tableId })
+    prismaMock.tableColumnLayout.findUnique.mockResolvedValue(null)
   })
 
-  it('drops keys of fields the table no longer has, keeping the record columns', async () => {
+  const storedColumns = () => {
+    const [call] = prismaMock.tableColumnLayout.upsert.mock.calls
+    return (call?.[0].update.columns as TColumnLayout).map((entry) => entry.key)
+  }
+
+  it('keeps only the columns the caller sees, the record columns included', async () => {
     prismaMock.field.findMany.mockResolvedValue([knownKey('company'), knownKey('secret')])
     const columns: TColumnLayout = [
       { key: 'deleted_field', hidden: true, width: null },
@@ -57,24 +85,44 @@ describe('ColumnLayoutService.setColumnLayout', () => {
       { key: UPDATED_AT_KEY, hidden: false, width: null },
     ]
 
-    const kept = await ColumnLayoutService.setColumnLayout(OWNER, columns)
+    const kept = await ColumnLayoutService.setColumnLayout(OWNER, columns, [COMPANY])
 
-    expect(kept.map((entry) => entry.key)).toEqual([
-      'secret',
-      CREATED_AT_KEY,
-      'company',
-      UPDATED_AT_KEY,
-    ])
+    expect(kept.map((entry) => entry.key)).toEqual([CREATED_AT_KEY, 'company', UPDATED_AT_KEY])
+    expect(storedColumns()).toEqual([CREATED_AT_KEY, 'company', UPDATED_AT_KEY])
   })
 
-  it('checks keys against every field of the table, not only those the caller sees', async () => {
+  it('keeps the stored entries of fields the role hides, after the sent ones, and never answers them', async () => {
+    prismaMock.field.findMany.mockResolvedValue([knownKey('company'), knownKey('secret')])
+    prismaMock.tableColumnLayout.findUnique.mockResolvedValue({
+      columns: [
+        { key: 'secret', hidden: false, width: 320 },
+        { key: 'deleted_field', hidden: true, width: null },
+        { key: 'company', hidden: false, width: null },
+      ],
+    })
+
+    const kept = await ColumnLayoutService.setColumnLayout(
+      OWNER,
+      [{ key: 'company', hidden: true, width: null }],
+      [COMPANY],
+    )
+
+    expect(kept).toEqual([{ key: 'company', hidden: true, width: null }])
+    expect(storedColumns()).toEqual(['company', 'secret'])
+  })
+
+  it('reads every field of the table and the caller’s stored row', async () => {
     prismaMock.field.findMany.mockResolvedValue([])
 
-    await ColumnLayoutService.setColumnLayout(OWNER, [])
+    await ColumnLayoutService.setColumnLayout(OWNER, [], [STAGE])
 
     expect(prismaMock.field.findMany).toHaveBeenCalledWith({
       where: { tableId: OWNER.tableId },
       select: { key: true },
+    })
+    expect(prismaMock.tableColumnLayout.findUnique).toHaveBeenCalledWith({
+      where: { memberId_tableId: { memberId: OWNER.memberId, tableId: OWNER.tableId } },
+      select: { columns: true },
     })
   })
 
@@ -82,7 +130,7 @@ describe('ColumnLayoutService.setColumnLayout', () => {
     prismaMock.field.findMany.mockResolvedValue([knownKey('company')])
     const columns: TColumnLayout = [{ key: 'company', hidden: true, width: null }]
 
-    await ColumnLayoutService.setColumnLayout(OWNER, columns)
+    await ColumnLayoutService.setColumnLayout(OWNER, columns, [COMPANY])
 
     expect(prismaMock.tableColumnLayout.upsert).toHaveBeenCalledWith({
       where: { memberId_tableId: { memberId: OWNER.memberId, tableId: OWNER.tableId } },
@@ -98,7 +146,7 @@ describe('ColumnLayoutService.setColumnLayout', () => {
       new Prisma.PrismaClientKnownRequestError('fk', { code: 'P2003', clientVersion: '7.9.0' }),
     )
 
-    await expect(ColumnLayoutService.setColumnLayout(OWNER, [])).rejects.toMatchObject({
+    await expect(ColumnLayoutService.setColumnLayout(OWNER, [], [])).rejects.toMatchObject({
       statusCode: 404,
     })
   })
@@ -107,7 +155,9 @@ describe('ColumnLayoutService.setColumnLayout', () => {
     prismaMock.field.findMany.mockResolvedValue([])
     prismaMock.tableColumnLayout.upsert.mockRejectedValue(new Error('connection lost'))
 
-    await expect(ColumnLayoutService.setColumnLayout(OWNER, [])).rejects.toThrow('connection lost')
+    await expect(ColumnLayoutService.setColumnLayout(OWNER, [], [])).rejects.toThrow(
+      'connection lost',
+    )
   })
 })
 

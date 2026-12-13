@@ -310,9 +310,11 @@ two capped counts. _Revisit with the footer, on the first table where it shows._
 
 ### A board's «Load more» pages by offset
 
-The next cards of a column start at the number it already shows. A card moved in or out meanwhile
-shifts that, so one may be skipped; one shown twice is dropped by `id`. A reload shows every card.
-_Revisit if moves and paging in one column become common: a keyset cursor on the sort is the fix._
+The next cards of a column start after the ones it read — a card moved in on this board is not
+counted, since the sort may put it further on. A card read there that moves out while a page loads has the page
+asked again. A write by someone else meanwhile still shifts the
+column, so a card may be skipped; one shown twice is dropped by `id`. A reload shows every card.
+_Revisit if shared boards edited at once become common: a keyset cursor on the sort is the fix._
 
 ### A card cannot be ordered by hand
 

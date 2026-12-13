@@ -85,19 +85,48 @@ describe('a member’s column layout', () => {
     expect(columns).toEqual(LAYOUT)
   })
 
-  it('keeps the entry of a field the writer’s role hides', async () => {
-    const secret = await createField(table.id, { key: 'secret', type: 'TEXT', order: 1 })
-    const { id: roleId } = await prisma.workspaceRole.findUniqueOrThrow({
-      where: { workspaceId_name: { workspaceId: ada.workspace.id, name: 'Editor' } },
-      select: { id: true },
-    })
-    await prisma.roleFieldAccess.create({
-      data: { workspaceId: ada.workspace.id, roleId, fieldId: secret.id, access: 'HIDDEN' },
-    })
-    await addMember(ada.workspace.id, mallory.id, 'Editor')
-    const columns = [{ key: 'secret', hidden: false, width: 320 }]
+  describe('a field the member’s role hides', () => {
+    const SECRET_ENTRY = { key: 'secret', hidden: false, width: 320 }
+    const COMPANY_ENTRY = { key: 'company', hidden: true, width: null }
 
-    await expect(write(mallory, columns)).resolves.toEqual({ columns })
+    async function hideFromEditors(fieldId: string) {
+      const { id: roleId } = await prisma.workspaceRole.findUniqueOrThrow({
+        where: { workspaceId_name: { workspaceId: ada.workspace.id, name: 'Editor' } },
+        select: { id: true },
+      })
+      await prisma.roleFieldAccess.create({
+        data: { workspaceId: ada.workspace.id, roleId, fieldId, access: 'HIDDEN' },
+      })
+    }
+
+    beforeEach(async () => {
+      await addMember(ada.workspace.id, mallory.id, 'Editor')
+    })
+
+    it('is answered alike whether the field exists or not', async () => {
+      const secret = await createField(table.id, { key: 'secret', type: 'TEXT', order: 1 })
+      await hideFromEditors(secret.id)
+
+      await expect(write(mallory, [SECRET_ENTRY])).resolves.toEqual({ columns: [] })
+      await expect(write(mallory, [{ ...SECRET_ENTRY, key: 'nope' }])).resolves.toEqual({
+        columns: [],
+      })
+      await expect(read(mallory)).resolves.toEqual({ columns: [] })
+    })
+
+    it('keeps its stored entry through writes, and returns it with the access', async () => {
+      const secret = await createField(table.id, { key: 'secret', type: 'TEXT', order: 1 })
+      await write(mallory, [SECRET_ENTRY, COMPANY_ENTRY])
+      await hideFromEditors(secret.id)
+
+      await expect(read(mallory)).resolves.toEqual({ columns: [COMPANY_ENTRY] })
+      await write(mallory, [{ ...COMPANY_ENTRY, hidden: false }])
+      await prisma.roleFieldAccess.deleteMany({ where: { fieldId: secret.id } })
+
+      await expect(read(mallory)).resolves.toEqual({
+        columns: [{ ...COMPANY_ENTRY, hidden: false }, SECRET_ENTRY],
+      })
+    })
   })
 
   it('is cleared by a reset, which also succeeds when nothing is stored', async () => {
