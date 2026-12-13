@@ -98,6 +98,11 @@ const label = computed(() => buildRecordLabel(props.record, props.titleField?.ke
   border-radius: var(--radius-lg);
   background: var(--color-surface);
 
+  @include in-dense {
+    gap: rem(4);
+    padding: rem(6) rem(8);
+  }
+
   &--draggable {
     cursor: grab;
   }
@@ -118,6 +123,10 @@ const label = computed(() => buildRecordLabel(props.record, props.titleField?.ke
     flex: none;
     // The 36px button keeps its target while the row stays the title's height
     margin: rem(-6) rem(-8) rem(-6) auto;
+
+    @include in-dense {
+      margin: rem(-2) rem(-5) rem(-2) auto;
+    }
   }
 
   &__title {
@@ -147,6 +156,10 @@ const label = computed(() => buildRecordLabel(props.record, props.titleField?.ke
     @include stack(6);
 
     margin: 0;
+
+    @include in-dense {
+      gap: rem(4);
+    }
   }
 
   &__field {

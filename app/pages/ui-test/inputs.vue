@@ -361,6 +361,16 @@
         />
         <template #readout>{{ segments.icons }}</template>
       </UiTestSpecimen>
+      <UiTestSpecimen label="icons only · labels as tooltips">
+        <BaseSegmented
+          id="segmented-icon-only"
+          v-model="segments.icons"
+          aria-label="View"
+          :options="ICON_OPTIONS"
+          icon-only
+        />
+        <template #readout>{{ segments.icons }}</template>
+      </UiTestSpecimen>
       <UiTestSpecimen label="model matches no option">
         <BaseSegmented
           id="segmented-none"

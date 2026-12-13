@@ -1,17 +1,20 @@
 <template>
   <div class="record-board-column">
     <div class="record-board-column__head">
-      <BaseDot :color="view.color" />
-      <!-- Focusable from script: a card moved off a phone's tab leaves focus here -->
+      <BaseDot v-if="!nameHidden" :color="view.color" />
+      <!-- Focusable from script: a card moved to a hidden column leaves focus here -->
       <h3
         :id="headingId"
         class="record-board-column__name"
-        :class="{ 'record-board-column__name--muted': column.value === null }"
+        :class="{
+          'record-board-column__name--muted': column.value === null,
+          'g-visually-hidden': nameHidden,
+        }"
         tabindex="-1"
       >
         {{ name }}
       </h3>
-      <span class="record-board-column__count">
+      <span class="record-board-column__count" :class="{ 'g-visually-hidden': nameHidden }">
         {{ column.count
         }}<span class="g-visually-hidden">{{ column.count === 1 ? ' record' : ' records' }}</span>
       </span>
@@ -113,6 +116,8 @@ const props = defineProps<{
   dragCardId: string | null
   /** A dragged card is over this column, and may be dropped in it. */
   isDropTarget: boolean
+  /** A tab already shows its name and count: they stay for assistive technology alone. */
+  nameHidden?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -161,6 +166,10 @@ watch(
 .record-board-column {
   @include stack(8);
 
+  @include in-dense {
+    gap: rem(4);
+  }
+
   &__head {
     display: flex;
     align-items: center;
@@ -194,8 +203,9 @@ watch(
     margin-left: auto;
   }
 
+  // Its icon over the cards' own menus below
   &__menu {
-    margin-right: rem(-6);
+    margin-right: rem(3);
   }
 
   &__count + &__menu {
@@ -226,6 +236,10 @@ watch(
     margin: 0;
     padding: 0;
     list-style: none;
+
+    @include in-dense {
+      gap: rem(6);
+    }
   }
 
   &__empty {

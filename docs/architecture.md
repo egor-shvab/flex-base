@@ -698,6 +698,9 @@ _(unit)_ logic a component spec pins. Four clauses are approximated rather than 
   and Escape returns to it; at 375px a tapped day lists its records under the month with «Show N
   more»; a day's `+` opens the create form on that day and the record lands in it; axe and target
   size on both. The grid's arithmetic is _(unit)_.
+- **Compact view:** turned on from the keyboard, it survives a reload with no console error; on a
+  phone the page's bar opens the sidebar and Escape returns focus to it; axe and target size at
+  1280px and 375px.
 - **Members:** an invited person sees the switcher's count, accepts, and lands in the workspace; a
   role change takes effect on their next page; removal sends them to the workspace's 404; a revoked
   invitation answers "This invitation is no longer valid"; the owner hands a workspace over and

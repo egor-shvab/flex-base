@@ -1,0 +1,11 @@
+@use '../mixins' as *;
+
+// The dense tier: every control inside draws at `--control-height-dense`. Below compact the house
+// height stays, since a finger, not a pointer, aims there.
+.g-dense {
+  @include above-compact {
+    --control-height: var(--control-height-dense);
+    --control-padding-x: var(--control-padding-x-dense);
+    --control-padding-y: var(--control-padding-y-dense);
+  }
+}

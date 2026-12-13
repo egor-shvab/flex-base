@@ -337,8 +337,9 @@ replaces the keyboard walk.
   indicator** (`docs/decisions.md` → _Focus is never removed, only restyled_).
 - **Target size ≥ 24×24** (SC 2.5.8). The house floor is `--control-height` (36px) for anything that
   edits or commits a value; **compact chrome** — pager cells (30px), a chip's remove button and a
-  calendar day's `+` (24px) — is the only tier below. Content-sized controls need **both** axes
-  floored. 44×44 is AAA — never quote it as the AA bar.
+  calendar day's `+` (24px) — is the only tier below, besides the **dense tier**: inside `.g-dense`
+  (the records page's compact view, above compact only) `--control-height` is 28px, which nothing
+  else may set. Content-sized controls need **both** axes floored. 44×44 is AAA — never quote it as the AA bar.
 - The gate (`test/e2e/accessibility.spec.ts`, `test/e2e/setup/a11y.ts`) encodes three SC 2.5.8
   exceptions — `.g-text-link` inline, an `<input>` whose wrapping `<label>` is the target, anything
   not rendered. **Do not add a fourth to make a failure go away.**

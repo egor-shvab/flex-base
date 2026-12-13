@@ -219,7 +219,7 @@ test('on a phone, a card moves to another tab through a bottom sheet', async ({ 
   await saved
 
   await expect(sheet).toHaveCount(0)
-  await expect(panel.getByRole('heading', { name: 'No Stage' })).toBeFocused()
+  await expect(panel).toBeFocused()
   await expect(page.getByRole('tab', { name: /^Won/ })).toContainText(String(WON_COUNT + 1))
 })
 

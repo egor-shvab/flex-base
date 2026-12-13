@@ -1,8 +1,27 @@
 <template>
-  <section class="records-page">
+  <section class="records-page" :class="{ 'records-page--dense g-dense': isDenseView }">
     <div class="records-page__top">
-      <BasePageHead :title="table?.name ?? ''" :crumbs="breadcrumbs">
+      <BasePageHead :title="table?.name ?? ''" :crumbs="breadcrumbs" :dense="isDenseView">
+        <template v-if="isDenseView && shellNav" #leading>
+          <BaseButton
+            class="records-page__nav-toggle"
+            variant="secondary"
+            prepend-icon="material-symbols:menu-rounded"
+            label="Show tables"
+            :aria-expanded="shellNav.isNavOpen.value"
+            aria-controls="app-sidebar"
+            @click="shellNav.toggleNav"
+          />
+        </template>
         <template #crumbs-actions>
+          <BaseButton
+            variant="ghost"
+            prepend-icon="material-symbols:density-small-rounded"
+            label="Compact view"
+            :selected="isDenseView"
+            :aria-pressed="isDenseView"
+            @click="toggleDenseView"
+          />
           <BaseButton
             variant="ghost"
             prepend-icon="material-symbols:settings-outline-rounded"
@@ -22,40 +41,41 @@
             Add record
           </BaseButton>
         </template>
+        <template v-if="hasFields" #toolbar>
+          <div class="records-page__toolbar">
+            <RecordsViewSwitcher class="records-page__views" :icon-only="isDenseView" />
+            <BaseInput
+              id="records-search"
+              class="records-page__search"
+              :model-value="queryState.search"
+              type="text"
+              icon="material-symbols:search-rounded"
+              aria-label="Search this table"
+              placeholder="Search records"
+              trim
+              :debounce="QUERY_DEBOUNCE_MS"
+              @update:model-value="applySearch"
+            />
+            <BaseButton
+              variant="ghost"
+              prepend-icon="material-symbols:filter-list-rounded"
+              :selected="activeFilterCount > 0"
+              @click="isFilterPanelOpen = true"
+            >
+              Filters
+              <BaseCount v-if="activeFilterCount > 0">{{ activeFilterCount }}</BaseCount>
+            </BaseButton>
+            <RecordsColumnsPanel
+              :columns="layoutColumns"
+              :is-default="isLayoutDefault"
+              :status="columnLayoutStore.status"
+              @update:columns="applyLayoutColumns"
+              @reset="resetLayout"
+              @retry="retryLayout"
+            />
+          </div>
+        </template>
       </BasePageHead>
-
-      <div v-if="hasFields" class="records-page__toolbar">
-        <RecordsViewSwitcher class="records-page__views" />
-        <BaseInput
-          id="records-search"
-          class="records-page__search"
-          :model-value="queryState.search"
-          type="text"
-          icon="material-symbols:search-rounded"
-          aria-label="Search this table"
-          placeholder="Search records"
-          trim
-          :debounce="QUERY_DEBOUNCE_MS"
-          @update:model-value="applySearch"
-        />
-        <BaseButton
-          variant="ghost"
-          prepend-icon="material-symbols:filter-list-rounded"
-          :selected="activeFilterCount > 0"
-          @click="isFilterPanelOpen = true"
-        >
-          Filters
-          <BaseCount v-if="activeFilterCount > 0">{{ activeFilterCount }}</BaseCount>
-        </BaseButton>
-        <RecordsColumnsPanel
-          :columns="layoutColumns"
-          :is-default="isLayoutDefault"
-          :status="columnLayoutStore.status"
-          @update:columns="applyLayoutColumns"
-          @reset="resetLayout"
-          @retry="retryLayout"
-        />
-      </div>
     </div>
 
     <RecordsHiddenSort
@@ -67,6 +87,7 @@
 
     <RecordsFilterSummary
       v-if="hasFields && isNarrowed"
+      class="records-page__summary"
       :fields="fieldsStore.fields"
       :filters="filters"
       :search="queryState.search"
@@ -228,15 +249,17 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { navigateTo, useAsyncData, useRoute, useSeoMeta } from '#imports'
+import { definePageMeta, navigateTo, useAsyncData, useRoute, useSeoMeta } from '#imports'
 import { useAccessResync } from '~/composables/useAccessResync'
 import { useActiveWorkspace } from '~/composables/useActiveWorkspace'
 import { QUERY_DEBOUNCE_MS } from '~/composables/useDebouncedModel'
 import { useDeleteConfirm } from '~/composables/useDeleteConfirm'
+import { useDenseView } from '~/composables/useDenseView'
 import { useEntityFormModal } from '~/composables/useEntityFormModal'
 import { useRecordAggregates } from '~/composables/useRecordAggregates'
 import { useRecordDetail } from '~/composables/useRecordDetail'
 import { useRecordListQuery } from '~/composables/useRecordListQuery'
+import { useShellNav } from '~/composables/useShellNav'
 import { useTableLoader } from '~/composables/useTableLoader'
 import { useColumnLayout } from '~/composables/useColumnLayout'
 import { useAuthStore } from '~/stores/auth'
@@ -255,6 +278,8 @@ import type { IRecord, TRecordData } from '#shared/types/record'
 import { hasRecordAction } from '#shared/utils/permissions'
 import { canDeleteRecord, canUpdateRecord } from '#shared/utils/table-access'
 
+definePageMeta({ denseShell: true })
+
 const route = useRoute()
 const loadTable = useTableLoader()
 const authStore = useAuthStore()
@@ -267,6 +292,8 @@ const viewSettingsStore = useViewSettingsStore()
 const workspaceAddress = route.params.workspaceAddress as string
 const tableAddress = route.params.tableAddress as string
 const { hasPermission } = useActiveWorkspace()
+const { isDenseView, toggleDenseView } = useDenseView()
+const shellNav = useShellNav()
 
 const canManageTables = computed(() => hasPermission('TABLES_MANAGE'))
 
@@ -555,15 +582,26 @@ const {
   height: 100%;
 
   &__top {
-    @include stack(14);
-
     flex: none;
     margin-bottom: rem(20);
 
     // Every pixel here is taken from the rows, which are what the page is for
     @include below-compact {
-      gap: rem(10);
       margin-bottom: rem(12);
+    }
+  }
+
+  &--dense &__top {
+    margin-bottom: rem(6);
+  }
+
+  // Only where the shell's header, which holds its own, is gone. Two classes, to outrank
+  // `BaseButton`'s own `display` whatever order the stylesheets load in
+  &--dense &__nav-toggle {
+    display: none;
+
+    @include below-shell {
+      display: inline-flex;
     }
   }
 
@@ -586,8 +624,37 @@ const {
     max-width: rem(300);
   }
 
+  &--dense &__toolbar {
+    gap: rem(6);
+  }
+
+  &--dense &__views {
+    @include below-compact {
+      flex: none;
+    }
+  }
+
+  // Below compact the search takes a row of its own, under the views and their controls
+  &--dense &__search {
+    max-width: rem(240);
+
+    @include below-compact {
+      flex-basis: 100%;
+      order: 1;
+      max-width: none;
+    }
+  }
+
+  &--dense &__summary {
+    margin-bottom: rem(6);
+  }
+
   &__failed {
     margin-bottom: rem(16);
+  }
+
+  &--dense &__failed {
+    margin-bottom: rem(6);
   }
 
   &__body {

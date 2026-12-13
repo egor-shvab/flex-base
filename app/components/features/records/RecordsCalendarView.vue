@@ -38,18 +38,16 @@
     </template>
 
     <template #toolbar>
-      <BaseSelect
+      <RecordsViewOption
         :id="TITLE_SELECT_ID"
-        class="records-calendar-view__option records-calendar-view__option--first"
-        aria-label="Title"
+        label="Title"
         :options="titleOptions"
         :model-value="toTitleSelectValue(viewSettingsStore.calendarTitleField)"
         @update:model-value="setTitleField"
       />
-      <BaseSelect
+      <RecordsViewOption
         :id="COLOUR_SELECT_ID"
-        class="records-calendar-view__option"
-        aria-label="Colour"
+        label="Colour"
         :options="colourOptions"
         :model-value="colourField?.key ?? NO_COLOUR_KEY"
         @update:model-value="setColourField"
@@ -73,6 +71,7 @@
           <div class="records-calendar-view__desktop" :aria-busy="isCalendarLoading">
             <div class="records-calendar-view__scroller">
               <BaseMonthGrid
+                class="records-calendar-view__grid"
                 :label="monthTitle"
                 :weeks="grid.weeks"
                 :today-date="todayDate"
@@ -566,25 +565,6 @@ watch(
     }
   }
 
-  &__option {
-    flex: 1 1 rem(120);
-    max-width: rem(180);
-
-    @include below-compact {
-      flex: 1 1 0;
-      max-width: none;
-      min-width: 0;
-    }
-
-    &--first {
-      margin-left: auto;
-
-      @include below-compact {
-        margin-left: 0;
-      }
-    }
-  }
-
   &__body {
     display: flex;
     flex-direction: column;
@@ -615,6 +595,11 @@ watch(
     flex: 1;
     min-height: 0;
     overflow: auto;
+  }
+
+  // At least the room it is given: weeks grow from their own height to fill it, never shrink
+  &__grid {
+    height: 100%;
   }
 
   // Shown where a pointer rests or focus is, and always where nothing can hover
@@ -698,6 +683,10 @@ watch(
     border-top: 1px solid var(--color-border);
     border-radius: 0 0 var(--radius-lg) var(--radius-lg);
     background: var(--color-canvas);
+
+    @include in-dense {
+      padding-block: rem(6);
+    }
   }
 
   &__outside {

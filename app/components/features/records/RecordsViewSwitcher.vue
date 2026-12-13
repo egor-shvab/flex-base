@@ -5,6 +5,7 @@
     class="records-view-switcher"
     aria-label="View"
     :options="VIEW_OPTIONS"
+    :icon-only="iconOnly"
     :model-value="viewSettingsStore.settings.view"
     @update:model-value="chooseView"
   />
@@ -14,6 +15,11 @@
 import { useViewSettingsStore } from '~/stores/view-settings'
 import type { ISegmentedOption } from '~/types/select'
 import type { TTableViewKind } from '#shared/types/view-settings'
+
+defineProps<{
+  /** Each view shows only its icon, its name still naming it. */
+  iconOnly?: boolean
+}>()
 
 const VIEW_OPTIONS: ISegmentedOption<TTableViewKind>[] = [
   { value: 'TABLE', label: 'Table', icon: 'material-symbols:table-outline-rounded' },

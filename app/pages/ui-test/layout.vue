@@ -4,6 +4,8 @@
     <BasePageHead
       title="Layout"
       :crumbs="[{ label: 'Showcase', to: '/ui-test' }, { label: 'Layout' }]"
+      :dense="isHeadDense"
+      :class="{ 'g-dense': isHeadDense }"
     >
       <template #crumbs-actions>
         <BaseButton
@@ -24,10 +26,22 @@
           Page action
         </BaseButton>
       </template>
+      <template #toolbar>
+        <BaseButton
+          variant="ghost"
+          prepend-icon="material-symbols:close-fullscreen-rounded"
+          :selected="isHeadDense"
+          :aria-pressed="isHeadDense"
+          @click="isHeadDense = !isHeadDense"
+        >
+          Dense
+        </BaseButton>
+      </template>
       The blocks a page is built from. This head is itself <code>BasePageHead</code> — crumbs with
       their action, the page action at the right edge and this line; below 640px the step back,
-      title and both actions share one row. The page action has been pressed {{ headActionCount }}
-      {{ headActionCount === 1 ? 'time' : 'times' }}.
+      title and both actions share one row, the toolbar under them. Dense puts everything in one row
+      above 640px, the trail's current step standing for the title. The page action has been pressed
+      {{ headActionCount }} {{ headActionCount === 1 ? 'time' : 'times' }}.
     </BasePageHead>
 
     <UiTestSection title="Section head" component="BaseSectionHead">
@@ -239,6 +253,7 @@ import { useSeoMeta } from '#imports'
 useSeoMeta({ title: 'Layout · Component showcase' })
 
 const headActionCount = ref(0)
+const isHeadDense = ref(false)
 const workspaceName = ref('Demo workspace')
 </script>
 

@@ -12,7 +12,9 @@
         @click="toggle"
       >
         Hidden columns
-        <BaseCount>{{ hiddenCount }}</BaseCount>
+        <template #count>
+          <BaseCount>{{ hiddenCount }}</BaseCount>
+        </template>
       </BaseButton>
     </template>
 

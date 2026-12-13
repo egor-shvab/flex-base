@@ -1144,6 +1144,22 @@ the width the caller left. Rejected: a JS breakpoint gating a `rail` prop (a ser
 know the window, and the page would hydrate into another layout), and `localStorage` (a folded
 sidebar would open wide, then jump).
 
+### The compact view is a token scope and a cookie, not a member's row
+
+The records page's compact view is `.g-dense` on the page: it re-points `--control-height` and its
+paddings, so every control, the table's rows (written against the variable) and the views'
+toolbars shrink with no prop anywhere; spacing no control token carries (a board card's padding, a
+view's header) tightens through `in-dense`, a plain `.g-dense &` — never `:global()`, which in a
+scoped block replaces the whole selector with `.g-dense`. Teleported dialogs and popovers escape the scope and keep
+the house height, as do phones, where a finger aims. The layout learns it from the route's
+`denseShell` meta plus the cookie, never from the page, whose setup runs after the shell has
+rendered. Below the shell the page's head carries the sidebar's toggle (`useShellNav`) in place of
+the shell's header. The choice is a cookie (`useDenseView`), like the rail: it is how this screen
+is drawn, not what the person chose to see, so unlike the column layout and the view it stays on
+the browser. Rejected: `localStorage` (the page would render full-size, then jump), and moving a
+calendar's or board's toolbar into the page's row through `Teleport` (it renders only on the
+client, so the row would jump the same way) — that toolbar stays a second row.
+
 ### A dialog caps against the scrim, and only its body scrolls
 
 `.base-modal__dialog` is `max-height: 100%` of the scrim's **content box** (so it excludes the scrim
