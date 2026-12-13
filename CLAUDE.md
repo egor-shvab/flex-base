@@ -336,7 +336,7 @@ replaces the keyboard walk.
   recolour its own border. **They are mutually exclusive.** `--focus-ring-halo` is **never the
   indicator** (`docs/decisions.md` → _Focus is never removed, only restyled_).
 - **Target size ≥ 24×24** (SC 2.5.8). The house floor is `--control-height` (36px) for anything that
-  edits or commits a value; **compact chrome** — pager cells (30px), a chip's remove button and a
+  edits or commits a value; **compact chrome** — pager cells (30px, 24px in `.g-dense`), a chip's remove button and a
   calendar day's `+` (24px) — is the only tier below, besides the **dense tier**: inside `.g-dense`
   (the records page's compact view, above compact only) `--control-height` is 28px, which nothing
   else may set. Content-sized controls need **both** axes floored. 44×44 is AAA — never quote it as the AA bar.

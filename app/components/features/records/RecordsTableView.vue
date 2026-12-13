@@ -163,6 +163,10 @@ async function setAggregate(field: IField, aggregate: TFieldAggregate | null) {
   &__pagination {
     flex: none;
     margin-top: rem(12);
+
+    @include in-dense {
+      margin-top: rem(6);
+    }
   }
 }
 </style>
